@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { PAINT, partsOf, type Build, type Paint, type View } from './catalog.ts';
+import { PAINT, STUFF, partsOf, type Build, type Mark, type Paint, type View } from './catalog.ts';
+import { openRoom } from './room.ts';
+import { made, markPicture, noMarks, type Extra } from './surface.ts';
 
-// the photo studio: a bright room with soft boxes, one item in the middle, and a camera that glides between spots
+// the photo studio: light from a real one, one item in the middle, and a camera that glides between spots
 
 const loader = new GLTFLoader();
 const files = new Map<string, Promise<THREE.Group>>();
@@ -11,16 +13,18 @@ function load(name: string): Promise<THREE.Group> {
   let found = files.get(name);
   if (!found) {
     found = loader.loadAsync(`./models/${name}.glb`).then(({ scene }) => {
-      scene.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
+      scene.updateMatrixWorld(true);
+      const parts: THREE.Mesh[] = [];
+      scene.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
+      for (const o of parts) {
         const m = o.material as THREE.MeshStandardMaterial;
         // the wood brings its own pictures, everything else gets painted here
-        if (m.map) { for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8; return; }
-        // the soft shading in the corners is too dark as it comes
-        const c = o.geometry.attributes.color as THREE.BufferAttribute;
-        for (let i = 0; i < c.count; i++) { const v = Math.sqrt(c.getX(i)); c.setXYZ(i, v, v, v); }
-        o.material = new THREE.MeshPhysicalMaterial({ vertexColors: true });
-      });
+        if (m.map) { for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8; continue; }
+        const look = noMarks();
+        o.userData.look = look;
+        o.material = made(STUFF[o.name] ?? 'matte', look);
+        metres(o);
+      }
       return scene;
     });
     found.catch(() => files.delete(name));
@@ -29,29 +33,14 @@ function load(name: string): Promise<THREE.Group> {
   return found;
 }
 
-// draws the lights once and turns them into the picture everything reflects
-function bakeRoom(renderer: THREE.WebGLRenderer): THREE.Texture {
-  const room = new THREE.Scene();
-  room.background = new THREE.Color(0.32, 0.325, 0.33);
-  const card = (x: number, y: number, z: number, w: number, h: number, power: number, soft = 1) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, uniforms: { power: { value: power }, soft: { value: soft } },
-      vertexShader: 'varying vec2 u; void main() { u = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec2 u; uniform float power, soft; void main() { vec2 e = smoothstep(vec2(1.0), vec2(1.0 - 0.35 * soft), abs(u)); gl_FragColor = vec4(vec3(power * e.x * e.y), 1.0); }',
-    }));
-    m.position.set(x, y, z);
-    m.lookAt(0, 0, 0);
-    room.add(m);
-  };
-  // one big box above, a strip on each side, long thin ones that run down a barrel, and black cards for hard edges
-  card(0, 9, 2.5, 13, 8, 4, 2); card(-9, 2.5, 3, 5, 12, 4, 2); card(9, 2, 4, 2.4, 11, 4.5, 1.4);
-  card(0, 5, 9, 16, 1.6, 7, 0.6); card(0, 7, -7, 16, 2, 6, 0.6); card(-3, 3, -9, 9, 5, 2.5, 2); card(4.5, -1, 9, 3, 6, 1, 2);
-  card(-5, 0, 8, 2, 10, 0.05); card(5, 7, 6, 1.5, 6, 0.03); card(0, -8, 0, 14, 14, 0.7, 0.4);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const tex = pmrem.fromScene(room, 0, 0.1, 100, { size: 512 }).texture;
-  pmrem.dispose();
-  room.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
-  return tex;
+// spots come packed small. this puts them back in real metres, so grain comes out the right size
+function metres(o: THREE.Mesh) {
+  const old = o.geometry.attributes.position, spots = new Float32Array(old.count * 3), v = new THREE.Vector3();
+  for (let i = 0; i < old.count; i++) v.fromBufferAttribute(old, i).applyMatrix4(o.matrixWorld).toArray(spots, i * 3);
+  o.geometry.setAttribute('position', new THREE.BufferAttribute(spots, 3));
+  o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere();
+  // nothing in these files is turned, so moving the spots is all it takes
+  o.position.set(0, 0, 0); o.scale.set(1, 1, 1);
 }
 
 export class Stage {
@@ -60,6 +49,8 @@ export class Stage {
   private readonly camera = new THREE.PerspectiveCamera(22, 1, 0.01, 30);
   private readonly holder = new THREE.Group();
   private readonly shadow: THREE.Mesh;
+  private readonly room: Promise<THREE.Texture>;
+  private readonly words = new Map<string, THREE.Texture>();
   private wanted = '';
   // where the camera is and where it's gliding to
   private readonly at = new THREE.Vector3();
@@ -78,8 +69,9 @@ export class Stage {
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.toneMapping = THREE.NeutralToneMapping;
-    this.scene.environment = bakeRoom(this.renderer);
-    this.scene.environmentIntensity = 1.25;
+    this.room = openRoom(this.renderer).then((t) => { this.scene.environment = t; return t; });
+    this.room.catch(() => {});
+    this.renderer.toneMappingExposure = 1.2;
     this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
       vertexShader: 'varying vec2 p; void main() { p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -96,13 +88,13 @@ export class Stage {
     const key = this.wanted = JSON.stringify([build.item, build.finish, build.extra]);
     const list = [...item.files.map((file) => ({ file, at: undefined as readonly [number, number, number] | undefined })), ...(extra?.files ?? [])];
     try {
-      const models = await Promise.all(list.map((f) => load(f.file)));
+      const [models] = await Promise.all([Promise.all(list.map((f) => load(f.file))), this.room]);
       if (this.wanted !== key) return true;
       this.holder.clear();
       const box = new THREE.Box3();
       models.forEach((m, i) => {
         m.position.set(...(list[i].at ?? [0, 0, 0]));
-        m.traverse((o) => { if (o instanceof THREE.Mesh && !(o.material as THREE.MeshStandardMaterial).map) paint(o, finish.paint[o.name] ?? PAINT[o.name]); });
+        m.traverse((o) => { if (o instanceof THREE.Mesh && !(o.material as THREE.MeshStandardMaterial).map) { paint(o, finish.paint[o.name] ?? PAINT[o.name]); if (i < item.files.length) this.stamp(o, item.id, item.marks ?? []); } });
         this.holder.add(m);
         box.expandByObject(m);
       });
@@ -112,6 +104,19 @@ export class Stage {
       this.shadow.scale.set(size.x * 0.75, 1, 0.16);
       return true;
     } catch { return false; }
+  }
+
+  // puts the letters on the metal
+  private stamp(o: THREE.Mesh, id: string, marks: readonly Mark[]) {
+    const look = o.userData.look as Extra;
+    if (!marks.length || !look) return;
+    if (!this.words.has(id)) this.words.set(id, markPicture(marks));
+    look.words.value = this.words.get(id)!;
+    marks.forEach((m, i) => {
+      look.spots.value[i].set(m.x, m.y, m.w, m.h);
+      look.rows.value[i].set(i, m.on && !m.on.includes(o.name) ? 0 : m.side);
+      look.inks.value[i].setFromColor(new THREE.Color(m.ink ?? '#0a0a0a'));
+    });
   }
 
   // glides to a spot. jump goes there right away
@@ -190,20 +195,26 @@ export class Stage {
     camera.far = d * 4 + 3;
     camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect, bottom * 500, 1000 * aspect, 1000);
     this.shadow.visible = this.pitch > 0.01;
+    // the lights stay put around the camera, like turning the thing in your hands on a photo set
+    this.scene.environmentRotation.y = this.yaw;
     renderer.render(this.scene, camera);
   };
 
   dispose() {
     cancelAnimationFrame(this.frame);
     for (const f of this.tidy) f();
-    this.scene.environment?.dispose();
+    void this.room.then((t) => t.dispose(), () => {});
+    for (const t of this.words.values()) t.dispose();
     this.renderer.dispose();
   }
 }
 
 function paint(o: THREE.Mesh, p: Paint | undefined) {
-  const m = o.material as THREE.MeshPhysicalMaterial, [color, rough, metal] = p ?? ['#808080', 0.5, 0];
+  const m = o.material as THREE.MeshPhysicalMaterial, [color, rough, metal, coat = 0] = p ?? ['#808080', 0.5, 0];
   m.color.set(color);
   m.roughness = rough;
   m.metalness = metal;
+  // resin and lacquer have a second, smoother shine on top
+  m.clearcoat = coat;
+  m.clearcoatRoughness = 0.06;
 }

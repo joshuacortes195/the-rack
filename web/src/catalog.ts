@@ -1,7 +1,9 @@
+import type { Stuff } from './surface.ts';
+
 // everything on the rack, with the numbers their makers publish and the page each one came from
 
-// how a named part of a model gets painted: color, how rough, how much like metal
-export type Paint = readonly [color: string, rough: number, metal: number];
+// how a named part of a model gets painted: color, how rough, how much like metal, and a clear coat on top or not
+export type Paint = readonly [color: string, rough: number, metal: number, coat?: number];
 export type Finish = { id: string; name: string; swatch: string; paint: Record<string, Paint> };
 export type Spec = readonly [name: string, value: string];
 // one version of an item, like a bow's length or a rifle's caliber group
@@ -10,9 +12,11 @@ export type Size = { id: string; name: string; specs: readonly Spec[] };
 export type Extra = { id: string; name: string; about: string; files: readonly { file: string; at?: readonly [number, number, number] }[]; specs: readonly Spec[]; from: string };
 // a spot the camera can go to: where, how wide the view is in metres, and from which side. tall ones have to fit top to bottom
 export type View = { id: string; name: string; at: readonly [number, number, number]; span: number; yaw: number; pitch: number; tall?: true };
+// letters stamped in the metal, in metres: where the lower left corner is, how big, and which side (1 is the right). on says which parts can carry it
+export type Mark = { text: string; x: number; y: number; w: number; h: number; side: 1 | -1; ink?: string; font?: string; on?: readonly string[] };
 export type Item = {
   id: string; side: 'guns' | 'bows'; kind: string; brand: string; name: string; about: string;
-  files: readonly string[];
+  files: readonly string[]; marks?: readonly Mark[];
   // what the size buttons are called, and which one the model shows
   sizeName: string; shows: string; sizes: readonly Size[];
   specs: readonly Spec[];
@@ -23,16 +27,23 @@ export type Item = {
   from: string; page?: string;
 };
 
-const black: Paint = ['#2b2d30', 0.46, 0.7];
+const black: Paint = ['#434548', 0.46, 0.75];
 const title = (color: string, rough = 0.42, metal = 0.75): Record<string, Paint> => ({ riser: [color, rough, metal] });
 
+// what each part is finished like, which decides its grain
+const kinds = (stuff: Stuff, names: string): Record<string, Stuff> => Object.fromEntries(names.split(' ').map((n) => [n, stuff]));
+export const STUFF: Record<string, Stuff> = {
+  ...kinds('brushed', 'stainless polished steel bolt'), ...kinds('blued', 'barrel action handle guard trigger shroud studs'), ...kinds('matte', 'tube knobs rings rail sights band receiver screws magazine'),
+  ...kinds('anodized', 'riser cams cups rods'), ...kinds('limb', 'limbs face'), ...kinds('string', 'strings servings cord flax'), ...kinds('rubber', 'rubber grip pad'), ...kinds('leather', 'leather fur'),
+  ...kinds('wood', 'riserwood core'), ...kinds('plain', 'glass marks gold brass bore fiber orange pale tips'),
+};
 // paint for parts that look the same on everything
 export const PAINT: Record<string, Paint> = {
-  riser: black, limbs: ['#1a1a1c', 0.42, 0], cups: ['#232528', 0.5, 0.5], cams: ['#2a2c2f', 0.4, 0.75], brass: ['#c08a3a', 0.24, 1], grip: ['#1b1b1b', 0.7, 0], rubber: ['#161616', 0.75, 0],
+  riser: black, limbs: ['#1a1a1c', 0.42, 0, 0.7], cups: ['#3f4145', 0.5, 0.6], cams: ['#4d4f53', 0.42, 0.8], brass: ['#c08a3a', 0.24, 1], grip: ['#1b1b1b', 0.7, 0], rubber: ['#222222', 0.75, 0],
   steel: ['#b9babc', 0.2, 1], rods: ['#1f2022', 0.3, 0.2], strings: ['#e9e9e6', 0.75, 0], servings: ['#0f0f10', 0.7, 0],
-  barrel: ['#33363d', 0.12, 0.95], bore: ['#000000', 1, 0], action: ['#33363d', 0.14, 0.95], bolt: ['#d6d6d4', 0.2, 1], shroud: ['#2a2d32', 0.2, 0.9], handle: ['#33363d', 0.12, 0.95], guard: ['#2a2d32', 0.18, 0.9], trigger: ['#33363d', 0.2, 0.9], studs: ['#24262a', 0.3, 0.8],
-  tube: ['#232427', 0.45, 0.6], knobs: ['#1d1e20', 0.5, 0.5], marks: ['#e8e8e4', 0.5, 0], gold: ['#d9a441', 0.25, 1], glass: ['#1b1236', 0.03, 0.2], rings: ['#222326', 0.42, 0.7], screws: ['#101113', 0.3, 0.8],
-  face: ['#121213', 0.2, 0], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.3, 0], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#161616', 0.8, 0], stainless: ['#cfcdc7', 0.3, 1], polished: ['#d2cfc8', 0.18, 1], rail: ['#1c1d1e', 0.5, 0.3], fiber: ['#a8ff1e', 0.2, 0], receiver: ['#1b1c1e', 0.38, 0.55], sights: ['#17181a', 0.42, 0.7], band: ['#1c1d1f', 0.5, 0.3], magazine: ['#141415', 0.5, 0], orange: ['#ff5a14', 0.4, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
+  barrel: ['#5b5e65', 0.16, 1], bore: ['#000000', 1, 0], action: ['#5b5e65', 0.18, 1], bolt: ['#d6d6d4', 0.2, 1], shroud: ['#505359', 0.2, 1], handle: ['#5b5e65', 0.13, 1], guard: ['#505359', 0.18, 1], trigger: ['#5b5e65', 0.2, 1], studs: ['#4a4c51', 0.3, 0.9],
+  tube: ['#4b4c4f', 0.5, 0.8], knobs: ['#434447', 0.5, 0.7], marks: ['#e8e8e4', 0.5, 0], gold: ['#d9a441', 0.25, 1], glass: ['#1b1236', 0.03, 0.2], rings: ['#494a4d', 0.44, 0.8], screws: ['#101113', 0.3, 0.8],
+  face: ['#121213', 0.24, 0, 1], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.35, 0, 1], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#222222', 0.8, 0], stainless: ['#c6c6c4', 0.25, 1], polished: ['#cfcfcd', 0.13, 1], rail: ['#48494b', 0.48, 0.7], fiber: ['#a8ff1e', 0.2, 0], receiver: ['#515257', 0.36, 0.85], sights: ['#434447', 0.44, 0.8], band: ['#1c1d1f', 0.5, 0.3], magazine: ['#141415', 0.5, 0], orange: ['#ff5a14', 0.4, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
 };
 
 const bow = (id: string, inches: number, brace: string, draw: string, weights: string, speed: number, pounds: string): Size => ({
@@ -51,6 +62,7 @@ export const ITEMS: readonly Item[] = [
   {
     id: 'model-70', side: 'guns', kind: 'Bolt action rifle', brand: 'Winchester', name: 'Model 70 Super Grade', about: 'A classic hunting rifle in high grade walnut and polished blued steel.',
     files: ['model70-stock', 'model70-metal'],
+    marks: [{ text: 'MODEL 70  SUPER GRADE', x: 0.56, y: 0.0005, w: 0.052, h: 0.0032, side: -1, on: ['barrel'], ink: '#c9c9c6' }, { text: '300 WSM', x: 0.62, y: 0.0005, w: 0.018, h: 0.003, side: 1, on: ['barrel'], ink: '#c9c9c6' }],
     sizeName: 'Caliber', shows: 'wsm',
     sizes: [
       rifle('308', '243, 7mm-08, 308 Win', '22 in', '42 1/4 in', '7 lb 12 oz', '5'),
@@ -79,6 +91,7 @@ export const ITEMS: readonly Item[] = [
   {
     id: '1895-sbl', side: 'guns', kind: 'Lever action rifle', brand: 'Marlin', name: '1895 SBL', about: 'A stainless lever gun with gray laminate, a big finger loop and a long rail.',
     files: ['marlin1895-stock', 'marlin1895-metal'],
+    marks: [{ text: '45-70 GOVT', x: 0.5, y: -0.001, w: 0.024, h: 0.0036, side: -1, on: ['stainless'] }, { text: '1895 SBL  45-70 GOVT  19.1 IN', x: 0.56, y: 0.0012, w: 0.062, h: 0.003, side: 1, on: ['stainless'] }, { text: 'RM 1895457', x: 0.4, y: -0.0365, w: 0.022, h: 0.003, side: -1, on: ['stainless'] }],
     sizeName: 'Caliber', shows: '45-70', sizes: [rifle('45-70', '45-70 Govt', '19.1 in', '37 1/4 in', '7.3 lb', '6')],
     specs: [['Caliber', '45-70 Govt'], ['Length of pull', '13.38 in'], ['Stock', 'Gray laminate'], ['Sights', 'Ghost ring, fiber optic front']],
     finishName: 'Finish', finishes: [{ id: 'stainless', name: 'Polished stainless', swatch: '#cfcdc7', paint: {} }],
@@ -95,6 +108,7 @@ export const ITEMS: readonly Item[] = [
   {
     id: '10-22', side: 'guns', kind: 'Rimfire rifle', brand: 'Ruger', name: '10/22 Carbine', about: 'The little semi-auto .22 a lot of people learn on, in a hardwood carbine stock.',
     files: ['ruger1022-stock', 'ruger1022-metal'],
+    marks: [{ text: '10/22 CARBINE  22 LR', x: 0.385, y: -0.004, w: 0.05, h: 0.0034, side: -1, on: ['receiver'], ink: '#b9b9b6' }, { text: '0022-51022', x: 0.45, y: -0.014, w: 0.02, h: 0.0026, side: -1, on: ['receiver'], ink: '#b9b9b6' }],
     sizeName: 'Caliber', shows: '22', sizes: [rifle('22', '22 LR', '18 1/2 in', '37 in', '4.9 lb', '10')],
     specs: [['Caliber', '22 LR'], ['Length of pull', '13 1/2 in'], ['Stock', 'Hardwood']],
     finishName: 'Finish', finishes: [{ id: 'satin', name: 'Satin black', swatch: '#232427', paint: { barrel: ['#1f2022', 0.3, 0.75], handle: ['#26272a', 0.35, 0.8], guard: ['#191a1b', 0.5, 0.1], trigger: ['#191a1b', 0.45, 0.3] } }],
@@ -111,6 +125,7 @@ export const ITEMS: readonly Item[] = [
   {
     id: 'citori', side: 'guns', kind: 'Over-under shotgun', brand: 'Browning', name: 'Citori Hunter', about: 'Two stacked barrels, a raised rib, satin walnut and a gold trigger.',
     files: ['citori-stock', 'citori-metal'],
+    marks: [{ text: 'Hunter', x: 0.434, y: -0.034, w: 0.024, h: 0.009, side: 1, on: ['receiver'], ink: '#d9a441', font: 'italic 400 104px Georgia, serif' }, { text: 'Hunter', x: 0.434, y: -0.034, w: 0.024, h: 0.009, side: -1, on: ['receiver'], ink: '#d9a441', font: 'italic 400 104px Georgia, serif' }, { text: '12 GA  28 IN', x: 0.52, y: 0.0005, w: 0.034, h: 0.0028, side: -1, on: ['barrel'] }],
     sizeName: 'Gauge and barrels', shows: '12-28',
     sizes: ([['12', '7 lb 8 oz', '7 lb 10 oz'], ['20', '7 lb', '7 lb 2 oz'], ['28', '6 lb 11 oz', '6 lb 15 oz'], ['410', '6 lb 10 oz', '6 lb 12 oz']] as const).flatMap(([g, short, long]) => {
       const name = g === '410' ? '.410' : `${g} ga`;
@@ -132,12 +147,13 @@ export const ITEMS: readonly Item[] = [
   {
     id: 'python', side: 'guns', kind: 'Revolver', brand: 'Colt', name: 'Python', about: 'The stainless six shot with the slotted rib and the full lug under its barrel.',
     files: ['python-grip', 'python-metal'],
+    marks: [{ text: 'PYTHON 357 MAGNUM', x: 0.166, y: -0.0005, w: 0.034, h: 0.0024, side: -1, on: ['stainless'] }, { text: 'SIX SHOT  4.25 IN', x: 0.17, y: -0.0005, w: 0.03, h: 0.0022, side: 1, on: ['stainless'] }, { text: 'PY 357425', x: 0.108, y: -0.0385, w: 0.0125, h: 0.0022, side: 1, on: ['stainless'] }],
     sizeName: 'Barrel', shows: '425',
     sizes: [{ id: '425', name: '4 1/4 in', specs: [['Caliber', '.357 Magnum, .38 Special'], ['Barrel', '4 1/4 in'], ['Overall', '9 3/4 in'], ['Weight', '42 oz'], ['Holds', '6']] }],
     specs: [['Grips', 'Checkered walnut'], ['Sights', 'Ramp front, adjustable rear']],
     finishName: 'Finish', finishes: [
       { id: 'stainless', name: 'Stainless', swatch: '#cfcdc7', paint: {} },
-      { id: 'blued', name: 'Blued', swatch: '#23262d', paint: { stainless: ['#33363d', 0.13, 0.95], polished: ['#3a3d44', 0.12, 0.95] } },
+      { id: 'blued', name: 'Blued', swatch: '#23262d', paint: { stainless: ['#565961', 0.14, 1], polished: ['#62656d', 0.1, 1] } },
     ],
     extraName: 'Add-ons', extras: [],
     views: [

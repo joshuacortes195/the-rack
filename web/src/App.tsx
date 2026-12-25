@@ -17,6 +17,7 @@ export function App() {
   // starts the 3d room once, and tells it how much the panel covers
   useEffect(() => {
     const s = stage.current = new Stage(canvas.current!);
+    if (import.meta.env.DEV) Object.assign(window, { stage: s });
     const measure = () => {
       const box = panel.current!.getBoundingClientRect(), side = innerWidth > 760;
       s.setCovered(side ? 1 - box.left / innerWidth : 0, side ? 0 : 1 - looks.current!.getBoundingClientRect().top / innerHeight);

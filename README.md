@@ -15,7 +15,7 @@ npm run dev
 
 ## the models
 
-Each one starts as a side view measured in millimetres off a picture, scaled with a number the maker publishes. The parts are carved out of a block of tiny cubes where every shape is a distance, so edges and fillets come out the way machined and cast parts look. Wood gets its grain and checkering baked into pictures. Everything else is a plain named part that the page paints, so finishes can change.
+Each one starts as a side view measured in millimetres off a picture, scaled with a number the maker publishes. The parts are carved out of a block of tiny cubes where every shape is a distance, so edges and fillets come out the way machined and cast parts look. Wood gets its grain and checkering baked into pictures. Everything else is a plain named part that the page paints, so finishes can change. A small shader gives each finish its own fine marks: belt lines on stainless, oil on blued steel, grain in rubber, twist in a string, and stamped letters.
 
 ```
 cd models/carve
@@ -29,6 +29,11 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python citori.py ../../web/public/models
 .venv/bin/python python357.py ../../web/public/models
 .venv/bin/python optic.py ../../web/public/models
+.venv/bin/python ../shade.py ../../web/public/models
 ```
+
+The last line follows rays of light around every model to work out its real shading.
+
+The light in the scene is a photo of a real studio, [Studio Small 08](https://polyhaven.com/a/studio_small_08) from Poly Haven (CC0). `models/room.py` packs it small for the page.
 
 This is about looks and catalog numbers only. Every number links to the page it came from. Brand names belong to their owners, and none of them have anything to do with this site.

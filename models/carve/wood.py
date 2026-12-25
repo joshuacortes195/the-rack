@@ -24,8 +24,8 @@ def walnut(x, y, z, figure=1.0):
     vein = cloud(x, ring, 160, 7.0, 3)
     flame = cloud(x + 0.35 * y + 0.3 * wave, y + z * 0.4, 5.5, 34, 2) * (0.55 + 0.45 * np.clip(cloud(x, y, 60, 40, 2) + 0.6, 0, 1.6))
     fine = cloud(x + 0.5 * y + 0.4 * wave, y + z * 0.4, 1.7, 16, 2)
-    t = np.clip(0.46 + 0.19 * figure * flame + 0.13 * vein + 0.09 * fine, 0, 1)[:, None]
-    dark, mid, light = np.array([0.026, 0.0055, 0.0032]), np.array([0.120, 0.0235, 0.0088]), np.array([0.31, 0.078, 0.024])
+    t = np.clip(0.46 + 0.17 * figure * flame + 0.12 * vein + 0.13 * fine, 0, 1)[:, None]
+    dark, mid, light = np.array([0.026, 0.0055, 0.0032]), np.array([0.120, 0.0235, 0.0088]), np.array([0.255, 0.066, 0.022])
     c = np.where(t < 0.5, dark + (mid - dark) * t * 2, mid + (light - mid) * (t * 2 - 1))
     line = ramp(0.75, 1.7, cloud(x, ring, 210, 3.4, 2))[:, None]
     c = c * (1 - 0.62 * line)
@@ -54,10 +54,10 @@ def birch(x, y, z, color=(0.285, 0.108, 0.040)):
     ring = np.abs(((y * 0.8 + z * 0.9 + wave * 2.2 + 0.02 * x) / 7.5) % 1 - 0.5) * 2
     line = ramp(0.86, 1.0, ring) * np.clip(0.55 + 0.6 * cloud(x, y, 40, 25, 2), 0, 1)
     fleck = grain.read(x, y + z * 0.6, 2.6, 0.5)
-    t = 1 + 0.16 * cloud(x, y + z, 70, 24, 3) + 0.10 * fleck
+    t = 1 + 0.15 * cloud(x, y + z, 70, 24, 3) + 0.10 * fleck + 0.09 * cloud(x, y + z * 0.6, 14, 0.5, 2)
     c = np.array(color) * np.clip(t, 0.4, 1.6)[:, None]
     # darker parts go redder, not just darker
-    c = c * (1 - np.array([0.38, 0.5, 0.6]) * line[:, None])
+    c = c * (1 - np.array([0.16, 0.22, 0.27]) * line[:, None])
     return c, ramp(1.2, 2.2, fleck)
 
 
@@ -65,19 +65,24 @@ def birch(x, y, z, color=(0.285, 0.108, 0.040)):
 SHADES = np.random.default_rng(12).random(64)
 
 
-GRAY = ((0.044, 0.043, 0.049), (0.158, 0.152, 0.154), (0.43, 0.375, 0.29))
+GRAY = ((0.030, 0.030, 0.036), (0.125, 0.123, 0.130), (0.42, 0.375, 0.295))
 ROSE = ((0.020, 0.0115, 0.010), (0.078, 0.033, 0.021), (0.185, 0.080, 0.046))
 
 
 def laminate(x, y, z, shades=GRAY):
-    k = (z + 0.5 * cloud(x, y, 70, 30, 2) + 0.12 * cloud(x, y, 9, 4, 2)) / 1.45
+    # the sheets are almost flat, so the bands come from how the stock is carved through them
+    k = (z + 0.16 * cloud(x, y, 80, 34, 2) + 0.05 * cloud(x, y, 12, 5, 2)) / 1.5
     i = np.floor(k).astype(int)
     pick = SHADES[i % 64]
-    streak = cloud(x + 40 * i, y * 1.0 + 13 * i, 34, 1.5, 3)
-    patch = cloud(x + 25 * i, y - 19 * i, 30, 11, 2)
+    # every sheet has its own grain: hair thin threads, wider streaks and soft patches where the dye took less
+    thread = cloud(x * 1.0 + 40 * i, y + 13 * i, 16, 0.34, 2)
+    streak = cloud(x + 71 * i, y + 0.02 * x + 29 * i, 46, 1.6, 3)
+    patch = cloud(x + 25 * i, y - 19 * i, 26, 8, 3)
     coal, ash, cream = (np.array(s) for s in shades)
-    t = np.clip(0.06 + pick * 0.9 + 0.16 * streak + 0.14 * patch, 0, 1)[:, None]
+    t = np.clip(0.40 + 0.34 * (pick - 0.5) + 0.13 * thread + 0.14 * streak + 0.15 * patch, 0, 1)[:, None]
     c = np.where(t < 0.55, coal + (ash - coal) * t / 0.55, ash + (cream - ash) * (t - 0.55) / 0.45)
-    # the glue between two sheets shows as a thin dark line
-    glue = np.clip(1 - np.abs(k - np.round(k)) / 0.10, 0, 1)
-    return c * (1 - 0.6 * glue)[:, None], np.clip(streak - 1.0, 0, 1)
+    # dye soaks into the edges of each sheet, and the glue is a thin line in the middle of that
+    edge = np.abs(k - np.round(k))
+    soak = np.clip(1 - edge / 0.24, 0, 1) ** 1.5
+    glue = np.clip(1 - edge / 0.05, 0, 1)
+    return c * (1 - 0.5 * soak - 0.3 * glue)[:, None], np.clip(thread - 0.9, 0, 1)

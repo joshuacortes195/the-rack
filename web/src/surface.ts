@@ -1,0 +1,152 @@
+import * as THREE from 'three';
+import type { Mark } from './catalog.ts';
+
+// what things are made of. each part gets the small marks its real finish has, drawn from where a spot is on it, in metres
+
+export type Stuff = 'brushed' | 'blued' | 'matte' | 'anodized' | 'limb' | 'string' | 'rubber' | 'leather' | 'wood' | 'plain';
+export const MOST_MARKS = 5;
+
+const TOOLS = `
+  varying vec3 vP, vN;
+  uniform sampler2D words; uniform vec4 spots[${MOST_MARKS}]; uniform vec2 rows[${MOST_MARKS}]; uniform vec3 inks[${MOST_MARKS}];
+  float hash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+  float grain(vec3 p) {
+    vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+      mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+  }
+  // little pebbles with creases between them
+  float pebble(vec3 p) {
+    vec3 i = floor(p), f = fract(p); float a = 9.0, b = 9.0;
+    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+      vec3 o = vec3(x, y, z), h = i + o, r = o + vec3(hash(h), hash(h + 17.3), hash(h + 41.7)) - f; float d = dot(r, r);
+      if (d < a) { b = a; a = d; } else if (d < b) b = d;
+    }
+    return smoothstep(0.0, 0.35, sqrt(b) - sqrt(a));
+  }
+  // tilts a direction the way a small height would
+  vec3 bumped(vec3 n, float h, float face) {
+    vec3 x = dFdx(-vViewPosition), y = dFdy(-vViewPosition), r = cross(y, n), s = cross(n, x);
+    float d = dot(x, r) * face;
+    return normalize(abs(d) * n - sign(d) * (dFdx(h) * r + dFdy(h) * s));
+  }
+`;
+
+// px is how many metres one dot on the screen covers, so marks too small to see fade out instead of sparkling
+const LOOK: Record<Stuff, string> = {
+  plain: '',
+  // stainless: long fine lines from the belt, and faint clouds where hands have been
+  brushed: `
+    float near = 1.0 - smoothstep(0.00005, 0.00024, px), cloud = grain(vP * 90.0) * 0.6 + grain(vP * 260.0) * 0.4;
+    float line = grain(vec3(vP.x * 130.0, vP.yz * 9000.0)) * 0.6 + grain(vec3(vP.x * 420.0, vP.yz * 21000.0)) * 0.4;
+    normal = bumped(normal, 0.0000022 * line * near, faceDirection);
+    roughnessFactor = clamp(roughnessFactor * (0.8 + 0.2 * cloud + 0.3 * mix(0.5, line, near)), 0.06, 1.0);
+    diffuseColor.rgb *= 0.93 + 0.1 * mix(0.5, line, near);`,
+  // blued steel: polished, a thin film of oil, a little brown where the color wore
+  blued: `
+    float cloud = grain(vP * 60.0) * 0.55 + grain(vP * 210.0) * 0.45, line = grain(vec3(vP.x * 9000.0, vP.yz * 700.0));
+    float near = 1.0 - smoothstep(0.00005, 0.0002, px);
+    normal = bumped(normal, 0.0000007 * line * near, faceDirection);
+    roughnessFactor = clamp(roughnessFactor * (0.75 + 0.55 * cloud), 0.05, 1.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, 1.0, 0.86), smoothstep(0.55, 0.8, cloud));`,
+  // bead blasted or painted black
+  matte: `
+    float near = 1.0 - smoothstep(0.00005, 0.00022, px), cloud = grain(vP * 120.0) * 0.6 + grain(vP * 420.0) * 0.4;
+    normal = bumped(normal, 0.000009 * grain(vP * 5200.0) * near, faceDirection);
+    roughnessFactor = clamp(roughnessFactor + (cloud - 0.5) * 0.2, 0.08, 1.0);
+    diffuseColor.rgb *= 0.86 + 0.28 * cloud;`,
+  anodized: `
+    float near = 1.0 - smoothstep(0.00006, 0.0003, px), cloud = grain(vP * 70.0) * 0.6 + grain(vP * 300.0) * 0.4;
+    normal = bumped(normal, 0.000012 * grain(vP * 3800.0) * near, faceDirection);
+    roughnessFactor = clamp(roughnessFactor + (cloud - 0.5) * 0.16, 0.08, 1.0);
+    diffuseColor.rgb *= 0.92 + 0.16 * cloud;`,
+  // glass fiber in resin: thin threads the length of the limb
+  limb: `
+    float near = 1.0 - smoothstep(0.0001, 0.0005, px), thread = grain(vec3(vP.x * 900.0, vP.y * 30.0, vP.z * 3400.0));
+    normal = bumped(normal, 0.000004 * thread * near, faceDirection);
+    diffuseColor.rgb *= 0.85 + 0.3 * mix(0.5, thread, near);
+    roughnessFactor = clamp(roughnessFactor * (0.8 + 0.4 * grain(vP * 150.0)), 0.08, 1.0);`,
+  // twisted strands
+  string: `
+    float turn = atan(vN.z, vN.x) / 6.2831853, strand = abs(fract(vP.y * 260.0 + turn * 3.0) - 0.5) * 2.0;
+    float near = 1.0 - smoothstep(0.0003, 0.0011, px);
+    normal = bumped(normal, 0.00022 * sqrt(strand) * near, faceDirection);
+    diffuseColor.rgb *= mix(0.85, 0.5 + 0.6 * sqrt(strand), near);`,
+  rubber: `
+    float near = 1.0 - smoothstep(0.0001, 0.0004, px), cloud = grain(vP * 110.0);
+    normal = bumped(normal, 0.00004 * pebble(vP / 0.0007) * near, faceDirection);
+    roughnessFactor = clamp(roughnessFactor + (cloud - 0.5) * 0.16, 0.2, 1.0);
+    diffuseColor.rgb *= 0.88 + 0.24 * cloud;`,
+  // straight grain running up the bow, with short dark pores
+  wood: `
+    vec3 q = vec3(vP.x * 1900.0, vP.y * 34.0, vP.z * 1100.0);
+    float streak = grain(q * 0.22) * 0.5 + grain(q) * 0.3 + grain(q * 2.6) * 0.2, pore = smoothstep(0.72, 0.9, grain(vec3(vP.x * 5200.0, vP.y * 260.0, vP.z * 3000.0)));
+    diffuseColor.rgb *= (0.55 + 0.95 * streak) * (1.0 - 0.35 * pore * (1.0 - smoothstep(0.0001, 0.0005, px)));
+    roughnessFactor = clamp(roughnessFactor + (streak - 0.5) * 0.2, 0.08, 1.0);`,
+  leather: `
+    float near = 1.0 - smoothstep(0.0002, 0.0008, px), cloud = grain(vP * 80.0);
+    normal = bumped(normal, 0.00011 * pebble(vP / 0.0016) * near, faceDirection);
+    roughnessFactor = clamp(roughnessFactor + (cloud - 0.5) * 0.25, 0.2, 1.0);
+    diffuseColor.rgb *= 0.8 + 0.4 * cloud;`,
+};
+
+export type Extra = { words: { value: THREE.Texture | null }; spots: { value: THREE.Vector4[] }; rows: { value: THREE.Vector2[] }; inks: { value: THREE.Vector3[] } };
+export const noMarks = (): Extra => {
+  const each = <T,>(make: () => T) => Array.from({ length: MOST_MARKS }, make);
+  return { words: { value: null }, spots: { value: each(() => new THREE.Vector4(0, 0, 0, 0)) }, rows: { value: each(() => new THREE.Vector2()) }, inks: { value: each(() => new THREE.Vector3()) } };
+};
+
+// wood keeps its own pictures and only gets this shading when it has some
+export function made(stuff: Stuff, extra: Extra): THREE.MeshPhysicalMaterial {
+  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, extra);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; vN = normal;');
+    const swap = (from: string, to: string) => { s.fragmentShader = s.fragmentShader.replace(from, to); };
+    swap('#include <clearcoat_pars_fragment>', `#include <clearcoat_pars_fragment>\n${TOOLS}`);
+    // the baked shading blocks light, it isn't a color
+    swap('#include <color_fragment>', '');
+    swap('#include <clearcoat_normal_fragment_maps>', `float px = max(length(dFdx(vP)), length(dFdy(vP)));\n{${LOOK[stuff]}}
+      // letters stamped into the flat of a side. each one says which side it's on
+      for (int i = 0; i < ${MOST_MARKS}; i++) {
+        vec4 at = spots[i]; float side = rows[i].y;
+        if (side == 0.0 || vN.z * side < 0.35) continue;
+        vec2 q = (vP.xy - at.xy) / at.zw; if (side < 0.0) q.x = 1.0 - q.x;
+        if (q.x <= 0.0 || q.y <= 0.0 || q.x >= 1.0 || q.y >= 1.0) continue;
+        float ink = texture2D(words, vec2(q.x, (q.y + rows[i].x) / ${MOST_MARKS}.0)).r;
+        diffuseColor.rgb = mix(diffuseColor.rgb, inks[i], ink * 0.86);
+        roughnessFactor = mix(roughnessFactor, 0.5, ink);
+        normal = bumped(normal, -0.00004 * ink, faceDirection);
+      }`);
+    swap('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+      float open_ = vColor.r, facing = saturate(dot(geometryNormal, geometryViewDir));
+      irradiance *= open_;
+      radiance *= saturate(pow(facing + open_, exp2(-16.0 * material.roughness - 1.0)) - 1.0 + open_);
+      #ifdef USE_CLEARCOAT
+        clearcoatRadiance *= open_;
+      #endif`);
+  };
+  m.customProgramCacheKey = () => stuff;
+  return m;
+}
+
+// writes every mark on its own row of one picture
+export function markPicture(marks: readonly Mark[]): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = 2048; c.height = 128 * MOST_MARKS;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#fff'; g.textBaseline = 'middle';
+  marks.forEach((m, i) => {
+    g.font = `${m.font ?? '500 96px "Archivo Variable", sans-serif'}`;
+    g.save();
+    // rows count up from the bottom, the way the shader reads them
+    g.translate(0, c.height - 128 * i - 60);
+    g.scale(2048 / Math.max(1, g.measureText(m.text).width + 8), 1);
+    g.fillText(m.text, 4, 0);
+    g.restore();
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = 8;
+  return t;
+}

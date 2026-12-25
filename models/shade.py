@@ -1,0 +1,96 @@
+# real shading for the finished models: follows rays of light from every corner and counts how many get out,
+# with everything that sits together counted as one thing. rewrites the shading inside the files.
+# use: python shade.py folder
+import json
+import struct
+import sys
+
+import numpy as np
+from embreex import rtcore_scene
+from embreex.mesh_construction import TriangleMesh
+
+# what gets shaded together, and where a part sits when it isn't at zero
+SETS = [["model70-metal", "model70-stock"], ["marlin1895-metal", "marlin1895-stock"], ["ruger1022-metal", "ruger1022-stock"], ["citori-metal", "citori-stock"], ["python-metal", "python-grip"],
+        ["grizzly", "grizzly-riser"], ["montana"], ["apex32"], ["title36"], ["vx3hd"], ["rings-model70"]]
+KIND = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
+WIDE = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}
+
+
+class File:
+    def __init__(self, path):
+        self.path, self.raw = path, bytearray(open(path, "rb").read())
+        n = struct.unpack("<I", self.raw[12:16])[0]
+        self.doc, self.base = json.loads(self.raw[20:20 + n]), 28 + n
+
+    # a list of numbers in the file, as something that can be read and written in place
+    def view(self, k):
+        a = self.doc["accessors"][k]
+        v = self.doc["bufferViews"][a["bufferView"]]
+        t, w = np.dtype(KIND[a["componentType"]]), WIDE[a["type"]]
+        return np.ndarray((a["count"], w), t, self.raw, self.base + v.get("byteOffset", 0) + a.get("byteOffset", 0), (v.get("byteStride", w * t.itemsize), t.itemsize))
+
+    def parts(self):
+        for n in self.doc["nodes"]:
+            if "mesh" not in n:
+                continue
+            m = self.doc["meshes"][n["mesh"]]
+            p = m["primitives"][0]
+            a = p["attributes"]
+            v = self.view(a["POSITION"]).astype(np.float64)
+            if self.doc["accessors"][a["POSITION"]].get("normalized"):
+                v = v / 32767
+            v = v * n.get("scale", [1, 1, 1]) + n.get("translation", [0, 0, 0])
+            k = self.view(a["NORMAL"]).astype(np.float64)
+            yield m["name"], v * 1000, k / np.maximum(np.linalg.norm(k, axis=1, keepdims=True), 1e-9), self.view(p["indices"]).reshape(-1, 3).astype(np.int64), a.get("COLOR_0")
+
+
+# directions spread evenly over a half ball, most of them straight out
+def fan(count):
+    k = np.arange(count) + 0.5
+    r, t = np.sqrt(k / count), k * 2.399963
+    return np.column_stack([r * np.cos(t), r * np.sin(t), np.sqrt(1 - r * r)])
+
+
+def around(n, d):
+    s = np.where(n[:, 2] >= 0, 1.0, -1.0)
+    a = -1 / (s + n[:, 2])
+    b = n[:, 0] * n[:, 1] * a
+    u = np.column_stack([1 + s * n[:, 0] ** 2 * a, s * b, -s * n[:, 0]])
+    w = np.column_stack([b, s + n[:, 1] ** 2 * a, -n[:, 1]])
+    return u[:, None] * d[None, :, :1] + w[:, None] * d[None, :, 1:2] + n[:, None] * d[None, :, 2:]
+
+
+def shade(folder, names, rays=192, chunk=10000):
+    files = [File(f"{folder}/{n}.glb") for n in names]
+    parts = [(f, *p) for f in files for p in f.parts()]
+    scene = rtcore_scene.EmbreeScene()
+    TriangleMesh(scene, np.concatenate([v[t] for _, name, v, _, t, _ in parts if name != "glass"]).astype(np.float32))
+    d = fan(rays)
+    for f, name, v, n, t, color in parts:
+        if color is None:
+            continue
+        out = np.zeros(len(v))
+        for i in range(0, len(v), chunk):
+            o = np.repeat(v[i:i + chunk] + n[i:i + chunk] * 0.12, rays, axis=0).astype(np.float32)
+            hit = scene.run(o, around(n[i:i + chunk], d).reshape(-1, 3).astype(np.float32), query="DISTANCE")
+            # close things block the most. bright metal around a spot also bounces some light back
+            out[i:i + chunk] = np.where(hit > 1e6, 1, 0.12 + 0.88 * np.clip((hit - 4) / 90, 0, 1)).reshape(-1, rays).mean(axis=1)
+        # a dark corner on a long triangle would smear across a flat side, so those corners follow their brightest neighbor
+        e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+        e = np.concatenate([e, e[:, ::-1]])
+        far = np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1)
+        long, best = np.zeros(len(v)), np.zeros(len(v))
+        np.maximum.at(long, e[:, 0], far)
+        np.maximum.at(best, e[:, 0], out[e[:, 1]])
+        k = np.clip((long - 3) / 5, 0, 1) * 0.92
+        out = np.maximum(out, out + (best - out) * k)
+        c = f.view(color)
+        c[:, :3] = np.round(out * (255 if c.dtype == np.uint8 else 65535))[:, None]
+    for f in files:
+        open(f.path, "wb").write(f.raw)
+    print(*names, "shaded")
+
+
+if __name__ == "__main__":
+    for names in SETS:
+        shade(sys.argv[1], names)
