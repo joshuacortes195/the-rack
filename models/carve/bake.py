@@ -122,9 +122,14 @@ def pack(boxes, size, gap):
     return best
 
 
-def bake(block, field, look, count=26000, size=2048, front=(1, 1, 1), weights=None):
+def bake(block, field, look, count=26000, size=2048, front=(1, 1, 1), weights=None, keep=None):
     # look(p, n, side) gives the paint at each spot: color, metal, rough, coat and height in millimetres
     v, f = surface(block, field, count)
+    if keep:
+        # long parts get baked in pieces. each piece is carved a bit past its end so the shading matches, then trimmed here
+        f = f[keep(v[f])]
+        used, f = np.unique(f, return_inverse=True)
+        v, f = v[used], f.reshape(-1, 3)
     slopes = Slopes(block, field)
     v = slopes.settle(v, field)
     n, l = slopes(v)
