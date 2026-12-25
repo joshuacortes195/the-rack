@@ -5,37 +5,11 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator
 
 from bake import bake, save
-from paint import Art, Grain
 from plain import glue, skin, tube, write
-from solid import Block, Sheet, both, curve, cut, join, ramp, rod, rounded
+from solid import Block, Sheet, both, curve, cut, join, ramp, rod
+from wood import grain, walnut
 
-grain = Grain(4)
 FLAT = (np.eye(3) * 0.001, np.zeros(3))
-
-
-# soft noise in a few sizes at once
-def cloud(a, b, size, size_b, layers=3):
-    out, k = 0, 1.0
-    for i in range(layers):
-        out = out + k * grain.read(np.asarray(a) + 31.7 * i, np.asarray(b) + 17.3 * i, size / 2 ** i, size_b / 2 ** i)
-        k *= 0.55
-    return out / 1.35
-
-
-# oiled walnut: dark lines along the grain, stripes of flame across it, and tiny open pores
-def walnut(x, y, z):
-    wave = 7 * cloud(x, z * 0.6 + y * 0.3, 90, 50, 2)
-    ring = y + 0.55 * np.abs(z) + wave
-    vein = cloud(x, ring, 160, 7.0, 3)
-    flame = cloud(x + 0.35 * y + 0.3 * wave, y + z * 0.4, 5.5, 34, 2) * (0.55 + 0.45 * np.clip(cloud(x, y, 60, 40, 2) + 0.6, 0, 1.6))
-    fine = cloud(x + 0.5 * y + 0.4 * wave, y + z * 0.4, 1.7, 16, 2)
-    t = np.clip(0.46 + 0.19 * flame + 0.13 * vein + 0.09 * fine, 0, 1)[:, None]
-    dark, mid, light = np.array([0.026, 0.0055, 0.0032]), np.array([0.120, 0.0235, 0.0088]), np.array([0.31, 0.078, 0.024])
-    c = np.where(t < 0.5, dark + (mid - dark) * t * 2, mid + (light - mid) * (t * 2 - 1))
-    line = ramp(0.75, 1.7, cloud(x, ring, 210, 3.4, 2))[:, None]
-    c = c * (1 - 0.62 * line)
-    pore = ramp(1.3, 2.3, grain.read(x, ring * 1.0 + z * 0.8, 3.6, 0.24))
-    return c * (1 - 0.45 * pore)[:, None], pore
 
 
 def model70(out):

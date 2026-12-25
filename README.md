@@ -21,6 +21,7 @@ Each one starts as a side view measured in millimetres off a picture, scaled wit
 cd models/carve
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python bow.py ../../web/public/models
+.venv/bin/python trad.py ../../web/public/models
 .venv/bin/python rifle.py ../../web/public/models
 .venv/bin/python optic.py ../../web/public/models
 ```

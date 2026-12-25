@@ -19,7 +19,8 @@ export type Item = {
   finishName: string; finishes: readonly Finish[];
   extraName: string; extras: readonly Extra[];
   views: readonly View[];
-  from: string;
+  // the page the numbers come from, and whose it is when it isn't the maker's
+  from: string; page?: string;
 };
 
 const black: Paint = ['#2b2d30', 0.46, 0.7];
@@ -31,11 +32,17 @@ export const PAINT: Record<string, Paint> = {
   steel: ['#b9babc', 0.2, 1], rods: ['#1f2022', 0.3, 0.2], strings: ['#e9e9e6', 0.75, 0], servings: ['#0f0f10', 0.7, 0],
   barrel: ['#33363d', 0.12, 0.95], bore: ['#000000', 1, 0], action: ['#33363d', 0.14, 0.95], bolt: ['#d6d6d4', 0.2, 1], shroud: ['#2a2d32', 0.2, 0.9], handle: ['#33363d', 0.12, 0.95], guard: ['#2a2d32', 0.18, 0.9], trigger: ['#33363d', 0.2, 0.9], studs: ['#24262a', 0.3, 0.8],
   tube: ['#232427', 0.45, 0.6], knobs: ['#1d1e20', 0.5, 0.5], marks: ['#e8e8e4', 0.5, 0], gold: ['#d9a441', 0.25, 1], glass: ['#1b1236', 0.03, 0.2], rings: ['#222326', 0.42, 0.7], screws: ['#101113', 0.3, 0.8],
+  face: ['#121213', 0.2, 0], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.3, 0], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#161616', 0.8, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
 };
 
 const bow = (id: string, inches: number, brace: string, draw: string, weights: string, speed: number, pounds: string): Size => ({
   id, name: `${inches}`, specs: [['Axle to axle', `${inches} in`], ['Brace height', `${brace} in`], ['Draw length', `${draw} in`], ['Draw weight', `${weights} lb`], ['Speed', `${speed} fps`], ['Weight', `${pounds} lb`]],
 });
+// wooden bows come in one length, in every draw weight five pounds apart
+const wooden = (inches: number, string: number, price: string): Size => ({
+  id: `${inches}`, name: `${inches}`, specs: [['Length', `${inches} in`], ['Brace height', '8 in'], ['Draw weight', '30 to 60 lb, every 5'], ['String', `${string} in`], ['Price', price]],
+});
+const asMade: readonly Finish[] = [{ id: 'made', name: 'As made', swatch: '#8a5a2a', paint: {} }];
 const rifle = (id: string, name: string, barrel: string, long: string, weight: string, holds: string): Size => ({
   id, name, specs: [['Barrel', barrel], ['Overall', long], ['Weight', weight], ['Magazine', holds]],
 });
@@ -96,7 +103,41 @@ export const ITEMS: readonly Item[] = [
     ],
     from: 'https://mathewsinc.com/pages/title',
   },
+  {
+    id: 'grizzly', side: 'bows', kind: 'Recurve', brand: 'Bear', name: 'Grizzly', about: 'A one piece hunting recurve with a shedua riser and black fiberglass limbs.',
+    files: ['grizzly', 'grizzly-riser'],
+    sizeName: 'Length', shows: '58', sizes: [wooden(58, 55, '$499.99')],
+    specs: [['Riser', 'Shedua'], ['Limbs', 'Maple core']],
+    finishName: 'Finish', finishes: asMade, extraName: 'Add-ons', extras: [],
+    views: [
+      { id: 'whole', name: 'Whole bow', at: [-0.13, 0, 0], span: 1.5, yaw: -0.6, pitch: 0.06, tall: true },
+      { id: 'riser', name: 'Riser', at: [-0.21, 0, 0], span: 0.42, yaw: -0.45, pitch: 0.12 },
+      { id: 'grip', name: 'Grip', at: [-0.22, -0.03, 0], span: 0.24, yaw: 0.5, pitch: 0.2 },
+      { id: 'tip', name: 'Tip', at: [-0.02, 0.61, 0], span: 0.22, yaw: 0.85, pitch: 0.05 },
+    ],
+    from: 'https://www.3riversarchery.com/bear-grizzly-recurve-bow.html', page: '3Rivers Archery',
+  },
+  {
+    id: 'montana', side: 'bows', kind: 'Longbow', brand: 'Bear', name: 'Montana', about: 'A slim traditional longbow with a black riser and a leather wrapped grip.',
+    files: ['montana'],
+    sizeName: 'Length', shows: '64', sizes: [wooden(64, 61, '$529.99')],
+    specs: [['Riser', 'Black maple or phenolic'], ['Limbs', 'White maple core'], ['Grip', 'Leather']],
+    finishName: 'Finish', finishes: asMade, extraName: 'Add-ons', extras: [],
+    views: [
+      { id: 'whole', name: 'Whole bow', at: [-0.13, 0, 0], span: 1.66, yaw: -0.7, pitch: 0.06, tall: true },
+      { id: 'grip', name: 'Grip', at: [-0.21, -0.02, 0], span: 0.36, yaw: -0.5, pitch: 0.14 },
+      { id: 'tip', name: 'Tip', at: [-0.03, 0.7, 0], span: 0.2, yaw: 0.8, pitch: 0.05 },
+    ],
+    from: 'https://www.3riversarchery.com/bear-montana-longbow.html', page: '3Rivers Archery',
+  },
 ];
+
+// one side of the rack, sorted into its kinds
+export function kindsOf(side: Item['side']): [kind: string, items: Item[]][] {
+  const kinds = new Map<string, Item[]>();
+  for (const i of ITEMS) if (i.side === side) kinds.set(i.kind, [...(kinds.get(i.kind) ?? []), i]);
+  return [...kinds];
+}
 
 // what someone has put together
 export type Build = { item: string; size: string; finish: string; extra: string };

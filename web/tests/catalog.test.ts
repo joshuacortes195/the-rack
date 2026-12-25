@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ITEMS, PAINT, partsOf, readBuild, startBuild, writeBuild } from '../src/catalog.ts';
+import { ITEMS, kindsOf, PAINT, partsOf, readBuild, startBuild, writeBuild } from '../src/catalog.ts';
 
 // the names of the parts inside a .glb
 const partsIn = (file: string) => {
@@ -30,6 +30,14 @@ describe('the rack', () => {
   });
   it('paints only parts the model has', () => {
     for (const i of ITEMS) { const names = i.files.flatMap((f) => partsIn(f).names); for (const f of i.finishes) for (const n of Object.keys(f.paint)) expect(names).toContain(n); }
+  });
+});
+
+describe('the list to pick from', () => {
+  it('has everything once, with a picture', () => {
+    const listed = (['guns', 'bows'] as const).flatMap((side) => kindsOf(side).flatMap(([, items]) => items.map((i) => i.id)));
+    expect(listed.sort()).toEqual(ITEMS.map((i) => i.id).sort());
+    for (const id of listed) expect(existsSync(`public/pictures/${id}.webp`), id).toBe(true);
   });
 });
 

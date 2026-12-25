@@ -39,6 +39,16 @@ fieldset button[aria-pressed='true'] { border-color: var(--ink); background: #ff
 fieldset .swatch { padding: 0; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
 .swatch i { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(28, 29, 31, 0.2); }
 
+/* the list to pick from, one shelf per kind */
+.shelf { display: grid; gap: 8px; }
+.shelf h2 { font-size: 19px; }
+.shelf button { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 11px; background: transparent; text-align: left; cursor: pointer; transition: border-color 140ms, background-color 140ms; }
+.shelf button[aria-current] { background: #fff; border-color: var(--ink); }
+.shelf img { flex: none; object-fit: contain; }
+.shelf span { color: var(--soft); font-size: 14px; }
+.shelf b { display: block; color: var(--ink); font-size: 16px; line-height: 1.2; font-weight: 680; }
+.back { align-self: start; min-height: 44px; margin: -12px 0 -14px; padding: 0; border: 0; background: none; font-weight: 640; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
 /* the numbers */
 dl { font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--line); }
 dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid var(--line); }
@@ -53,7 +63,7 @@ dd { font-weight: 600; text-align: right; }
 .wait button { border: 0; background: none; font-weight: 700; text-decoration: underline; cursor: pointer; min-height: 32px; }
 @media (hover: hover) {
   nav button:hover, .views button:hover { color: var(--ink); }
-  fieldset button:hover { border-color: var(--ink); }
+  fieldset button:hover, .shelf button:hover { border-color: var(--ink); }
   .main:hover { background: #ff7d30; }
 }
 

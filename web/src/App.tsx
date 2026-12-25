@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ITEMS, partsOf, readBuild, startBuild, writeBuild, type Build, type Item } from './catalog.ts';
+import { kindsOf, partsOf, readBuild, startBuild, writeBuild, type Build, type Item } from './catalog.ts';
 import { Stage } from './stage.ts';
 
-const SIDES = [['guns', 'Rifles'], ['bows', 'Bows']] as const;
+const SIDES = [['guns', 'Guns'], ['bows', 'Bows']] as const;
 
 export function App() {
   const [build, setBuild] = useState<Build>(() => readBuild(location.hash));
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [view, setView] = useState('whole');
   const [said, setSaid] = useState('');
-  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), panel = useRef<HTMLElement>(null), looks = useRef<HTMLDivElement>(null);
+  // which half of the rack is open to pick from, or none while building
+  const [picking, setPicking] = useState<Item['side'] | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), panel = useRef<HTMLElement>(null), looks = useRef<HTMLDivElement>(null), scroll = useRef<HTMLDivElement>(null);
   const { item, size, finish, extra, specs } = partsOf(build);
 
   // starts the 3d room once, and tells it how much the panel covers
@@ -43,7 +45,9 @@ export function App() {
   const go = (id: string) => { const v = item.views.find((x) => x.id === id); if (v) { stage.current?.look(v); setView(id); } };
   const change = (next: Partial<Build>) => { setBuild({ ...build, ...next }); setSaid(''); };
   // every item starts on the whole thing
-  const open = (i: Item) => { if (i.id !== item.id) { change(startBuild(i)); setView('whole'); } };
+  const open = (i: Item) => { if (i.id !== item.id) { change(startBuild(i)); setView('whole'); } browse(null); };
+  // swaps the card between the list and the build, starting at its top
+  const browse = (side: Item['side'] | null) => { setPicking(side); scroll.current?.scrollTo(0, 0); };
   const share = async () => {
     try { await navigator.clipboard.writeText(location.href); setSaid('Link copied'); } catch { setSaid('Copy the address from your browser'); }
   };
@@ -55,7 +59,7 @@ export function App() {
         <h1>The Rack</h1>
         <nav aria-label="What's on the rack">
           {SIDES.map(([side, name]) => (
-            <button key={side} type="button" aria-pressed={item.side === side} onClick={() => open(ITEMS.find((i) => i.side === side)!)}>{name}</button>
+            <button key={side} type="button" aria-pressed={(picking ?? item.side) === side} onClick={() => browse(side)}>{name}</button>
           ))}
         </nav>
       </header>
@@ -68,13 +72,27 @@ export function App() {
         </div>
       )}
       <section className="panel" ref={panel} aria-label="Your build">
-        <div className="scroll">
+        <div className="scroll" ref={scroll}>
+          {picking ? kindsOf(picking).map(([kind, items]) => (
+            <section key={kind} className="shelf">
+              <h2>{kind}</h2>
+              {items.map((i) => (
+                <button key={i.id} type="button" aria-current={i.id === item.id || undefined} onClick={() => open(i)}>
+                  <img src={`./pictures/${i.id}.webp`} alt="" width={i.side === 'bows' ? 64 : 150} height={i.side === 'bows' ? 96 : 50} loading="lazy" />
+                  <span>{i.brand}<b>{i.name}</b></span>
+                </button>
+              ))}
+            </section>
+          )) : <>
+          <button type="button" className="back" onClick={() => browse(item.side)}>All {item.side}</button>
           <p className="kind">{item.kind}</p>
           <h2>{item.brand} {item.name}</h2>
           <p className="about">{item.about}</p>
-          <Choice name={item.sizeName}>
-            {item.sizes.map((s) => <button key={s.id} type="button" aria-pressed={s.id === size.id} onClick={() => change({ size: s.id })}>{s.name}</button>)}
-          </Choice>
+          {item.sizes.length > 1 && (
+            <Choice name={item.sizeName}>
+              {item.sizes.map((s) => <button key={s.id} type="button" aria-pressed={s.id === size.id} onClick={() => change({ size: s.id })}>{s.name}</button>)}
+            </Choice>
+          )}
           {size.id !== item.shows && <p className="note">The model is the {item.sizes.find((s) => s.id === item.shows)!.name}{item.side === 'bows' ? ' inch' : ''} one. The numbers below are for your pick.</p>}
           {item.finishes.length > 1 && (
             <Choice name={item.finishName} value={finish.name}>
@@ -91,10 +109,11 @@ export function App() {
           )}
           <dl>{specs.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
           <p className="note">
-            Numbers are from <a href={item.from} target="_blank" rel="noreferrer">{item.brand}</a>{extra && <> and <a href={extra.from} target="_blank" rel="noreferrer">{extra.name.split(' ')[0]}</a></>}. I modeled everything by eye from pictures, so small details differ. Names belong to their owners, and none of them are part of this site.
+            Numbers are from <a href={item.from} target="_blank" rel="noreferrer">{item.page ?? item.brand}</a>{extra && <> and <a href={extra.from} target="_blank" rel="noreferrer">{extra.name.split(' ')[0]}</a></>}. I modeled everything by eye from pictures, so small details differ. Names belong to their owners, and none of them are part of this site.
           </p>
+          </>}
         </div>
-        <div className="foot"><span role="status">{said}</span><button type="button" className="main" onClick={() => void share()}>Copy link to this build</button></div>
+        {!picking && <div className="foot"><span role="status">{said}</span><button type="button" className="main" onClick={() => void share()}>Copy link to this build</button></div>}
       </section>
     </main>
   );
