@@ -32,7 +32,7 @@ export const PAINT: Record<string, Paint> = {
   steel: ['#b9babc', 0.2, 1], rods: ['#1f2022', 0.3, 0.2], strings: ['#e9e9e6', 0.75, 0], servings: ['#0f0f10', 0.7, 0],
   barrel: ['#33363d', 0.12, 0.95], bore: ['#000000', 1, 0], action: ['#33363d', 0.14, 0.95], bolt: ['#d6d6d4', 0.2, 1], shroud: ['#2a2d32', 0.2, 0.9], handle: ['#33363d', 0.12, 0.95], guard: ['#2a2d32', 0.18, 0.9], trigger: ['#33363d', 0.2, 0.9], studs: ['#24262a', 0.3, 0.8],
   tube: ['#232427', 0.45, 0.6], knobs: ['#1d1e20', 0.5, 0.5], marks: ['#e8e8e4', 0.5, 0], gold: ['#d9a441', 0.25, 1], glass: ['#1b1236', 0.03, 0.2], rings: ['#222326', 0.42, 0.7], screws: ['#101113', 0.3, 0.8],
-  face: ['#121213', 0.2, 0], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.3, 0], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#161616', 0.8, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
+  face: ['#121213', 0.2, 0], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.3, 0], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#161616', 0.8, 0], receiver: ['#1b1c1e', 0.38, 0.55], sights: ['#17181a', 0.42, 0.7], band: ['#1c1d1f', 0.5, 0.3], magazine: ['#141415', 0.5, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
 };
 
 const bow = (id: string, inches: number, brace: string, draw: string, weights: string, speed: number, pounds: string): Size => ({
@@ -75,6 +75,22 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [1.08, 0, 0], span: 0.16, yaw: -1.0, pitch: 0.18 },
     ],
     from: 'https://www.winchesterguns.com/products/rifles/model-70/model-70-super-grade.html',
+  },
+  {
+    id: '10-22', side: 'guns', kind: 'Rimfire rifle', brand: 'Ruger', name: '10/22 Carbine', about: 'The little semi-auto .22 a lot of people learn on, in a hardwood carbine stock.',
+    files: ['ruger1022-stock', 'ruger1022-metal'],
+    sizeName: 'Caliber', shows: '22', sizes: [rifle('22', '22 LR', '18 1/2 in', '37 in', '4.9 lb', '10')],
+    specs: [['Caliber', '22 LR'], ['Length of pull', '13 1/2 in'], ['Stock', 'Hardwood']],
+    finishName: 'Finish', finishes: [{ id: 'satin', name: 'Satin black', swatch: '#232427', paint: { barrel: ['#1f2022', 0.3, 0.75], handle: ['#26272a', 0.35, 0.8], guard: ['#191a1b', 0.5, 0.1], trigger: ['#191a1b', 0.45, 0.3] } }],
+    extraName: 'Scope', extras: [],
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.47, -0.05, 0], span: 1.06, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Action', at: [0.41, -0.02, 0], span: 0.34, yaw: -0.45, pitch: 0.3 },
+      { id: 'stock', name: 'Stock', at: [0.14, -0.07, 0], span: 0.4, yaw: 0.25, pitch: 0.12 },
+      { id: 'other', name: 'Left side', at: [0.33, -0.05, 0], span: 0.75, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Sights', at: [0.91, 0, 0], span: 0.14, yaw: -0.85, pitch: 0.24 },
+    ],
+    from: 'https://ruger.com/products/1022/specSheets/1103.html',
   },
   {
     id: 'title', side: 'bows', kind: 'Target compound', brand: 'Mathews', name: 'Title', about: 'A long, steady target bow with an open truss riser.',

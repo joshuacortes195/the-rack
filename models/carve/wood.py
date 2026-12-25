@@ -45,3 +45,16 @@ def shedua(along, across, deep):
     c = c * (1 - 0.55 * line)
     pore = ramp(1.4, 2.4, grain.read(along, ring + across, 5.0, 0.3))
     return c * (1 - 0.4 * pore)[:, None], pore
+
+
+# birch or beech stained brown: an even color, thin growth lines and tiny flecks
+def birch(x, y, z, color=(0.285, 0.108, 0.040)):
+    wave = 9 * cloud(x, y * 0.7 + z * 0.4, 110, 60, 2)
+    ring = np.abs(((y * 0.8 + z * 0.9 + wave * 2.2 + 0.02 * x) / 7.5) % 1 - 0.5) * 2
+    line = ramp(0.86, 1.0, ring) * np.clip(0.55 + 0.6 * cloud(x, y, 40, 25, 2), 0, 1)
+    fleck = grain.read(x, y + z * 0.6, 2.6, 0.5)
+    t = 1 + 0.16 * cloud(x, y + z, 70, 24, 3) + 0.10 * fleck
+    c = np.array(color) * np.clip(t, 0.4, 1.6)[:, None]
+    # darker parts go redder, not just darker
+    c = c * (1 - np.array([0.38, 0.5, 0.6]) * line[:, None])
+    return c, ramp(1.2, 2.2, fleck)
