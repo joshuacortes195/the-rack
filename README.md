@@ -26,6 +26,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python ruger1022.py ../../web/public/models
 .venv/bin/python marlin1895.py ../../web/public/models
 .venv/bin/python citori.py ../../web/public/models
+.venv/bin/python python357.py ../../web/public/models
 .venv/bin/python optic.py ../../web/public/models
 ```
 

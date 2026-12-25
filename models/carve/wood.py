@@ -65,13 +65,17 @@ def birch(x, y, z, color=(0.285, 0.108, 0.040)):
 SHADES = np.random.default_rng(12).random(64)
 
 
-def laminate(x, y, z):
+GRAY = ((0.044, 0.043, 0.049), (0.158, 0.152, 0.154), (0.43, 0.375, 0.29))
+ROSE = ((0.020, 0.0115, 0.010), (0.078, 0.033, 0.021), (0.185, 0.080, 0.046))
+
+
+def laminate(x, y, z, shades=GRAY):
     k = (z + 0.5 * cloud(x, y, 70, 30, 2) + 0.12 * cloud(x, y, 9, 4, 2)) / 1.45
     i = np.floor(k).astype(int)
     pick = SHADES[i % 64]
     streak = cloud(x + 40 * i, y * 1.0 + 13 * i, 34, 1.5, 3)
     patch = cloud(x + 25 * i, y - 19 * i, 30, 11, 2)
-    coal, ash, cream = np.array([0.044, 0.043, 0.049]), np.array([0.158, 0.152, 0.154]), np.array([0.43, 0.375, 0.29])
+    coal, ash, cream = (np.array(s) for s in shades)
     t = np.clip(0.06 + pick * 0.9 + 0.16 * streak + 0.14 * patch, 0, 1)[:, None]
     c = np.where(t < 0.55, coal + (ash - coal) * t / 0.55, ash + (cream - ash) * (t - 0.55) / 0.45)
     # the glue between two sheets shows as a thin dark line

@@ -15,6 +15,8 @@ for (const id of wanted.length ? wanted : all) {
   await page.addStyleTag({ content: 'body, html, .stage { background: none !important } header, .views, .foot, .panel { opacity: 0 } .panel { left: 100% !important }' });
   await page.waitForFunction(() => !document.querySelector('.wait'), null, { timeout: 60000 });
   await page.evaluate(() => dispatchEvent(new Event('resize')));
+  // a step back, so the ends aren't cut off
+  await page.evaluate(() => document.querySelector('.stage').dispatchEvent(new KeyboardEvent('keydown', { key: '-', bubbles: true })));
   await page.waitForTimeout(2500);
   const shot = (await page.screenshot({ omitBackground: true })).toString('base64');
   // trims the empty space and shrinks it
@@ -26,7 +28,10 @@ for (const id of wanted.length ? wanted : all) {
     c.width = im.width; c.height = im.height;
     const g = c.getContext('2d');
     g.drawImage(im, 0, 0);
-    const d = g.getImageData(0, 0, c.width, c.height).data;
+    const all = g.getImageData(0, 0, c.width, c.height), d = all.data;
+    // the soft shadow on the floor goes away
+    for (let i = 3; i < d.length; i += 4) if (d[i] < 95) d[i] = 0;
+    g.putImageData(all, 0, 0);
     let [x0, y0, x1, y1] = [c.width, c.height, 0, 0];
     for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 120) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.min(1, 420 / w, 300 / h);

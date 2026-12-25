@@ -32,7 +32,7 @@ export const PAINT: Record<string, Paint> = {
   steel: ['#b9babc', 0.2, 1], rods: ['#1f2022', 0.3, 0.2], strings: ['#e9e9e6', 0.75, 0], servings: ['#0f0f10', 0.7, 0],
   barrel: ['#33363d', 0.12, 0.95], bore: ['#000000', 1, 0], action: ['#33363d', 0.14, 0.95], bolt: ['#d6d6d4', 0.2, 1], shroud: ['#2a2d32', 0.2, 0.9], handle: ['#33363d', 0.12, 0.95], guard: ['#2a2d32', 0.18, 0.9], trigger: ['#33363d', 0.2, 0.9], studs: ['#24262a', 0.3, 0.8],
   tube: ['#232427', 0.45, 0.6], knobs: ['#1d1e20', 0.5, 0.5], marks: ['#e8e8e4', 0.5, 0], gold: ['#d9a441', 0.25, 1], glass: ['#1b1236', 0.03, 0.2], rings: ['#222326', 0.42, 0.7], screws: ['#101113', 0.3, 0.8],
-  face: ['#121213', 0.2, 0], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.3, 0], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#161616', 0.8, 0], stainless: ['#cfcdc7', 0.3, 1], polished: ['#d2cfc8', 0.18, 1], rail: ['#1c1d1e', 0.5, 0.3], fiber: ['#a8ff1e', 0.2, 0], receiver: ['#1b1c1e', 0.38, 0.55], sights: ['#17181a', 0.42, 0.7], band: ['#1c1d1f', 0.5, 0.3], magazine: ['#141415', 0.5, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
+  face: ['#121213', 0.2, 0], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.3, 0], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#161616', 0.8, 0], stainless: ['#cfcdc7', 0.3, 1], polished: ['#d2cfc8', 0.18, 1], rail: ['#1c1d1e', 0.5, 0.3], fiber: ['#a8ff1e', 0.2, 0], receiver: ['#1b1c1e', 0.38, 0.55], sights: ['#17181a', 0.42, 0.7], band: ['#1c1d1f', 0.5, 0.3], magazine: ['#141415', 0.5, 0], orange: ['#ff5a14', 0.4, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
 };
 
 const bow = (id: string, inches: number, brace: string, draw: string, weights: string, speed: number, pounds: string): Size => ({
@@ -128,6 +128,26 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzles', at: [1.1, -0.006, 0], span: 0.16, yaw: -0.95, pitch: 0.2 },
     ],
     from: 'https://www.browning.com/products/firearms/shotguns/citori/citori-hunter-grade-1.html',
+  },
+  {
+    id: 'python', side: 'guns', kind: 'Revolver', brand: 'Colt', name: 'Python', about: 'The stainless six shot with the slotted rib and the full lug under its barrel.',
+    files: ['python-grip', 'python-metal'],
+    sizeName: 'Barrel', shows: '425',
+    sizes: [{ id: '425', name: '4 1/4 in', specs: [['Caliber', '.357 Magnum, .38 Special'], ['Barrel', '4 1/4 in'], ['Overall', '9 3/4 in'], ['Weight', '42 oz'], ['Holds', '6']] }],
+    specs: [['Grips', 'Checkered walnut'], ['Sights', 'Ramp front, adjustable rear']],
+    finishName: 'Finish', finishes: [
+      { id: 'stainless', name: 'Stainless', swatch: '#cfcdc7', paint: {} },
+      { id: 'blued', name: 'Blued', swatch: '#23262d', paint: { stainless: ['#33363d', 0.13, 0.95], polished: ['#3a3d44', 0.12, 0.95] } },
+    ],
+    extraName: 'Add-ons', extras: [],
+    views: [
+      { id: 'whole', name: 'Whole revolver', at: [0.124, -0.05, 0], span: 0.32, yaw: -0.35, pitch: 0.14 },
+      { id: 'cylinder', name: 'Cylinder', at: [0.118, -0.012, 0], span: 0.15, yaw: -0.5, pitch: 0.26 },
+      { id: 'grip', name: 'Grip', at: [0.045, -0.065, 0], span: 0.2, yaw: 0.35, pitch: 0.1 },
+      { id: 'other', name: 'Left side', at: [0.124, -0.05, 0], span: 0.32, yaw: 2.85, pitch: 0.14 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.22, 0.002, 0], span: 0.1, yaw: -0.95, pitch: 0.24 },
+    ],
+    from: 'https://www.sportsmansguide.com/product/index/colt-python-revolver-357-magnum-425-barrel-6-rounds?a=2270159', page: "Sportsman's Guide",
   },
   {
     id: 'title', side: 'bows', kind: 'Target compound', brand: 'Mathews', name: 'Title', about: 'A long, steady target bow with an open truss riser.',
