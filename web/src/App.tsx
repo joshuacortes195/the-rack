@@ -109,7 +109,7 @@ export function App() {
           )}
           <dl>{specs.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
           <p className="note">
-            Numbers are from <a href={item.from} target="_blank" rel="noreferrer">{item.page ?? item.brand}</a>{extra && <> and <a href={extra.from} target="_blank" rel="noreferrer">{extra.name.split(' ')[0]}</a></>}. I modeled everything by eye from pictures, so small details differ. Names belong to their owners, and none of them are part of this site.
+            Numbers are from <a href={item.from} target="_blank" rel="noreferrer">{item.page ?? item.brand}</a>{extra && <> and <a href={extra.from} target="_blank" rel="noreferrer">{extra.name.split(' ')[0]}</a></>}. I modeled everything from pictures, so small details differ. Names belong to their owners, and none of them are part of this site.
           </p>
           </>}
         </div>
