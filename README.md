@@ -22,6 +22,7 @@ cd models/carve
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python bow.py ../../web/public/models
 .venv/bin/python trad.py ../../web/public/models
+.venv/bin/python apex.py ../../web/public/models
 .venv/bin/python rifle.py ../../web/public/models
 .venv/bin/python ruger1022.py ../../web/public/models
 .venv/bin/python marlin1895.py ../../web/public/models

@@ -150,6 +150,28 @@ export const ITEMS: readonly Item[] = [
     from: 'https://www.sportsmansguide.com/product/index/colt-python-revolver-357-magnum-425-barrel-6-rounds?a=2270159', page: "Sportsman's Guide",
   },
   {
+    id: 'apex', side: 'bows', kind: 'Hunting compound', brand: 'Mathews', name: 'ARC Apex', about: 'A light hunting bow with a riser that looks grown instead of cut.',
+    files: ['apex32'],
+    sizeName: 'Length', shows: '32',
+    sizes: ([[28, '6', 347, '3.94'], [32, '6', 346, '4.2'], [35, '6.75', 337, '4.63']] as const).map(([inches, brace, speed, pounds]) => ({
+      id: `${inches}`, name: `${inches}`, specs: [['Axle to axle', `${inches} in`], ['Brace height', `${brace} in`], ['Speed', `${speed} fps`], ['Weight', `${pounds} lb`]] as const,
+    })),
+    specs: [],
+    finishName: 'Riser color',
+    finishes: ([['sage', 'Sage', '#9a9c84'], ['black', 'Black', '#26282a'], ['brown', 'Brown', '#6a5038'], ['green', 'Green', '#4b5238'], ['shale', 'Shale', '#77787a']] as const).map(([id, name, color]) => ({
+      id, name, swatch: color, paint: { riser: [color, 0.5, 0.15], limbs: [color, 0.45, 0] } as Record<string, Paint>,
+    })),
+    extraName: 'Add-ons', extras: [],
+    views: [
+      { id: 'whole', name: 'Whole bow', at: [-0.08, 0, 0], span: 1.06, yaw: -0.55, pitch: 0.1, tall: true },
+      { id: 'cam', name: 'Cam', at: [-0.02, 0.4, 0], span: 0.27, yaw: -0.4, pitch: 0.12 },
+      { id: 'riser', name: 'Riser', at: [-0.13, 0.24, 0], span: 0.4, yaw: 0.55, pitch: 0.12 },
+      { id: 'grip', name: 'Grip', at: [-0.06, -0.04, 0], span: 0.34, yaw: -0.5, pitch: 0.14 },
+      { id: 'front', name: 'Damper', at: [-0.15, -0.3, 0], span: 0.32, yaw: 0.55, pitch: 0.05 },
+    ],
+    from: 'https://lancasterarchery.com/blogs/product-reviews/review-primes-2027-lineup', page: 'Lancaster Archery',
+  },
+  {
     id: 'title', side: 'bows', kind: 'Target compound', brand: 'Mathews', name: 'Title', about: 'A long, steady target bow with an open truss riser.',
     files: ['title36'],
     sizeName: 'Length', shows: '36',
