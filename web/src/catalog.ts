@@ -32,7 +32,7 @@ export const PAINT: Record<string, Paint> = {
   steel: ['#b9babc', 0.2, 1], rods: ['#1f2022', 0.3, 0.2], strings: ['#e9e9e6', 0.75, 0], servings: ['#0f0f10', 0.7, 0],
   barrel: ['#33363d', 0.12, 0.95], bore: ['#000000', 1, 0], action: ['#33363d', 0.14, 0.95], bolt: ['#d6d6d4', 0.2, 1], shroud: ['#2a2d32', 0.2, 0.9], handle: ['#33363d', 0.12, 0.95], guard: ['#2a2d32', 0.18, 0.9], trigger: ['#33363d', 0.2, 0.9], studs: ['#24262a', 0.3, 0.8],
   tube: ['#232427', 0.45, 0.6], knobs: ['#1d1e20', 0.5, 0.5], marks: ['#e8e8e4', 0.5, 0], gold: ['#d9a441', 0.25, 1], glass: ['#1b1236', 0.03, 0.2], rings: ['#222326', 0.42, 0.7], screws: ['#101113', 0.3, 0.8],
-  face: ['#121213', 0.2, 0], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.3, 0], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#161616', 0.8, 0], receiver: ['#1b1c1e', 0.38, 0.55], sights: ['#17181a', 0.42, 0.7], band: ['#1c1d1f', 0.5, 0.3], magazine: ['#141415', 0.5, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
+  face: ['#121213', 0.2, 0], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.3, 0], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#161616', 0.8, 0], stainless: ['#cfcdc7', 0.3, 1], polished: ['#d2cfc8', 0.18, 1], rail: ['#1c1d1e', 0.5, 0.3], fiber: ['#a8ff1e', 0.2, 0], receiver: ['#1b1c1e', 0.38, 0.55], sights: ['#17181a', 0.42, 0.7], band: ['#1c1d1f', 0.5, 0.3], magazine: ['#141415', 0.5, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
 };
 
 const bow = (id: string, inches: number, brace: string, draw: string, weights: string, speed: number, pounds: string): Size => ({
@@ -75,6 +75,22 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [1.08, 0, 0], span: 0.16, yaw: -1.0, pitch: 0.18 },
     ],
     from: 'https://www.winchesterguns.com/products/rifles/model-70/model-70-super-grade.html',
+  },
+  {
+    id: '1895-sbl', side: 'guns', kind: 'Lever action rifle', brand: 'Marlin', name: '1895 SBL', about: 'A stainless lever gun with gray laminate, a big finger loop and a long rail.',
+    files: ['marlin1895-stock', 'marlin1895-metal'],
+    sizeName: 'Caliber', shows: '45-70', sizes: [rifle('45-70', '45-70 Govt', '19.1 in', '37 1/4 in', '7.3 lb', '6')],
+    specs: [['Caliber', '45-70 Govt'], ['Length of pull', '13.38 in'], ['Stock', 'Gray laminate'], ['Sights', 'Ghost ring, fiber optic front']],
+    finishName: 'Finish', finishes: [{ id: 'stainless', name: 'Polished stainless', swatch: '#cfcdc7', paint: {} }],
+    extraName: 'Scope', extras: [],
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.473, -0.06, 0], span: 1.06, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Action', at: [0.385, -0.035, 0], span: 0.32, yaw: -0.4, pitch: 0.26 },
+      { id: 'stock', name: 'Stock', at: [0.15, -0.08, 0], span: 0.42, yaw: 0.25, pitch: 0.12 },
+      { id: 'other', name: 'Left side', at: [0.36, -0.05, 0], span: 0.72, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.9, -0.005, 0], span: 0.16, yaw: -0.85, pitch: 0.22 },
+    ],
+    from: 'https://www.marlinfirearms.com/s/model_70478/',
   },
   {
     id: '10-22', side: 'guns', kind: 'Rimfire rifle', brand: 'Ruger', name: '10/22 Carbine', about: 'The little semi-auto .22 a lot of people learn on, in a hardwood carbine stock.',

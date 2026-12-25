@@ -58,3 +58,21 @@ def birch(x, y, z, color=(0.285, 0.108, 0.040)):
     # darker parts go redder, not just darker
     c = c * (1 - np.array([0.38, 0.5, 0.6]) * line[:, None])
     return c, ramp(1.2, 2.2, fleck)
+
+
+# gray laminate: thin sheets glued side by side, so cutting through them leaves wavy bands like lines on a map
+SHADES = np.random.default_rng(12).random(64)
+
+
+def laminate(x, y, z):
+    k = (z + 0.5 * cloud(x, y, 70, 30, 2) + 0.12 * cloud(x, y, 9, 4, 2)) / 1.45
+    i = np.floor(k).astype(int)
+    pick = SHADES[i % 64]
+    streak = cloud(x + 40 * i, y * 1.0 + 13 * i, 34, 1.5, 3)
+    patch = cloud(x + 25 * i, y - 19 * i, 30, 11, 2)
+    coal, ash, cream = np.array([0.044, 0.043, 0.049]), np.array([0.158, 0.152, 0.154]), np.array([0.43, 0.375, 0.29])
+    t = np.clip(0.06 + pick * 0.9 + 0.16 * streak + 0.14 * patch, 0, 1)[:, None]
+    c = np.where(t < 0.55, coal + (ash - coal) * t / 0.55, ash + (cream - ash) * (t - 0.55) / 0.45)
+    # the glue between two sheets shows as a thin dark line
+    glue = np.clip(1 - np.abs(k - np.round(k)) / 0.10, 0, 1)
+    return c * (1 - 0.6 * glue)[:, None], np.clip(streak - 1.0, 0, 1)

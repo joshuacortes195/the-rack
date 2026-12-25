@@ -2,7 +2,8 @@
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 
-from solid import both, rod
+from plain import skin
+from solid import Block, both, cut, rod
 
 
 # a smooth line through measured spots that never overshoots between them
@@ -45,3 +46,26 @@ def swap(paint, ink, color, rough):
     paint["color"] += (np.array(color, np.float32) - paint["color"]) * ink[:, None]
     paint["rough"] += (rough - paint["rough"]) * ink
     paint["height"] -= paint["height"] * ink
+
+
+# diamond checkering inside an outline. d is the distance to its edge, cell how far apart the lines are
+def checker(paint, d, x, y, side, cell=1.27, deep=0.36, dark=0.8):
+    u, v = (x * 0.5 + y * 0.866) / cell % 1, (x * 0.5 - y * 0.866) / cell % 1
+    line = np.minimum(np.abs(u - 0.5), np.abs(v - 0.5)) * 2
+    inside = np.clip(-d / 0.25, 0, 1) * side
+    paint["height"] += deep * (np.clip(line * 1.6, 0, 1) - 1) * inside
+    paint["color"] *= (1 - inside * (dark - (dark + 0.05) * np.clip(line * 1.7, 0, 1)))[:, None]
+    paint["rough"] += 0.2 * inside
+    edge = np.clip(1 - np.abs(d) / 0.3, 0, 1) * side
+    paint["color"] *= (1 - 0.5 * edge)[:, None]
+    paint["height"] -= 0.12 * edge
+
+
+# a slotted screw head lying flat on a side. where is its middle, way which side it faces
+def screw(at, r, way, turn=0.6, tall=1.2):
+    x0, y0, z0 = at
+    b = Block((x0 - r - 1, y0 - r - 1, z0 - 2.4), (x0 + r + 1, y0 + r + 1, z0 + 2.4), 0.25)
+    d, h = np.hypot(b.x - x0, b.y - y0), (b.z - z0) * way
+    f = both(d - r, np.abs(h) - tall, 0.5)
+    slot = np.abs((b.x - x0) * np.sin(turn) - (b.y - y0) * np.cos(turn)) - 0.5
+    return skin(b, cut(f, np.maximum(slot, tall - 0.9 - h), 0.15), 1300)
