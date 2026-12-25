@@ -1,0 +1,120 @@
+// everything on the rack, with the numbers their makers publish and the page each one came from
+
+// how a named part of a model gets painted: color, how rough, how much like metal
+export type Paint = readonly [color: string, rough: number, metal: number];
+export type Finish = { id: string; name: string; swatch: string; paint: Record<string, Paint> };
+export type Spec = readonly [name: string, value: string];
+// one version of an item, like a bow's length or a rifle's caliber group
+export type Size = { id: string; name: string; specs: readonly Spec[] };
+// something you can put on. at is where it sits, in metres
+export type Extra = { id: string; name: string; about: string; files: readonly { file: string; at?: readonly [number, number, number] }[]; specs: readonly Spec[]; from: string };
+// a spot the camera can go to: where, how wide the view is in metres, and from which side. tall ones have to fit top to bottom
+export type View = { id: string; name: string; at: readonly [number, number, number]; span: number; yaw: number; pitch: number; tall?: true };
+export type Item = {
+  id: string; side: 'guns' | 'bows'; kind: string; brand: string; name: string; about: string;
+  files: readonly string[];
+  // what the size buttons are called, and which one the model shows
+  sizeName: string; shows: string; sizes: readonly Size[];
+  specs: readonly Spec[];
+  finishName: string; finishes: readonly Finish[];
+  extraName: string; extras: readonly Extra[];
+  views: readonly View[];
+  from: string;
+};
+
+const black: Paint = ['#2b2d30', 0.46, 0.7];
+const title = (color: string, rough = 0.42, metal = 0.75): Record<string, Paint> => ({ riser: [color, rough, metal] });
+
+// paint for parts that look the same on everything
+export const PAINT: Record<string, Paint> = {
+  riser: black, limbs: ['#1a1a1c', 0.42, 0], cups: ['#232528', 0.5, 0.5], cams: ['#2a2c2f', 0.4, 0.75], brass: ['#c08a3a', 0.24, 1], grip: ['#1b1b1b', 0.7, 0], rubber: ['#161616', 0.75, 0],
+  steel: ['#b9babc', 0.2, 1], rods: ['#1f2022', 0.3, 0.2], strings: ['#e9e9e6', 0.75, 0], servings: ['#0f0f10', 0.7, 0],
+  barrel: ['#33363d', 0.12, 0.95], bore: ['#000000', 1, 0], action: ['#33363d', 0.14, 0.95], bolt: ['#d6d6d4', 0.2, 1], shroud: ['#2a2d32', 0.2, 0.9], handle: ['#33363d', 0.12, 0.95], guard: ['#2a2d32', 0.18, 0.9], trigger: ['#33363d', 0.2, 0.9], studs: ['#24262a', 0.3, 0.8],
+  tube: ['#232427', 0.45, 0.6], knobs: ['#1d1e20', 0.5, 0.5], marks: ['#e8e8e4', 0.5, 0], gold: ['#d9a441', 0.25, 1], glass: ['#1b1236', 0.03, 0.2], rings: ['#222326', 0.42, 0.7], screws: ['#101113', 0.3, 0.8],
+};
+
+const bow = (id: string, inches: number, brace: string, draw: string, weights: string, speed: number, pounds: string): Size => ({
+  id, name: `${inches}`, specs: [['Axle to axle', `${inches} in`], ['Brace height', `${brace} in`], ['Draw length', `${draw} in`], ['Draw weight', `${weights} lb`], ['Speed', `${speed} fps`], ['Weight', `${pounds} lb`]],
+});
+const rifle = (id: string, name: string, barrel: string, long: string, weight: string, holds: string): Size => ({
+  id, name, specs: [['Barrel', barrel], ['Overall', long], ['Weight', weight], ['Magazine', holds]],
+});
+
+export const ITEMS: readonly Item[] = [
+  {
+    id: 'model-70', side: 'guns', kind: 'Bolt action rifle', brand: 'Winchester', name: 'Model 70 Super Grade', about: 'A classic hunting rifle in high grade walnut and polished blued steel.',
+    files: ['model70-stock', 'model70-metal'],
+    sizeName: 'Caliber', shows: 'wsm',
+    sizes: [
+      rifle('308', '243, 7mm-08, 308 Win', '22 in', '42 1/4 in', '7 lb 12 oz', '5'),
+      rifle('65', '6.5 Creedmoor', '22 in', '42 1/4 in', '7 lb 12 oz', '4'),
+      rifle('wsm', '6.8 Western, 270 and 300 WSM', '24 in', '44 1/4 in', '8 lb', '3'),
+      rifle('3006', '270 Win, 280 Rem, 30-06', '24 in', '44 3/4 in', '8 lb 4 oz', '5'),
+      rifle('mag', '264, 7mm Rem, 300 and 338 Win Mag', '26 in', '46 3/4 in', '8 lb 8 oz', '3'),
+    ],
+    specs: [['Length of pull', '13 3/4 in'], ['Stock', 'Grade V/VI walnut'], ['Checkering', '20 lines an inch']],
+    finishName: 'Finish', finishes: [{ id: 'blued', name: 'Polished blue', swatch: '#23262d', paint: {} }],
+    extraName: 'Scope',
+    extras: [{
+      id: 'vx3hd', name: 'Leupold VX-3HD 3.5-10x40', about: 'Matte black, 30 mm tube, one numbered dial', from: 'https://www.leupold.com/vx-3hd-3-5-10x40-cds-zl-illum-firedot-twilight-hunter',
+      files: [{ file: 'vx3hd', at: [0.46, 0.038, 0] }, { file: 'rings-model70' }],
+      specs: [['Scope length', '12.7 in'], ['Scope weight', '15.8 oz'], ['Tube', '30 mm']],
+    }],
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.562, -0.045, 0], span: 1.24, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Action', at: [0.43, -0.02, 0], span: 0.42, yaw: -0.5, pitch: 0.3 },
+      { id: 'stock', name: 'Stock', at: [0.15, -0.07, 0], span: 0.42, yaw: 0.25, pitch: 0.12 },
+      { id: 'other', name: 'Left side', at: [0.35, -0.05, 0], span: 0.8, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [1.08, 0, 0], span: 0.16, yaw: -1.0, pitch: 0.18 },
+    ],
+    from: 'https://www.winchesterguns.com/products/rifles/model-70/model-70-super-grade.html',
+  },
+  {
+    id: 'title', side: 'bows', kind: 'Target compound', brand: 'Mathews', name: 'Title', about: 'A long, steady target bow with an open truss riser.',
+    files: ['title36'],
+    sizeName: 'Length', shows: '36',
+    sizes: [bow('34', 34, '6.5', '24.5 to 30', '50, 55, 60 or 65', 332, '4.38'), bow('36', 36, '6.5', '25 to 30.5', '50 to 70', 333, '4.49'), bow('38', 38, '7', '26 to 31.5', '50 to 70', 330, '4.56'), bow('40', 40, '7.5', '27 to 32.5', '50 to 70', 322, '4.69')],
+    specs: [['Let-off', '70, 75 or 80%'], ['Price', '$2,129']],
+    finishName: 'Riser color',
+    finishes: [
+      { id: 'black', name: 'Black', swatch: '#2b2d30', paint: {} },
+      { id: 'white', name: 'White', swatch: '#e9e9e6', paint: title('#deded9', 0.4, 0) },
+      { id: 'red', name: 'Metallic Red', swatch: '#a3121f', paint: title('#a30f1d', 0.34) },
+      { id: 'teal', name: 'Deep Teal', swatch: '#0f5a63', paint: title('#0c5560', 0.36) },
+      { id: 'green', name: 'Electric Green', swatch: '#6fc21e', paint: title('#5fb815', 0.36, 0.6) },
+      { id: 'purple', name: 'Purple', swatch: '#54258f', paint: title('#4c1f88', 0.34) },
+      { id: 'mint', name: 'Mint', swatch: '#9fdcc4', paint: title('#8fd4b9', 0.42, 0.2) },
+      { id: 'bronze', name: 'Bronze', swatch: '#a8671f', paint: title('#a8671f', 0.36, 0.85) },
+    ],
+    extraName: 'Add-ons', extras: [],
+    views: [
+      { id: 'whole', name: 'Whole bow', at: [-0.07, 0, 0], span: 1.16, yaw: -0.55, pitch: 0.1, tall: true },
+      { id: 'cam', name: 'Cam', at: [-0.05, 0.43, 0], span: 0.32, yaw: -0.4, pitch: 0.12 },
+      { id: 'riser', name: 'Riser', at: [-0.13, 0.2, 0], span: 0.36, yaw: 0.6, pitch: 0.12 },
+      { id: 'grip', name: 'Grip', at: [-0.08, -0.06, 0], span: 0.36, yaw: -0.5, pitch: 0.14 },
+      { id: 'front', name: 'Weight', at: [-0.15, -0.31, 0], span: 0.3, yaw: 0.55, pitch: 0.05 },
+    ],
+    from: 'https://mathewsinc.com/pages/title',
+  },
+];
+
+// what someone has put together
+export type Build = { item: string; size: string; finish: string; extra: string };
+export const startBuild = (item: Item): Build => ({ item: item.id, size: item.shows, finish: item.finishes[0].id, extra: item.extras[0]?.id ?? '' });
+
+// reads a build out of a link. anything that isn't on the rack falls back to something that is
+export function readBuild(text: string): Build {
+  const q = new URLSearchParams(text.replace(/^#/, ''));
+  const item = ITEMS.find((i) => i.id === q.get('item')) ?? ITEMS[0], start = startBuild(item);
+  const pick = (list: readonly { id: string }[], id: string | null, other: string) => (list.some((x) => x.id === id) ? id! : other);
+  return { item: item.id, size: pick(item.sizes, q.get('size'), start.size), finish: pick(item.finishes, q.get('finish'), start.finish), extra: q.get('extra') === 'none' ? '' : pick(item.extras, q.get('extra'), start.extra) };
+}
+export const writeBuild = (b: Build) => `#${new URLSearchParams({ item: b.item, size: b.size, finish: b.finish, extra: b.extra || 'none' })}`;
+
+// everything the page needs to show a build
+export function partsOf(b: Build) {
+  const item = ITEMS.find((i) => i.id === b.item) ?? ITEMS[0];
+  const size = item.sizes.find((s) => s.id === b.size) ?? item.sizes[0], finish = item.finishes.find((f) => f.id === b.finish) ?? item.finishes[0];
+  const extra = item.extras.find((e) => e.id === b.extra) ?? null;
+  return { item, size, finish, extra, specs: [...size.specs, ...item.specs, ...(extra?.specs ?? [])] };
+}

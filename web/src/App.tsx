@@ -1,0 +1,106 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ITEMS, partsOf, readBuild, startBuild, writeBuild, type Build, type Item } from './catalog.ts';
+import { Stage } from './stage.ts';
+
+const SIDES = [['guns', 'Rifles'], ['bows', 'Bows']] as const;
+
+export function App() {
+  const [build, setBuild] = useState<Build>(() => readBuild(location.hash));
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [view, setView] = useState('whole');
+  const [said, setSaid] = useState('');
+  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), panel = useRef<HTMLElement>(null);
+  const { item, size, finish, extra, specs } = partsOf(build);
+
+  // starts the 3d room once, and tells it how much the panel covers
+  useEffect(() => {
+    const s = stage.current = new Stage(canvas.current!);
+    const measure = () => {
+      const box = panel.current!.getBoundingClientRect(), side = innerWidth > 760;
+      s.setCovered(side ? 1 - box.left / innerWidth : 0, side ? 0 : 1 - box.top / innerHeight);
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(panel.current!);
+    addEventListener('resize', measure);
+    // a pasted link changes the build without a reload
+    const hash = () => { setBuild(readBuild(location.hash)); setView('whole'); };
+    addEventListener('hashchange', hash);
+    return () => { watch.disconnect(); removeEventListener('resize', measure); removeEventListener('hashchange', hash); s.dispose(); stage.current = null; };
+  }, []);
+
+  const put = useCallback(async (b: Build) => {
+    const slow = setTimeout(() => setState('loading'), 150);
+    const ok = await stage.current?.show(b);
+    clearTimeout(slow);
+    setState(ok ? 'ready' : 'failed');
+  }, []);
+  // the link in the address bar always matches what's on the stand
+  useEffect(() => { void put(build); history.replaceState(null, '', writeBuild(build)); }, [build, put]);
+  // a new item opens on its first view
+  useEffect(() => { stage.current?.look(item.views[0], true); }, [item]);
+
+  const go = (id: string) => { const v = item.views.find((x) => x.id === id); if (v) { stage.current?.look(v); setView(id); } };
+  const change = (next: Partial<Build>) => { setBuild({ ...build, ...next }); setSaid(''); };
+  // every item starts on the whole thing
+  const open = (i: Item) => { if (i.id !== item.id) { change(startBuild(i)); setView('whole'); } };
+  const share = async () => {
+    try { await navigator.clipboard.writeText(location.href); setSaid('Link copied'); } catch { setSaid('Copy the address from your browser'); }
+  };
+
+  return (
+    <main>
+      <canvas ref={canvas} className="stage" tabIndex={0} role="img" aria-label={`${item.brand} ${item.name} in 3D. Arrow keys turn it, plus and minus zoom`} />
+      <header>
+        <h1>The Rack</h1>
+        <nav aria-label="What's on the rack">
+          {SIDES.map(([side, name]) => (
+            <button key={side} type="button" aria-pressed={item.side === side} onClick={() => open(ITEMS.find((i) => i.side === side)!)}>{name}</button>
+          ))}
+        </nav>
+      </header>
+      <div className="views" role="group" aria-label="Where to look">
+        {item.views.map((v) => <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => go(v.id)}>{v.name}</button>)}
+      </div>
+      {state !== 'ready' && (
+        <div className="wait" role="status">
+          {state === 'loading' ? 'Setting it up' : <>That didn't load. <button type="button" onClick={() => void put(build)}>Try again</button></>}
+        </div>
+      )}
+      <section className="panel" ref={panel} aria-label="Your build">
+        <div className="scroll">
+          <p className="kind">{item.kind}</p>
+          <h2>{item.brand} {item.name}</h2>
+          <p className="about">{item.about}</p>
+          <Choice name={item.sizeName}>
+            {item.sizes.map((s) => <button key={s.id} type="button" aria-pressed={s.id === size.id} onClick={() => change({ size: s.id })}>{s.name}</button>)}
+          </Choice>
+          {size.id !== item.shows && <p className="note">The model is the {item.sizes.find((s) => s.id === item.shows)!.name}{item.side === 'bows' ? ' inch' : ''} one. The numbers below are for your pick.</p>}
+          {item.finishes.length > 1 && (
+            <Choice name={item.finishName} value={finish.name}>
+              {item.finishes.map((f) => (
+                <button key={f.id} type="button" className="swatch" aria-label={f.name} aria-pressed={f.id === finish.id} onClick={() => change({ finish: f.id })}><i style={{ background: f.swatch }} /></button>
+              ))}
+            </Choice>
+          )}
+          {item.extras.length > 0 && (
+            <Choice name={item.extraName}>
+              <button type="button" aria-pressed={!extra} onClick={() => change({ extra: '' })}>None</button>
+              {item.extras.map((e) => <button key={e.id} type="button" aria-pressed={extra?.id === e.id} onClick={() => change({ extra: e.id })}>{e.name}</button>)}
+            </Choice>
+          )}
+          <dl>{specs.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+          <p className="note">
+            Numbers are from <a href={item.from} target="_blank" rel="noreferrer">{item.brand}</a>{extra && <> and <a href={extra.from} target="_blank" rel="noreferrer">{extra.name.split(' ')[0]}</a></>}. I modeled everything by eye from pictures, so small details differ. Names belong to their owners, and none of them are part of this site.
+          </p>
+        </div>
+        <div className="foot"><span role="status">{said}</span><button type="button" className="main" onClick={() => void share()}>Copy link to this build</button></div>
+      </section>
+    </main>
+  );
+}
+
+// one row of buttons to pick from
+function Choice({ name, value, children }: { name: string; value?: string; children: React.ReactNode }) {
+  return <fieldset><legend>{name}{value && <b>{value}</b>}</legend><div>{children}</div></fieldset>;
+}
