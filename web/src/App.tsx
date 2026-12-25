@@ -9,7 +9,7 @@ export function App() {
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [view, setView] = useState('whole');
   const [said, setSaid] = useState('');
-  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), panel = useRef<HTMLElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), panel = useRef<HTMLElement>(null), looks = useRef<HTMLDivElement>(null);
   const { item, size, finish, extra, specs } = partsOf(build);
 
   // starts the 3d room once, and tells it how much the panel covers
@@ -17,7 +17,7 @@ export function App() {
     const s = stage.current = new Stage(canvas.current!);
     const measure = () => {
       const box = panel.current!.getBoundingClientRect(), side = innerWidth > 760;
-      s.setCovered(side ? 1 - box.left / innerWidth : 0, side ? 0 : 1 - box.top / innerHeight);
+      s.setCovered(side ? 1 - box.left / innerWidth : 0, side ? 0 : 1 - looks.current!.getBoundingClientRect().top / innerHeight);
     };
     measure();
     const watch = new ResizeObserver(measure);
@@ -59,7 +59,7 @@ export function App() {
           ))}
         </nav>
       </header>
-      <div className="views" role="group" aria-label="Where to look">
+      <div className="views" ref={looks} role="group" aria-label="Where to look">
         {item.views.map((v) => <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => go(v.id)}>{v.name}</button>)}
       </div>
       {state !== 'ready' && (
