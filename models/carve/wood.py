@@ -16,14 +16,15 @@ def cloud(a, b, size, size_b, layers=3):
     return out / 1.35
 
 
-# oiled walnut: dark lines along the grain, stripes of flame across it, and tiny open pores
-def walnut(x, y, z):
+# oiled walnut: dark lines along the grain, stripes of flame across it, and tiny open pores.
+# figure is how strong the flame is, plain grades have almost none
+def walnut(x, y, z, figure=1.0):
     wave = 7 * cloud(x, z * 0.6 + y * 0.3, 90, 50, 2)
     ring = y + 0.55 * np.abs(z) + wave
     vein = cloud(x, ring, 160, 7.0, 3)
     flame = cloud(x + 0.35 * y + 0.3 * wave, y + z * 0.4, 5.5, 34, 2) * (0.55 + 0.45 * np.clip(cloud(x, y, 60, 40, 2) + 0.6, 0, 1.6))
     fine = cloud(x + 0.5 * y + 0.4 * wave, y + z * 0.4, 1.7, 16, 2)
-    t = np.clip(0.46 + 0.19 * flame + 0.13 * vein + 0.09 * fine, 0, 1)[:, None]
+    t = np.clip(0.46 + 0.19 * figure * flame + 0.13 * vein + 0.09 * fine, 0, 1)[:, None]
     dark, mid, light = np.array([0.026, 0.0055, 0.0032]), np.array([0.120, 0.0235, 0.0088]), np.array([0.31, 0.078, 0.024])
     c = np.where(t < 0.5, dark + (mid - dark) * t * 2, mid + (light - mid) * (t * 2 - 1))
     line = ramp(0.75, 1.7, cloud(x, ring, 210, 3.4, 2))[:, None]

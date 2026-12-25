@@ -109,6 +109,27 @@ export const ITEMS: readonly Item[] = [
     from: 'https://ruger.com/products/1022/specSheets/1103.html',
   },
   {
+    id: 'citori', side: 'guns', kind: 'Over-under shotgun', brand: 'Browning', name: 'Citori Hunter', about: 'Two stacked barrels, a raised rib, satin walnut and a gold trigger.',
+    files: ['citori-stock', 'citori-metal'],
+    sizeName: 'Gauge and barrels', shows: '12-28',
+    sizes: ([['12', '7 lb 8 oz', '7 lb 10 oz'], ['20', '7 lb', '7 lb 2 oz'], ['28', '6 lb 11 oz', '6 lb 15 oz'], ['410', '6 lb 10 oz', '6 lb 12 oz']] as const).flatMap(([g, short, long]) => {
+      const name = g === '410' ? '.410' : `${g} ga`;
+      const one = (inches: number, whole: string, weight: string): Size => ({ id: `${g}-${inches}`, name: `${name}, ${inches} in`, specs: [['Gauge', name], ['Barrels', `${inches} in`], ['Overall', whole], ['Weight', weight]] });
+      return [one(26, '43 in', short), one(28, '45 in', long)];
+    }),
+    specs: [['Chambers', '3 in'], ['Length of pull', '14 1/4 in'], ['Stock', 'Grade I walnut, satin']],
+    finishName: 'Finish', finishes: [{ id: 'blued', name: 'Gloss blue', swatch: '#23262d', paint: { receiver: ['#202226', 0.34, 0.8] } }],
+    extraName: 'Add-ons', extras: [],
+    views: [
+      { id: 'whole', name: 'Whole shotgun', at: [0.572, -0.05, 0], span: 1.26, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Action', at: [0.41, -0.025, 0], span: 0.32, yaw: -0.45, pitch: 0.34 },
+      { id: 'stock', name: 'Stock', at: [0.17, -0.08, 0], span: 0.44, yaw: 0.25, pitch: 0.12 },
+      { id: 'fore', name: 'Fore end', at: [0.63, -0.01, 0], span: 0.4, yaw: -0.5, pitch: 0.2 },
+      { id: 'muzzle', name: 'Muzzles', at: [1.1, -0.006, 0], span: 0.16, yaw: -0.95, pitch: 0.2 },
+    ],
+    from: 'https://www.browning.com/products/firearms/shotguns/citori/citori-hunter-grade-1.html',
+  },
+  {
     id: 'title', side: 'bows', kind: 'Target compound', brand: 'Mathews', name: 'Title', about: 'A long, steady target bow with an open truss riser.',
     files: ['title36'],
     sizeName: 'Length', shows: '36',
