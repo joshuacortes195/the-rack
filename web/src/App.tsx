@@ -4,6 +4,11 @@ import { Stage } from './stage.ts';
 
 const SIDES = [['guns', 'Guns'], ['bows', 'Bows']] as const;
 
+// the card sits under the picture on anything held upright, and beside it everywhere else
+const UPRIGHT = matchMedia('(max-width: 900px) and (orientation: portrait)');
+// a touch screen with a share menu of its own
+const PHONE = 'share' in navigator && matchMedia('(pointer: coarse)').matches;
+
 export function App() {
   const [build, setBuild] = useState<Build>(() => readBuild(location.hash));
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -11,7 +16,7 @@ export function App() {
   const [said, setSaid] = useState('');
   // which half of the rack is open to pick from, or none while building
   const [picking, setPicking] = useState<Item['side'] | null>(null);
-  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), panel = useRef<HTMLElement>(null), looks = useRef<HTMLDivElement>(null), scroll = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), panel = useRef<HTMLElement>(null), nav = useRef<HTMLElement>(null), looks = useRef<HTMLDivElement>(null), scroll = useRef<HTMLDivElement>(null);
   const { item, size, finish, extra, specs } = partsOf(build);
 
   // starts the 3d room once, and tells it how much the panel covers
@@ -19,8 +24,10 @@ export function App() {
     const s = stage.current = new Stage(canvas.current!);
     if (import.meta.env.DEV) Object.assign(window, { stage: s });
     const measure = () => {
-      const box = panel.current!.getBoundingClientRect(), side = innerWidth > 760;
-      s.setCovered(side ? 1 - box.left / innerWidth : 0, side ? 0 : 1 - looks.current!.getBoundingClientRect().top / innerHeight);
+      const box = panel.current!.getBoundingClientRect(), side = !UPRIGHT.matches, under = 1 - looks.current!.getBoundingClientRect().top / innerHeight;
+      // a short screen has no room behind the buttons, so tall bows stay between them
+      const short = side && innerHeight <= 520;
+      s.setCovered(side ? 1 - box.left / innerWidth : 0, side && !short ? 0 : under, short ? nav.current!.getBoundingClientRect().bottom / innerHeight : 0);
     };
     measure();
     const watch = new ResizeObserver(measure);
@@ -50,6 +57,8 @@ export function App() {
   // swaps the card between the list and the build, starting at its top
   const browse = (side: Item['side'] | null) => { setPicking(side); scroll.current?.scrollTo(0, 0); };
   const share = async () => {
+    // phones have their own share menu. closing it is not a problem to report
+    if (PHONE) { await navigator.share({ title: `${item.brand} ${item.name}`, url: location.href }).catch(() => {}); return; }
     try { await navigator.clipboard.writeText(location.href); setSaid('Link copied'); } catch { setSaid('Copy the address from your browser'); }
   };
 
@@ -58,7 +67,7 @@ export function App() {
       <canvas ref={canvas} className="stage" tabIndex={0} role="img" aria-label={`${item.brand} ${item.name} in 3D. Arrow keys turn it, plus and minus zoom`} />
       <header>
         <h1>The Rack</h1>
-        <nav aria-label="What's on the rack">
+        <nav ref={nav} aria-label="What's on the rack">
           {SIDES.map(([side, name]) => (
             <button key={side} type="button" aria-pressed={(picking ?? item.side) === side} onClick={() => browse(side)}>{name}</button>
           ))}
@@ -114,7 +123,7 @@ export function App() {
           </p>
           </>}
         </div>
-        {!picking && <div className="foot"><span role="status">{said}</span><button type="button" className="main" onClick={() => void share()}>Copy link to this build</button></div>}
+        {!picking && <div className="foot"><span role="status">{said}</span><button type="button" className="main" onClick={() => void share()}>{PHONE ? 'Share this build' : 'Copy link to this build'}</button></div>}
       </section>
     </main>
   );

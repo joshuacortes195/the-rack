@@ -61,7 +61,7 @@ export class Stage {
   private widest = 1.2;
   // how much a view may spill past the top and bottom. 1 is not at all
   private spill = 1.6; private wantSpill = 1.6;
-  private covered: [number, number] = [0, 0];
+  private covered: [number, number, number] = [0, 0, 0];
   private last = 0; private frame = 0;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly tidy: (() => void)[] = [];
@@ -135,8 +135,8 @@ export class Stage {
     this.wantPitch = Math.min(1.45, Math.max(-1.2, this.wantPitch + dy * 0.006));
   }
   zoom(k: number) { this.wantSpan = Math.min(this.widest * 1.3, Math.max(0.07, this.wantSpan * k)); }
-  // how much of the right side and the bottom a panel covers, as shares of the screen
-  setCovered(right: number, bottom: number) { this.covered = [right, bottom]; }
+  // how much of the right side, the bottom and the top the controls cover, as shares of the screen
+  setCovered(right: number, bottom: number, top: number) { this.covered = [right, bottom, top]; }
 
   private listen() {
     const { canvas } = this;
@@ -184,16 +184,16 @@ export class Stage {
     this.spill += (this.wantSpill - this.spill) * k;
     this.yaw += (this.wantYaw - this.yaw) * k;
     this.pitch += (this.wantPitch - this.pitch) * k;
-    const [right, bottom] = this.covered, aspect = w / h;
+    const [right, bottom, top] = this.covered, aspect = w / h;
     // stand far enough back that the view fits the part of the screen nothing covers
-    const wide = aspect * (1 - right), high = 1 - bottom;
+    const wide = aspect * (1 - right), high = 1 - bottom - top;
     const d = this.span / 2 / Math.tan((camera.fov * Math.PI) / 360) / Math.min(wide, high * this.spill);
     camera.position.set(this.at.x + Math.sin(this.yaw) * Math.cos(this.pitch) * d, this.at.y + Math.sin(this.pitch) * d, this.at.z + Math.cos(this.yaw) * Math.cos(this.pitch) * d);
     camera.lookAt(this.at);
     camera.aspect = aspect;
     camera.near = Math.max(0.01, d * 0.05);
     camera.far = d * 4 + 3;
-    camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect, bottom * 500, 1000 * aspect, 1000);
+    camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect, (bottom - top) * 500, 1000 * aspect, 1000);
     this.shadow.visible = this.pitch > 0.01;
     // the lights stay put around the camera, like turning the thing in your hands on a photo set
     this.scene.environmentRotation.y = this.yaw;
