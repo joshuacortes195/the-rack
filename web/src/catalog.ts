@@ -316,6 +316,26 @@ export const ITEMS: readonly Item[] = [
     from: 'https://www.3riversarchery.com/bear-montana-longbow.html', page: '3Rivers Archery',
   },
   {
+    id: 'atf-ex', side: 'bows', kind: 'Olympic recurve', brand: 'WIAWIS', name: 'ATF-EX', about: 'The kind of bow they shoot at the Olympics: a machined aluminum riser with limbs that come off.',
+    files: ['atfex'],
+    sizeName: 'Length', shows: '68', sizes: [{ id: '68', name: '68', specs: [['Length', '68 in with medium limbs'], ['Riser', '25 in'], ['Riser weight', '1,360 g']] }],
+    specs: [['Made of', 'Machined aluminum'], ['Limb fitting', 'ILF'], ['Dampers', 'Two, in the riser']],
+    finishName: 'Riser color', finishes: ([
+      ['graphite', 'Graphite black', '#3c3d40', 0.42, 0.75], ['silver', 'Metallic silver', '#8b8279', 0.46, 0.85], ['sonic', 'Sonic red', '#b41e28', 0.48, 0.7], ['heat', 'Heat blue', '#1a4fb0', 0.48, 0.75], ['turkey', 'Turkey green', '#12594f', 0.48, 0.75],
+      ['violet', 'Mystic violet', '#5b2a86', 0.48, 0.75], ['tuscan', 'Tuscan red', '#86191f', 0.5, 0.75], ['hunter', 'Hunter green', '#3a4540', 0.42, 0.7], ['midnight', 'Midnight blue', '#28365f', 0.48, 0.75],
+      ['burgundy', 'Burgundy red', '#a80f18', 0.2, 0.2], ['steel', 'Satin steel blue', '#4f6180', 0.36, 0.3], ['pink', 'Mute pink', '#cf8783', 0.34, 0.15], ['white', 'White', '#ececea', 0.3, 0],
+    ] as const).map(([id, name, color, rough, metal]) => ({ id, name, swatch: color, paint: { riser: [color, rough, metal], limbs: ['#17181a', 0.22, 0, 1], core: ['#2a2b2d', 0.5, 0], tips: ['#101112', 0.3, 0], grip: ['#4a4b4d', 0.72, 0], pad: ['#1c1d1f', 0.5, 0], magazine: ['#1d1e20', 0.45, 0.1], rods: ['#1b1c1e', 0.6, 0], steel: ['#a5a6a8', 0.24, 1], knobs: ['#3a3b3e', 0.4, 0.8] } as Record<string, Paint> })),
+    extraName: 'Add-ons', extras: [],
+    views: [
+      { id: 'whole', name: 'Whole bow', at: [-0.11, 0, 0], span: 1.8, yaw: -0.7, pitch: 0.06, tall: true },
+      { id: 'riser', name: 'Riser', at: [-0.2, -0.015, 0], span: 0.74, yaw: -0.7, pitch: 0.04, tall: true },
+      { id: 'pocket', name: 'Limb bolt', at: [-0.2, 0.225, 0], span: 0.24, yaw: -0.8, pitch: 0.1 },
+      { id: 'grip', name: 'Grip', at: [-0.21, -0.03, 0], span: 0.24, yaw: -0.5, pitch: 0.12 },
+      { id: 'tip', name: 'Limb tip', at: [-0.03, 0.75, 0], span: 0.22, yaw: 0.8, pitch: 0.05 },
+    ],
+    from: 'https://bogensportshop.eu/en/recurve/handles/wiawis-win-win-handle-atf-ex-25.html', page: 'Bogensportshop',
+  },
+  {
     id: 'revx', side: 'bows', kind: 'Crossbow', brand: 'Excalibur', name: 'RevX', about: 'A recurve crossbow with no cams or cables, in camo, shown cocked with a bolt on the rail.',
     files: ['revx-stock', 'revx-metal'],
     marks: [{ text: 'REVX', x: 0.4, y: -0.0185, w: 0.05, h: 0.0095, side: 1, on: ['receiver'], ink: '#b9bbc0' }, { text: 'REVX', x: 0.4, y: -0.0185, w: 0.05, h: 0.0095, side: -1, on: ['receiver'], ink: '#b9bbc0' }],

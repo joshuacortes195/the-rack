@@ -11,7 +11,7 @@ from embreex.mesh_construction import TriangleMesh
 
 # what gets shaded together, and where a part sits when it isn't at zero
 SETS = [["model70-metal", "model70-stock"], ["marlin1895-metal", "marlin1895-stock"], ["ruger1022-metal", "ruger1022-stock"], ["citori-metal", "citori-stock"], ["remington870-metal", "remington870-stock"], ["mini14-metal", "mini14-stock"], ["rpr"], ["glock19-metal", "glock19-frame"], ["python-metal", "python-grip"],
-        ["grizzly", "grizzly-riser"], ["revx-metal", "revx-stock"], ["overwatch"], ["montana"], ["apex32"], ["title36"], ["vx3hd"], ["rings-model70"]]
+        ["grizzly", "grizzly-riser"], ["revx-metal", "revx-stock"], ["overwatch"], ["montana"], ["atfex"], ["apex32"], ["title36"], ["vx3hd"], ["rings-model70"]]
 KIND = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDE = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}
 
