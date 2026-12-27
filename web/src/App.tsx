@@ -88,7 +88,7 @@ export function App() {
               <h2>{kind}</h2>
               {items.map((i) => (
                 <button key={i.id} type="button" aria-current={i.id === item.id || undefined} onClick={() => open(i)}>
-                  <img src={`./pictures/${i.id}.webp`} alt="" width={i.side === 'bows' ? 64 : 150} height={i.side === 'bows' ? 96 : 50} loading="lazy" />
+                  <img src={`./pictures/${i.id}.webp`} alt="" width={i.views[0].tall ? 64 : 150} height={i.views[0].tall ? 96 : i.side === 'bows' ? 74 : 50} loading="lazy" />
                   <span>{i.brand}<b>{i.name}</b></span>
                 </button>
               ))}

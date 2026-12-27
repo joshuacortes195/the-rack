@@ -30,6 +30,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python marlin1895.py ../../web/public/models
 .venv/bin/python citori.py ../../web/public/models
 .venv/bin/python remington870.py ../../web/public/models
+.venv/bin/python revx.py ../../web/public/models
 .venv/bin/python glock19.py ../../web/public/models
 .venv/bin/python mini14.py ../../web/public/models
 .venv/bin/python python357.py ../../web/public/models

@@ -297,6 +297,25 @@ export const ITEMS: readonly Item[] = [
     ],
     from: 'https://www.3riversarchery.com/bear-montana-longbow.html', page: '3Rivers Archery',
   },
+  {
+    id: 'revx', side: 'bows', kind: 'Crossbow', brand: 'Excalibur', name: 'RevX', about: 'A recurve crossbow with no cams or cables, in camo, shown cocked with a bolt on the rail.',
+    files: ['revx-stock', 'revx-metal'],
+    marks: [{ text: 'REVX', x: 0.4, y: -0.0185, w: 0.05, h: 0.0095, side: 1, on: ['receiver'], ink: '#b9bbc0' }, { text: 'REVX', x: 0.4, y: -0.0185, w: 0.05, h: 0.0095, side: -1, on: ['receiver'], ink: '#b9bbc0' }],
+    sizeName: 'Speed', shows: '400', sizes: [{ id: '400', name: '400 fps', specs: [['Speed', '400 fps'], ['Overall', '33 in'], ['Weight', '7 lb bare, 9 lb dressed'], ['Effort to cock', '16 lb with the crank']] }],
+    specs: [['Limbs', 'Recurve, no cams'], ['Cocking', 'Built in crank, handle in the butt']],
+    finishName: 'Finish', finishes: [
+      { id: 'camo', name: 'Woodland camo', swatch: '#7d654e', paint: { riser: ['#454546', 0.38, 0.6], receiver: ['#424243', 0.42, 0.55], knobs: ['#3a3b3e', 0.46, 0.4], rubber: ['#333438', 0.7, 0], strings: ['#77777a', 0.7, 0], orange: ['#e6d400', 0.42, 0], pale: ['#eeeeec', 0.3, 0], rods: ['#3a3b3d', 0.42, 0.1], studs: ['#5a5b60', 0.32, 0.9] } },
+    ],
+    extraName: 'Scope', extras: [{ id: 'overwatch', name: 'Overwatch', about: 'The black 30 mm scope from the maker\'s package', from: 'https://excaliburcrossbow.com/product/bows/revx/', files: [{ file: 'overwatch' }], specs: [['Tube', '30 mm']] }],
+    views: [
+      { id: 'whole', name: 'Whole crossbow', at: [0.43, -0.02, 0], span: 1.04, yaw: -0.55, pitch: 0.42 },
+      { id: 'side', name: 'Right side', at: [0.42, -0.04, 0], span: 0.94, yaw: 0, pitch: 0.06 },
+      { id: 'top', name: 'From above', at: [0.42, 0, 0], span: 0.96, yaw: 0, pitch: 1.45 },
+      { id: 'limbs', name: 'Limbs', at: [0.67, 0, 0.03], span: 0.56, yaw: -0.8, pitch: 0.4 },
+      { id: 'grip', name: 'Stock', at: [0.35, -0.06, 0], span: 0.4, yaw: -0.4, pitch: 0.16 },
+    ],
+    from: 'https://excaliburcrossbow.com/product/bows/revx/', page: 'Excalibur',
+  },
 ];
 
 // one side of the rack, sorted into its kinds
