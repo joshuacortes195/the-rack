@@ -42,13 +42,14 @@ const LOOK: Record<Stuff, string> = {
     normal = bumped(normal, 0.0000022 * line * near, faceDirection);
     roughnessFactor = clamp(roughnessFactor * (0.8 + 0.2 * cloud + 0.3 * mix(0.5, line, near)), 0.06, 1.0);
     diffuseColor.rgb *= 0.93 + 0.1 * mix(0.5, line, near);`,
-  // blued steel: polished, a thin film of oil, a little brown where the color wore
+  // blued steel: polished, a thin film of oil, a little brown where the color wore. duller finishes don't get the brown, it reads as rust there
   blued: `
     float cloud = grain(vP * 60.0) * 0.55 + grain(vP * 210.0) * 0.45, line = grain(vec3(vP.x * 9000.0, vP.yz * 700.0));
     float near = 1.0 - smoothstep(0.00005, 0.0002, px);
     normal = bumped(normal, 0.0000007 * line * near, faceDirection);
+    float gloss = 1.0 - smoothstep(0.2, 0.3, roughnessFactor);
     roughnessFactor = clamp(roughnessFactor * (0.75 + 0.55 * cloud), 0.05, 1.0);
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, 1.0, 0.86), smoothstep(0.55, 0.8, cloud));`,
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, 1.0, 0.86), gloss * smoothstep(0.55, 0.8, cloud));`,
   // bead blasted or painted black
   matte: `
     float near = 1.0 - smoothstep(0.00005, 0.00022, px), cloud = grain(vP * 120.0) * 0.6 + grain(vP * 420.0) * 0.4;

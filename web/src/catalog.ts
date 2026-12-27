@@ -182,6 +182,25 @@ export const ITEMS: readonly Item[] = [
     from: 'https://us.glock.com/products/commercial-firearms/pistols/g19-gen6', page: 'Glock',
   },
   {
+    id: 'mini-14', side: 'guns', kind: 'Semi-auto rifle', brand: 'Ruger', name: 'Mini-14 Ranch', about: 'A small ranch rifle in plain hardwood and blued steel, with a ring rear sight.',
+    files: ['mini14-stock', 'mini14-metal'],
+    marks: [{ text: 'RANCH RIFLE', x: 0.374, y: -0.0125, w: 0.026, h: 0.003, side: -1, on: ['receiver'], ink: '#b9b9b6' }, { text: '582-51422', x: 0.41, y: -0.0125, w: 0.019, h: 0.0028, side: -1, on: ['receiver'], ink: '#b9b9b6' }],
+    sizeName: 'Barrel', shows: '185', sizes: [{ id: '185', name: '18 1/2 in', specs: [['Caliber', '5.56 NATO'], ['Barrel', '18 1/2 in'], ['Overall', '38 in'], ['Weight', '7 lb'], ['Magazine', '20']] }],
+    specs: [['Length of pull', '13 1/2 in'], ['Stock', 'Hardwood'], ['Sights', 'Blade front, ring rear']],
+    finishName: 'Finish', finishes: [
+      { id: 'blued', name: 'Blued', swatch: '#2c2e33', paint: { barrel: ['#5a5c61', 0.32, 0.9], receiver: ['#55575c', 0.34, 0.88], band: ['#4f5156', 0.36, 0.85], tube: ['#333437', 0.56, 0.15], screws: ['#3a3b3f', 0.35, 0.85], handle: ['#6b6d72', 0.26, 0.95], guard: ['#4a4c51', 0.34, 0.85], sights: ['#46484c', 0.4, 0.8], magazine: ['#4d4f54', 0.36, 0.85], steel: ['#6f7176', 0.28, 0.95] } },
+    ],
+    extraName: 'Add-ons', extras: [],
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.483, -0.05, 0], span: 1.06, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Action', at: [0.44, -0.03, 0], span: 0.3, yaw: -0.45, pitch: 0.24 },
+      { id: 'stock', name: 'Stock', at: [0.15, -0.085, 0], span: 0.42, yaw: 0.25, pitch: 0.12 },
+      { id: 'other', name: 'Left side', at: [0.44, -0.04, 0], span: 0.6, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Front sight', at: [0.94, 0.005, 0], span: 0.14, yaw: -0.95, pitch: 0.2 },
+    ],
+    from: 'https://ruger.com/products/mini14RanchRifle/specSheets/5816.html', page: 'Ruger',
+  },
+  {
     id: 'python', side: 'guns', kind: 'Revolver', brand: 'Colt', name: 'Python', about: 'The stainless six shot with the slotted rib and the full lug under its barrel.',
     files: ['python-grip', 'python-metal'],
     marks: [{ text: 'PYTHON 357 MAGNUM', x: 0.166, y: -0.0005, w: 0.034, h: 0.0024, side: -1, on: ['stainless'] }, { text: 'SIX SHOT  4.25 IN', x: 0.17, y: -0.0005, w: 0.03, h: 0.0022, side: 1, on: ['stainless'] }, { text: 'PY 357425', x: 0.108, y: -0.0385, w: 0.0125, h: 0.0022, side: 1, on: ['stainless'] }],
