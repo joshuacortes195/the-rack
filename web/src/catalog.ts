@@ -58,6 +58,11 @@ const rifle = (id: string, name: string, barrel: string, long: string, weight: s
   id, name, specs: [['Barrel', barrel], ['Overall', long], ['Weight', weight], ['Magazine', holds]],
 });
 
+// a sprayed chassis with everything bolted to it in black
+const chassis = (color: string): Record<string, Paint> => ({
+  coated: [color, 0.5, 0.05], receiver: ['#55565a', 0.4, 0.65], barrel: ['#626367', 0.44, 0.65], steel: ['#77787b', 0.28, 0.95], polished: ['#3c3d40', 0.1, 0.9], knobs: ['#515256', 0.42, 0.6], studs: ['#7a7b7f', 0.32, 0.85],
+  trigger: ['#66676b', 0.34, 0.8], grip: ['#4b4c4e', 0.74, 0], pad: ['#505154', 0.6, 0], rubber: ['#48494b', 0.8, 0], magazine: ['#47484c', 0.5, 0.3],
+});
 // the anodized parts change color, the rest of the rifle stays black
 const superDuty = (color: string, metal = 0.55): Record<string, Paint> => ({
   riser: [color, 0.48, metal], barrel: ['#626367', 0.42, 0.65], action: ['#5b5c60', 0.44, 0.6], knobs: ['#57585c', 0.42, 0.6], studs: ['#6a6b6f', 0.32, 0.85], trigger: ['#66676b', 0.34, 0.8],
@@ -226,6 +231,28 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.81, 0, 0], span: 0.2, yaw: -0.85, pitch: 0.2 },
     ],
     from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', page: 'Primary Arms',
+  },
+  {
+    id: 'at-x', side: 'guns', kind: 'Target rifle', brand: 'Accuracy International', name: 'AT-X', about: 'A competition bolt action from England, built for PRS style matches on a one piece aluminum chassis.',
+    files: ['atx'],
+    sizeName: 'Barrel', shows: '24', sizes: [{ id: '24', name: '24 in', specs: [['Caliber', '6.5 Creedmoor'], ['Barrel', '24 in'], ['Overall', '42 3/4 in'], ['Weight', '13.1 lb'], ['Magazine', '10']] }],
+    specs: [['Length of pull', '12.6 in and up, 2.15 in of travel'], ['Forend', '17 1/2 in'], ['Rail', '20 MOA'], ['Trigger', '1 1/2 to 2 3/4 lb']],
+    finishName: 'Chassis', finishes: [
+      { id: 'red', name: 'Red', swatch: '#b84542', paint: chassis('#b23c36') },
+      { id: 'black', name: 'Black', swatch: '#1d1e20', paint: chassis('#47484b') },
+      { id: 'pale', name: 'Pale brown', swatch: '#b09a80', paint: chassis('#a08c74') },
+      { id: 'earth', name: 'Dark earth', swatch: '#664d35', paint: chassis('#6a553f') },
+      { id: 'blue', name: 'Blue', swatch: '#3e6d97', paint: chassis('#2f5f8a') },
+    ],
+    extraName: 'Add-ons', extras: [],
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.543, -0.05, 0], span: 1.2, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Action', at: [0.4, -0.025, 0], span: 0.34, yaw: -0.4, pitch: 0.22 },
+      { id: 'stock', name: 'Stock', at: [0.12, -0.045, 0], span: 0.34, yaw: 0.3, pitch: 0.12 },
+      { id: 'other', name: 'Left side', at: [0.4, -0.05, 0], span: 0.7, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [1.03, 0, 0], span: 0.2, yaw: -0.85, pitch: 0.2 },
+    ],
+    from: 'https://cdn.shopify.com/s/files/1/0358/7913/files/AI_AT-X_datasheet_v3.pdf', page: 'Accuracy International',
   },
   {
     id: 'rpr', side: 'guns', kind: 'Target rifle', brand: 'Ruger', name: 'Precision Rifle', about: 'A long range bolt action built like a machine, with a folding stock and an eight sided handguard.',
