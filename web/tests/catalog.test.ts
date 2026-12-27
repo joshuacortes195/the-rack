@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ITEMS, kindsOf, PAINT, partsOf, readBuild, startBuild, writeBuild } from '../src/catalog.ts';
 
@@ -37,7 +37,8 @@ describe('the list to pick from', () => {
   it('has everything once, with a picture', () => {
     const listed = (['guns', 'bows'] as const).flatMap((side) => kindsOf(side).flatMap(([, items]) => items.map((i) => i.id)));
     expect(listed.sort()).toEqual(ITEMS.map((i) => i.id).sort());
-    for (const id of listed) expect(existsSync(`public/pictures/${id}.webp`), id).toBe(true);
+    // a blank one is under 1 kb
+    for (const id of listed) expect(statSync(`public/pictures/${id}.webp`).size, id).toBeGreaterThan(2000);
   });
 });
 
