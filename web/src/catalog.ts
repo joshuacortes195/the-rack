@@ -58,6 +58,12 @@ const rifle = (id: string, name: string, barrel: string, long: string, weight: s
   id, name, specs: [['Barrel', barrel], ['Overall', long], ['Weight', weight], ['Magazine', holds]],
 });
 
+// the anodized parts change color, the rest of the rifle stays black
+const superDuty = (color: string, metal = 0.55): Record<string, Paint> => ({
+  riser: [color, 0.48, metal], barrel: ['#626367', 0.42, 0.65], action: ['#5b5c60', 0.44, 0.6], knobs: ['#57585c', 0.42, 0.6], studs: ['#6a6b6f', 0.32, 0.85], trigger: ['#66676b', 0.34, 0.8],
+  grip: ['#47484a', 0.76, 0], pad: ['#4f5053', 0.6, 0], rubber: ['#3c3d3f', 0.8, 0], brass: ['#8a6656', 0.4, 0.75],
+});
+
 export const ITEMS: readonly Item[] = [
   {
     id: 'model-70', side: 'guns', kind: 'Bolt action rifle', brand: 'Winchester', name: 'Model 70 Super Grade', about: 'A classic hunting rifle in high grade walnut and polished blued steel.',
@@ -199,6 +205,27 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Front sight', at: [0.94, 0.005, 0], span: 0.14, yaw: -0.95, pitch: 0.2 },
     ],
     from: 'https://ruger.com/products/mini14RanchRifle/specSheets/5816.html', page: 'Ruger',
+  },
+  {
+    id: 'super-duty', side: 'guns', kind: 'Semi-auto rifle', brand: 'Geissele', name: 'Super Duty MOD1', about: 'A top shelf AR in 5.56, with a long rail that locks onto the receiver and a fluted muzzle.',
+    files: ['superduty'],
+    sizeName: 'Barrel', shows: '16', sizes: [{ id: '16', name: '16 in', specs: [['Caliber', '5.56 NATO'], ['Barrel', '16 in'], ['Handguard', '15 in, M-LOK slots'], ['Twist', '1:7']] }],
+    specs: [['Stock', 'B5 Systems SOPMOD'], ['Barrel lining', 'Chrome'], ['Muzzle', 'Flash hider, 1/2 x 28']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black', swatch: '#232427', paint: superDuty('#5c5d61') },
+      { id: 'ddc', name: 'Desert Dirt (DDC)', swatch: '#8c7355', paint: superDuty('#958570', 0.3) },
+      { id: 'green', name: 'Green', swatch: '#4c5140', paint: superDuty('#60645a', 0.35) },
+      { id: 'gray', name: 'Gray', swatch: '#5d6064', paint: superDuty('#74787c') },
+    ],
+    extraName: 'Add-ons', extras: [],
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.436, -0.055, 0], span: 0.98, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Receiver', at: [0.33, -0.025, 0], span: 0.3, yaw: -0.4, pitch: 0.2 },
+      { id: 'stock', name: 'Stock', at: [0.1, -0.045, 0], span: 0.3, yaw: 0.3, pitch: 0.12 },
+      { id: 'other', name: 'Left side', at: [0.34, -0.05, 0], span: 0.5, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.81, 0, 0], span: 0.2, yaw: -0.85, pitch: 0.2 },
+    ],
+    from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', page: 'Primary Arms',
   },
   {
     id: 'rpr', side: 'guns', kind: 'Target rifle', brand: 'Ruger', name: 'Precision Rifle', about: 'A long range bolt action built like a machine, with a folding stock and an eight sided handguard.',
