@@ -64,10 +64,15 @@ const chassis = (color: string): Record<string, Paint> => ({
   trigger: ['#66676b', 0.34, 0.8], grip: ['#4b4c4e', 0.74, 0], pad: ['#505154', 0.6, 0], rubber: ['#48494b', 0.8, 0], magazine: ['#47484c', 0.5, 0.3],
 });
 // the anodized parts change color, the rest of the rifle stays black
-const superDuty = (color: string, metal = 0.55): Record<string, Paint> => ({
+const arPaint = (color: string, metal = 0.55): Record<string, Paint> => ({
   riser: [color, 0.48, metal], barrel: ['#626367', 0.42, 0.65], action: ['#5b5c60', 0.44, 0.6], knobs: ['#57585c', 0.42, 0.6], studs: ['#6a6b6f', 0.32, 0.85], trigger: ['#66676b', 0.34, 0.8],
-  grip: ['#47484a', 0.76, 0], pad: ['#4f5053', 0.6, 0], rubber: ['#3c3d3f', 0.8, 0], brass: ['#8a6656', 0.4, 0.75],
+  grip: ['#47484a', 0.76, 0], pad: ['#4f5053', 0.6, 0], rubber: ['#3c3d3f', 0.8, 0],
 });
+// this one has copper rings in its sling sockets
+const superDuty = (color: string, metal?: number): Record<string, Paint> => ({ ...arPaint(color, metal), brass: ['#8a6656', 0.4, 0.75] });
+
+// daniel defense sprays the hard plastic to match the metal, only the rubber stays black
+const ddm4 = (color: string, metal: number, plastic = color): Record<string, Paint> => ({ ...arPaint(color, metal), coated: [plastic, 0.6, 0.03] });
 
 export const ITEMS: readonly Item[] = [
   {
@@ -231,6 +236,26 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.81, 0, 0], span: 0.2, yaw: -0.85, pitch: 0.2 },
     ],
     from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', page: 'Primary Arms',
+  },
+  {
+    id: 'ddm4-v7', side: 'guns', kind: 'Semi-auto rifle', brand: 'Daniel Defense', name: 'DDM4 V7', about: 'A light 5.56 AR with a slim rail, a hammer forged barrel and rubber tread on the grip and stock.',
+    files: ['ddm4'],
+    sizeName: 'Barrel', shows: '16', sizes: [{ id: '16', name: '16 in', specs: [['Caliber', '5.56 NATO'], ['Barrel', '16 in'], ['Weight', '6.2 lb'], ['Twist', '1:7']] }],
+    specs: [['Handguard', 'MFR XS 15.0, M-LOK slots'], ['Overall', '32 1/4 to 35 7/8 in'], ['Muzzle', 'Flash suppressor, 1/2 x 28']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black', swatch: '#232427', paint: ddm4('#5c5d61', 0.55, '#505154') },
+      { id: 'milspec', name: 'Mil Spec+', swatch: '#5b4d3c', paint: ddm4('#655c51', 0.15) },
+      { id: 'tornado', name: 'Tornado', swatch: '#63636f', paint: ddm4('#74777f', 0.15) },
+    ],
+    extraName: 'Add-ons', extras: [],
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.435, -0.055, 0], span: 0.96, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Receiver', at: [0.33, -0.025, 0], span: 0.3, yaw: -0.4, pitch: 0.2 },
+      { id: 'stock', name: 'Stock', at: [0.1, -0.045, 0], span: 0.3, yaw: 0.3, pitch: 0.12 },
+      { id: 'other', name: 'Left side', at: [0.34, -0.05, 0], span: 0.5, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.8, 0, 0], span: 0.2, yaw: -0.85, pitch: 0.2 },
+    ],
+    from: 'https://www.primaryarms.com/daniel-defense-ddm4v7-5-56-nato-16-mid-length-17-mfr-xs-15-0-02-128-02081-047', page: 'Primary Arms',
   },
   {
     id: 'at-x', side: 'guns', kind: 'Target rifle', brand: 'Accuracy International', name: 'AT-X', about: 'A competition bolt action from England, built for PRS style matches on a one piece aluminum chassis.',

@@ -46,7 +46,7 @@ def rail(b, x0, x1, solid):
 
 
 # the upper receiver with its door shut, the bump that throws cases clear and the button at the back
-def upper(m, color="riser"):
+def upper(m, color="riser", panels=((350, 14.4), (391.6, 14.2))):
     b = Block((234, -18, -20), (426, 33, 30), 0.5)
     az = np.abs(b.z)
     f = np.hypot(b.y * 0.98, b.z) - 16.8
@@ -65,7 +65,7 @@ def upper(m, color="riser"):
     door = both(np.abs(b.x - 370) - 39.6, np.maximum(b.y - 12.6, -5.8 - b.y), 2.5)
     door = np.maximum(door, -b.z)
     f = cut(f, np.abs(door) - 0.45 + 9 * (r < 16), 0.2)
-    for x0, w in ((350, 14.4), (391.6, 14.2)):
+    for x0, w in panels:
         panel = both(np.abs(b.x - x0) - w, np.abs(b.y - 3.6) - 6.4, 2.0)
         f = cut(f, np.maximum(np.maximum(panel, 15.7 - r), -b.z), 0.5)
     f = join(f, np.maximum(np.maximum(both(np.abs(b.x - 371) - 3, np.abs(b.y - 5) - 5.6, 1.6), r - 18.2), -b.z), 0.5)
