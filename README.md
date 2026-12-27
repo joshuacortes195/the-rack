@@ -2,6 +2,8 @@
 
 Real rifles and bows in 3D. Turn them around, change the finish and the parts, and see the numbers the maker publishes.
 
+See it live: https://joshuacortes195.github.io/the-rack/
+
 - `web/` the site: React, three.js and Vite. No server and no accounts, a build lives in its link
 - `models/carve/` the scripts that make the 3D models
 
