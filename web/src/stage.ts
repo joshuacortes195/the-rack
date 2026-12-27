@@ -62,6 +62,8 @@ export class Stage {
   // how much a view may spill past the top and bottom. 1 is not at all
   private spill = 1.6; private wantSpill = 1.6;
   private covered: [number, number, number] = [0, 0, 0];
+  // the way in: how far along the lights are, from off to all on, and whether they're moving yet
+  private dawn = 1; private rising = false;
   private last = 0; private frame = 0;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly tidy: (() => void)[] = [];
@@ -118,6 +120,11 @@ export class Stage {
       look.inks.value[i].setFromColor(new THREE.Color(m.ink ?? '#0a0a0a'));
     });
   }
+
+  // lights off, then one pass of light along the piece while the camera leans in, then all of them
+  sleep() { this.dawn = 0; this.rising = false; }
+  wakeUp() { this.rising = true; this.span = this.wantSpan * 1.18; }
+  full() { this.dawn = 1; }
 
   // glides to a spot. jump goes there right away
   look(v: View, jump = false) {
@@ -196,7 +203,10 @@ export class Stage {
     camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect, (bottom - top) * 500, 1000 * aspect, 1000);
     this.shadow.visible = this.pitch > 0.01;
     // the lights stay put around the camera, like turning the thing in your hands on a photo set
-    this.scene.environmentRotation.y = this.yaw;
+    if (this.rising && this.dawn < 1) this.dawn = Math.min(1, this.dawn + dt / 1.7);
+    const t = this.dawn, step = (a: number, b: number) => { const s = Math.min(1, Math.max(0, (t - a) / (b - a))); return s * s * (3 - 2 * s); };
+    this.scene.environmentRotation.y = this.yaw + 2.7 * (1 - t) ** 2;
+    this.scene.environmentIntensity = 0.5 * step(0, 0.16) + 0.5 * step(0.42, 1);
     renderer.render(this.scene, camera);
   };
 
