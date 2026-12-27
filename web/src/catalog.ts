@@ -34,7 +34,7 @@ const title = (color: string, rough = 0.42, metal = 0.75): Record<string, Paint>
 const kinds = (stuff: Stuff, names: string): Record<string, Stuff> => Object.fromEntries(names.split(' ').map((n) => [n, stuff]));
 export const STUFF: Record<string, Stuff> = {
   ...kinds('brushed', 'stainless polished steel bolt'), ...kinds('blued', 'barrel action handle guard trigger shroud studs'), ...kinds('matte', 'tube knobs rings rail sights band receiver screws magazine'),
-  ...kinds('anodized', 'riser cams cups rods'), ...kinds('limb', 'limbs face'), ...kinds('string', 'strings servings cord flax'), ...kinds('rubber', 'rubber grip pad'), ...kinds('leather', 'leather fur'),
+  ...kinds('sprayed', 'coated'), ...kinds('anodized', 'riser cams cups rods'), ...kinds('limb', 'limbs face'), ...kinds('string', 'strings servings cord flax'), ...kinds('rubber', 'rubber grip pad'), ...kinds('leather', 'leather fur'),
   ...kinds('wood', 'riserwood core'), ...kinds('plain', 'glass marks gold brass bore fiber orange pale tips'),
 };
 // paint for parts that look the same on everything
@@ -43,7 +43,7 @@ export const PAINT: Record<string, Paint> = {
   steel: ['#b9babc', 0.2, 1], rods: ['#1f2022', 0.3, 0.2], strings: ['#e9e9e6', 0.75, 0], servings: ['#0f0f10', 0.7, 0],
   barrel: ['#5b5e65', 0.16, 1], bore: ['#000000', 1, 0], action: ['#5b5e65', 0.18, 1], bolt: ['#d6d6d4', 0.2, 1], shroud: ['#505359', 0.2, 1], handle: ['#5b5e65', 0.13, 1], guard: ['#505359', 0.18, 1], trigger: ['#5b5e65', 0.2, 1], studs: ['#4a4c51', 0.3, 0.9],
   tube: ['#4b4c4f', 0.5, 0.8], knobs: ['#434447', 0.5, 0.7], marks: ['#e8e8e4', 0.5, 0], gold: ['#d9a441', 0.25, 1], glass: ['#1b1236', 0.03, 0.2], rings: ['#494a4d', 0.44, 0.8], screws: ['#101113', 0.3, 0.8],
-  face: ['#121213', 0.24, 0, 1], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.35, 0, 1], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#222222', 0.8, 0], stainless: ['#c6c6c4', 0.25, 1], polished: ['#cfcfcd', 0.13, 1], rail: ['#48494b', 0.48, 0.7], fiber: ['#a8ff1e', 0.2, 0], bead: ['#f4f4ee', 0.25, 0], receiver: ['#515257', 0.36, 0.85], sights: ['#434447', 0.44, 0.8], band: ['#1c1d1f', 0.5, 0.3], magazine: ['#141415', 0.5, 0], orange: ['#ff5a14', 0.4, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
+  face: ['#121213', 0.24, 0, 1], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.35, 0, 1], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#222222', 0.8, 0], stainless: ['#c6c6c4', 0.25, 1], polished: ['#cfcfcd', 0.13, 1], rail: ['#48494b', 0.48, 0.7], fiber: ['#a8ff1e', 0.2, 0], bead: ['#f4f4ee', 0.25, 0], receiver: ['#515257', 0.36, 0.85], sights: ['#434447', 0.44, 0.8], band: ['#1c1d1f', 0.5, 0.3], magazine: ['#141415', 0.5, 0], coated: ['#a8957f', 0.5, 0.2], orange: ['#ff5a14', 0.4, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
 };
 
 const bow = (id: string, inches: number, brace: string, draw: string, weights: string, speed: number, pounds: string): Size => ({
@@ -199,6 +199,24 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Front sight', at: [0.94, 0.005, 0], span: 0.14, yaw: -0.95, pitch: 0.2 },
     ],
     from: 'https://ruger.com/products/mini14RanchRifle/specSheets/5816.html', page: 'Ruger',
+  },
+  {
+    id: 'rpr', side: 'guns', kind: 'Target rifle', brand: 'Ruger', name: 'Precision Rifle', about: 'A long range bolt action built like a machine, with a folding stock and an eight sided handguard.',
+    files: ['rpr'],
+    sizeName: 'Barrel', shows: '24', sizes: [{ id: '24', name: '24 in', specs: [['Caliber', '6.5 Creedmoor'], ['Barrel', '24 in'], ['Overall', '47 1/4 in'], ['Weight', '12 1/2 lb'], ['Magazine', '10']] }],
+    specs: [['Length of pull', '12 to 15 1/2 in'], ['Folded', '35.6 in'], ['Handguard', '15 in, M-LOK slots'], ['Rail', '20 MOA']],
+    finishName: 'Finish', finishes: [
+      { id: 'bronze', name: 'Smoked bronze', swatch: '#a08b74', paint: { receiver: ['#5e5f62', 0.46, 0.5], riser: ['#54565b', 0.46, 0.5], barrel: ['#5a5b5e', 0.42, 0.6], knobs: ['#515255', 0.42, 0.55], studs: ['#5a5b5f', 0.34, 0.85], steel: ['#7c7d7f', 0.3, 1], polished: ['#a3a3a0', 0.3, 0.9], magazine: ['#444547', 0.6, 0.05], grip: ['#414244', 0.74, 0], pad: ['#444548', 0.62, 0], rubber: ['#3e3f41', 0.78, 0] } },
+    ],
+    extraName: 'Add-ons', extras: [],
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.6, -0.055, 0], span: 1.3, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Action', at: [0.42, -0.03, 0], span: 0.36, yaw: -0.45, pitch: 0.22 },
+      { id: 'stock', name: 'Stock', at: [0.14, -0.06, 0], span: 0.36, yaw: 0.3, pitch: 0.12 },
+      { id: 'other', name: 'Left side', at: [0.42, -0.05, 0], span: 0.7, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [1.14, 0, 0], span: 0.2, yaw: -0.85, pitch: 0.2 },
+    ],
+    from: 'https://ruger.com/products/precisionRifle/specSheets/18095.html', page: 'Ruger',
   },
   {
     id: 'python', side: 'guns', kind: 'Revolver', brand: 'Colt', name: 'Python', about: 'The stainless six shot with the slotted rib and the full lug under its barrel.',

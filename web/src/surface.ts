@@ -3,7 +3,7 @@ import type { Mark } from './catalog.ts';
 
 // what things are made of. each part gets the small marks its real finish has, drawn from where a spot is on it, in metres
 
-export type Stuff = 'brushed' | 'blued' | 'matte' | 'anodized' | 'limb' | 'string' | 'rubber' | 'leather' | 'wood' | 'plain';
+export type Stuff = 'brushed' | 'blued' | 'matte' | 'sprayed' | 'anodized' | 'limb' | 'string' | 'rubber' | 'leather' | 'wood' | 'plain';
 export const MOST_MARKS = 5;
 
 const TOOLS = `
@@ -56,6 +56,11 @@ const LOOK: Record<Stuff, string> = {
     normal = bumped(normal, 0.000009 * grain(vP * 5200.0) * near, faceDirection);
     roughnessFactor = clamp(roughnessFactor + (cloud - 0.5) * 0.2, 0.08, 1.0);
     diffuseColor.rgb *= 0.86 + 0.28 * cloud;`,
+  // a thin ceramic coat, the same color all over with a fine tooth to it
+  sprayed: `
+    float near = 1.0 - smoothstep(0.00005, 0.00024, px);
+    normal = bumped(normal, 0.000008 * grain(vP * 4600.0) * near, faceDirection);
+    diffuseColor.rgb *= 0.98 + 0.04 * grain(vP * 90.0);`,
   anodized: `
     float near = 1.0 - smoothstep(0.00006, 0.0003, px), cloud = grain(vP * 70.0) * 0.6 + grain(vP * 300.0) * 0.4;
     normal = bumped(normal, 0.000012 * grain(vP * 3800.0) * near, faceDirection);
