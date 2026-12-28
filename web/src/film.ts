@@ -63,7 +63,7 @@ export class Film {
   fit(w: number, h: number) {
     if (this.shot.width === w && this.shot.height === h) return;
     this.shot.setSize(w, h);
-    this.soft.setSize(Math.ceil(w / 2), Math.ceil(h / 2));
+    this.soft.setSize(Math.ceil(w / 2.5), Math.ceil(h / 2.5));
     this.glow.forEach((g, i) => g.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1))));
     this.last.uniforms.size.value.set(w, h);
   }

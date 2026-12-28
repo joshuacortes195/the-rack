@@ -85,6 +85,7 @@ export class Stage {
   private readonly was = new THREE.Matrix4(); private readonly wasBack = new THREE.Matrix4(); private fresh = true;
   // how sharp to draw. it comes down by itself on a slow machine and goes back up when there's room
   private view = ''; private waited = 0;
+  private rested = 0; private beat = 0;
   private quality = 1; private readonly steady = new URLSearchParams(location.search).has('steady'); private pace = 16; private settled = 0; private lit = 0;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly tidy: (() => void)[] = [];
@@ -207,10 +208,10 @@ export class Stage {
     // keep it smooth: a slow machine gets fewer dots, not fewer frames
     this.pace += (Math.min(100, dt * 1000) - this.pace) * 0.06;
     if (!this.steady && now > this.settled && document.hasFocus()) {
-      if (this.pace > 27 && this.quality > 0.5) { this.quality = Math.max(0.5, this.quality - 0.125); this.settled = now + 1200; }
+      if (this.pace > 27 && this.quality > 0.4) { this.quality = Math.max(0.4, this.quality - 0.15); this.settled = now + 700; }
       else if (this.pace < 17.5 && this.quality < 1) { this.quality += 0.125; this.settled = now + 6000; }
     }
-    const dots = Math.min(devicePixelRatio, 2) * this.quality;
+    const dots = Math.min(devicePixelRatio, 2);
     if (canvas.width !== Math.floor(w * dots) || canvas.height !== Math.floor(h * dots)) { renderer.setPixelRatio(dots); renderer.setSize(w, h, false); }
     const k = this.still.matches ? 1 : 1 - Math.exp(-dt / 0.14);
     this.at.lerp(this.wantAt, k);
@@ -240,7 +241,10 @@ export class Stage {
     const shown = this.way === null || this.way > CLOSE;
     // the lamp hangs over your left shoulder, and its shadows only get drawn again when it moved
     const middle = this.box.getCenter(new THREE.Vector3()), reach = this.box.getSize(new THREE.Vector3()).length() * 0.62 || 1, { lamp } = this;
-    if (shown && Math.abs(this.yaw - this.lit) !== 0 && !(Math.abs(this.yaw - this.lit) < 0.002)) {
+    // while turning, the shadow and the mirror take turns, so no frame has to draw the piece three times
+    this.beat = (this.beat + 1) % 4;
+    const turning = now < this.rested;
+    if (shown && !(Math.abs(this.yaw - this.lit) < 0.002) && (!turning || this.beat === 1 || Number.isNaN(this.lit))) {
       this.lit = this.yaw;
       const a = this.yaw - 0.7;
       lamp.target.position.copy(middle); lamp.position.set(middle.x + Math.sin(a) * reach * 1.6, middle.y + reach * 2.4, middle.z + Math.cos(a) * reach * 1.6);
@@ -248,7 +252,12 @@ export class Stage {
       renderer.shadowMap.needsUpdate = true;
     }
     if (this.alone) { renderer.setRenderTarget(null); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.2; renderer.clear(); renderer.render(this.scene, camera); return; }
-    const { film, stand } = this, clock = this.still.matches ? 0 : now / 1000, W = canvas.width, H = canvas.height;
+    const { film, stand } = this, clock = this.still.matches ? 0 : now / 1000;
+    // only so many dots per frame: fewer while things move, when nobody can tell, and more once they rest
+    const busy = this.way !== null || Math.abs(this.wantYaw - this.yaw) + Math.abs(this.wantPitch - this.pitch) + Math.abs(this.wantSpan - this.span) / this.widest + this.at.distanceTo(this.wantAt) > 0.004;
+    if (busy) this.rested = now + 250;
+    const most = (now < this.rested ? 1.0e6 : 2.2e6) * this.quality, small = this.steady ? 1 : Math.min(1, Math.sqrt(most / (canvas.width * canvas.height)));
+    const W = Math.round(canvas.width * small), H = Math.round(canvas.height * small);
     film.fit(W, H);
     (stand.dust.material as THREE.ShaderMaterial).uniforms.clock.value = clock; (stand.dust.material as THREE.ShaderMaterial).uniforms.tall.value = H / 2;
     // the haze drifts slowly, so with a still camera the room only needs drawing every few frames
@@ -256,7 +265,7 @@ export class Stage {
     const view = this.range.camera.matrixWorld.elements.map((n) => n.toFixed(4)).join() + W;
     if (view !== this.view || ++this.waited > 5) { this.view = view; this.waited = 0; renderer.setRenderTarget(film.soft); this.range.behind(renderer, clock); }
     camera.updateMatrixWorld(); camera.updateProjectionMatrix();
-    if (shown) stand.reflect(renderer, this.scene, camera, W, H, [stand.dust]);
+    if (shown && (!turning || this.beat % 2 === 0)) stand.reflect(renderer, this.scene, camera, W, H, [stand.dust]);
     renderer.setRenderTarget(film.shot); renderer.clear(); film.backdrop(); renderer.clearDepth();
     // the piece waits until the paper fills the view, or it would hang there beside the target
     if (shown) renderer.render(this.scene, camera);

@@ -46,8 +46,8 @@ export class Range {
           float away = max(${FAR.toFixed(1)} - z, 1.2), k = ${PHOTO.lens.toFixed(1)} / away;
           vec2 u = vec2((${PHOTO.x.toFixed(1)} + p.x * k) / ${PHOTO.w.toFixed(1)}, 1.0 - (${PHOTO.y.toFixed(1)} - (p.y - ${EYE.toFixed(1)}) * k) / ${PHOTO.h.toFixed(1)});
           vec3 c = vec3(0.0); float sum = 0.0;
-          for (int i = 0; i < 48; i++) {
-            float a = float(i) * 2.399963, r = sqrt((float(i) + 0.5) / 48.0) * 0.0062;
+          for (int i = 0; i < 36; i++) {
+            float a = float(i) * 2.399963, r = sqrt((float(i) + 0.5) / 36.0) * 0.0062;
             vec3 s = real(textureLod(photo, u + vec2(cos(a) * r * ${(PHOTO.h / PHOTO.w).toFixed(4)}, sin(a) * r), 1.2).rgb);
             // lamps stay bright when they blur
             float w = 0.25 + min(dot(s, s), 4.0); c += s * w; sum += w;
@@ -63,7 +63,7 @@ export class Range {
               // a row of lamps in the roof over the booths, one per lane
               float lane = (floor(q.x / 2.4) + 0.5) * 2.4, down = ${ROOF.toFixed(2)} - q.y, wide = 0.10 + down * 0.27;
               vec2 o = vec2(q.x - lane, q.z - 3.4 - down * 0.32) / wide;
-              float fog = 0.55 + 0.9 * layers(vec2(q.x * 0.9 + clock * 0.03, q.y * 0.9 - clock * 0.02 + q.z * 0.4));
+              float fog = 0.55 + 0.9 * grain(vec2(q.x * 0.9 + clock * 0.03, q.y * 0.9 - clock * 0.02 + q.z * 0.4));
               air += exp(-dot(o, o) * 1.7) * fog / (0.35 + down * 0.8) * step_;
             }
             c += vec3(1.0, 0.72, 0.42) * air * 0.11;
