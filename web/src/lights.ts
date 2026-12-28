@@ -1,9 +1,12 @@
-// the way in: a dark photo studio. one light passes along whatever is on the stand, then the rest come up and the controls with them.
+import dawn from './dawn.webp';
+
+// the way in: whatever is on the stand is a dark shape against painted mountains at first light. one light passes along it, then the
+// studio comes up over the mountains and the controls with it.
 // it's the real page the whole time, only with its lights off
 
 const SEEN = 'rack-lit';
 // how long it may sit dark waiting for the model, when the room starts to brighten, how long that takes, and when it's over no matter what
-const WAIT = 1300, SWEEP = 800, RISE = 900, LIMIT = 3600;
+const WAIT = 1700, SWEEP = 1150, RISE = 950, LIMIT = 4200;
 const SKIP_ON = ['pointerdown', 'wheel', 'keydown'] as const;
 
 type Shelf = Pick<Storage, 'getItem' | 'setItem'>;
@@ -26,9 +29,20 @@ export class Lights {
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
   private lamps: Lamps | null = null;
   private going = false; private over = false;
+  // the mountains sit behind everything on the page. they fade in once they're loaded
+  private readonly view = document.createElement('div');
+  private painted = false; private placed = false;
 
   constructor() {
     this.page.classList.add('dark');
+    this.view.className = 'dawn';
+    this.view.setAttribute('aria-hidden', 'true');
+    document.body.prepend(this.view);
+    const picture = new Image();
+    picture.src = dawn;
+    // if the picture never comes it plays on plain black
+    const go = () => { this.painted = true; this.both(); };
+    picture.decode().then(() => { this.view.style.backgroundImage = `url(${dawn})`; this.view.classList.add('here'); go(); }, go);
     for (const e of SKIP_ON) addEventListener(e, this.end, { capture: true, passive: true });
     this.timers.push(setTimeout(this.start, WAIT), setTimeout(this.end, LIMIT));
   }
@@ -36,7 +50,8 @@ export class Lights {
   // the 3d view starts out dark too
   use(lamps: Lamps) { if (!this.over) { this.lamps = lamps; lamps.sleep(); } }
   // the model is on the stand
-  ready() { this.start(); }
+  ready() { this.placed = true; this.both(); }
+  private both() { if (this.placed && this.painted) this.start(); }
 
   private readonly start = () => {
     if (this.going || this.over) return;
@@ -54,5 +69,6 @@ export class Lights {
     this.lamps?.full();
     this.lamps = null;
     this.page.classList.remove('dark', 'rising');
+    this.view.remove();
   };
 }

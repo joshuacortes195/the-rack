@@ -48,7 +48,7 @@ export class Stage {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(22, 1, 0.01, 30);
   private readonly holder = new THREE.Group();
-  private readonly shadow: THREE.Mesh;
+  private readonly shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private readonly room: Promise<THREE.Texture>;
   private readonly words = new Map<string, THREE.Texture>();
   private wanted = '';
@@ -75,9 +75,9 @@ export class Stage {
     this.room.catch(() => {});
     this.renderer.toneMappingExposure = 1.2;
     this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false,
+      transparent: true, depthWrite: false, uniforms: { much: { value: 1 } },
       vertexShader: 'varying vec2 p; void main() { p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec2 p; void main() { gl_FragColor = vec4(0.02, 0.022, 0.025, 0.34 * exp(-dot(p, p) * 4.5) * smoothstep(1.0, 0.6, length(p))); }',
+      fragmentShader: 'varying vec2 p; uniform float much; void main() { gl_FragColor = vec4(0.02, 0.022, 0.025, much * 0.34 * exp(-dot(p, p) * 4.5) * smoothstep(1.0, 0.6, length(p))); }',
     }));
     this.scene.add(this.holder, this.shadow);
     this.listen();
@@ -203,10 +203,12 @@ export class Stage {
     camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect, (bottom - top) * 500, 1000 * aspect, 1000);
     this.shadow.visible = this.pitch > 0.01;
     // the lights stay put around the camera, like turning the thing in your hands on a photo set
-    if (this.rising && this.dawn < 1) this.dawn = Math.min(1, this.dawn + dt / 1.7);
+    if (this.rising && this.dawn < 1) this.dawn = Math.min(1, this.dawn + dt / 2);
     const t = this.dawn, step = (a: number, b: number) => { const s = Math.min(1, Math.max(0, (t - a) / (b - a))); return s * s * (3 - 2 * s); };
     this.scene.environmentRotation.y = this.yaw + 2.7 * (1 - t) ** 2;
     this.scene.environmentIntensity = 0.5 * step(0, 0.16) + 0.5 * step(0.42, 1);
+    // there's no floor out in the mountains, so its shadow comes with the studio
+    this.shadow.material.uniforms.much.value = step(0.58, 1);
     renderer.render(this.scene, camera);
   };
 

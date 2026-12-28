@@ -24,6 +24,10 @@ button { font: inherit; color: inherit; }
 /* a tap in the dark can't press a button nobody sees yet */
 .dark:not(.rising) :is(.panel, .views, nav) { pointer-events: none; }
 .dark h1 { color: #eceded; }
+/* painted mountains behind the piece, drifting a little closer the whole time */
+.dawn { position: fixed; inset: 0; background: #0b0c0d center / cover no-repeat; opacity: 0; transition: opacity 380ms; animation: drift 4.2s cubic-bezier(0.2, 0.4, 0.4, 1) forwards; }
+.dawn.here { opacity: 1; }
+@keyframes drift { from { transform: scale(1.12); } to { transform: scale(1); } }
 .rising .backdrop, .rising .panel, .rising .views, .rising nav, .rising h1 { transition: opacity 900ms cubic-bezier(0.4, 0, 0.3, 1), color 700ms 100ms; }
 .rising .backdrop, .rising .panel, .rising .views, .rising nav { opacity: 1; }
 .rising h1 { color: var(--ink); }
