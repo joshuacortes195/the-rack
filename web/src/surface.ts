@@ -108,6 +108,9 @@ export const noMarks = (): Extra => {
   return { words: { value: null }, spots: { value: each(() => new THREE.Vector4(0, 0, 0, 0)) }, rows: { value: each(() => new THREE.Vector2()) }, inks: { value: each(() => new THREE.Vector3()) } };
 };
 
+// how much light sinks in and comes back out, tinted by what it went through
+const DEEP: Partial<Record<Stuff, [number, number, number]>> = { rubber: [0.16, 0.14, 0.13], leather: [0.4, 0.2, 0.12], wood: [0.42, 0.24, 0.12], webbing: [0.22, 0.2, 0.2], limb: [0.2, 0.17, 0.14], string: [0.35, 0.3, 0.24] };
+
 // wood keeps its own pictures and only gets this shading when it has some
 export function made(stuff: Stuff, extra: Extra): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true });
@@ -132,7 +135,9 @@ export function made(stuff: Stuff, extra: Extra): THREE.MeshPhysicalMaterial {
       }`);
     swap('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       float open_ = vColor.r, facing = saturate(dot(geometryNormal, geometryViewDir));
-      irradiance *= open_;
+      irradiance *= open_;${DEEP[stuff] ? `
+      // light from the far side and around the corner, softened on its way through
+      irradiance += (getIBLIrradiance(-geometryNormal) * 0.5 + getIBLIrradiance(normalize(geometryNormal + geometryViewDir)) * 0.5) * vec3(${DEEP[stuff]!.map((v) => v.toFixed(3)).join(', ')}) * (0.4 + 0.6 * open_);` : ''}
       radiance *= saturate(pow(facing + open_, exp2(-16.0 * material.roughness - 1.0)) - 1.0 + open_);
       #ifdef USE_CLEARCOAT
         clearcoatRadiance *= open_;

@@ -33,22 +33,42 @@ export class Range {
     const box = new THREE.BoxGeometry(SIDE * 2, ROOF, LONG).translate(0, ROOF / 2, LONG / 2);
     this.walls = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthTest: false, depthWrite: false,
-      uniforms: { photo: { value: null }, lit: { value: 1 } },
+      uniforms: { photo: { value: null }, lit: { value: 1 }, sharp: { value: 1 }, clock: { value: 0 }, eye: { value: new THREE.Vector3() } },
       vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
       // every spot in the room looks up where the photo's own camera saw it. a ring of samples keeps it softly out of focus
-      fragmentShader: `uniform sampler2D photo; uniform float lit; varying vec3 p;
+      fragmentShader: `uniform sampler2D photo; uniform float lit, sharp, clock; uniform vec3 eye; varying vec3 p;
+        ${NOISE}
+        // back from a flat photo to real light: lamps end up many times brighter than the walls
+        vec3 real(vec3 c) { c = pow(c, vec3(2.2)); float m = max(c.r, max(c.g, c.b)); return c * (1.0 + 9.0 * pow(m, 5.0)); }
         void main() {
-          float away = max(${FAR.toFixed(1)} - p.z, 1.2), k = ${PHOTO.lens.toFixed(1)} / away;
+          // past the photo's own camera the room is the same thing mirrored
+          float z = sharp > 0.5 ? p.z : ${(LONG / 2).toFixed(1)} - abs(p.z - ${(LONG / 2).toFixed(1)});
+          float away = max(${FAR.toFixed(1)} - z, 1.2), k = ${PHOTO.lens.toFixed(1)} / away;
           vec2 u = vec2((${PHOTO.x.toFixed(1)} + p.x * k) / ${PHOTO.w.toFixed(1)}, 1.0 - (${PHOTO.y.toFixed(1)} - (p.y - ${EYE.toFixed(1)}) * k) / ${PHOTO.h.toFixed(1)});
           vec3 c = vec3(0.0); float sum = 0.0;
-          for (int i = 0; i < 28; i++) {
-            float a = float(i) * 2.399963, r = sqrt((float(i) + 0.5) / 28.0) * 0.0062;
-            vec3 s = textureLod(photo, u + vec2(cos(a) * r * ${(PHOTO.h / PHOTO.w).toFixed(4)}, sin(a) * r), 1.2).rgb;
+          for (int i = 0; i < 48; i++) {
+            float a = float(i) * 2.399963, r = sqrt((float(i) + 0.5) / 48.0) * 0.0062;
+            vec3 s = real(textureLod(photo, u + vec2(cos(a) * r * ${(PHOTO.h / PHOTO.w).toFixed(4)}, sin(a) * r), 1.2).rgb);
             // lamps stay bright when they blur
-            float w = 0.25 + dot(s, s); c += s * w; sum += w;
+            float w = 0.25 + min(dot(s, s), 4.0); c += s * w; sum += w;
           }
           c /= sum;
-          gl_FragColor = vec4(c * lit + (hashed(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
+          if (sharp > 0.5) {
+            // light hanging in the air: walk through the stretch where the lamps are and add up the haze inside each beam
+            vec3 way = p - eye; float far_ = length(way), air = 0.0; way /= far_;
+            float to_ = min(-way.z, -0.05), start = clamp((eye.z - 6.6) / -to_, 0.0, far_), step_ = max(0.0, min(far_, (eye.z - 2.4) / -to_) - start) / 18.0;
+            float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+            for (int i = 0; i < 18; i++) {
+              vec3 q = eye + way * (start + (float(i) + j) * step_);
+              // a row of lamps in the roof over the booths, one per lane
+              float lane = (floor(q.x / 2.4) + 0.5) * 2.4, down = ${ROOF.toFixed(2)} - q.y, wide = 0.10 + down * 0.27;
+              vec2 o = vec2(q.x - lane, q.z - 3.4 - down * 0.32) / wide;
+              float fog = 0.55 + 0.9 * layers(vec2(q.x * 0.9 + clock * 0.03, q.y * 0.9 - clock * 0.02 + q.z * 0.4));
+              air += exp(-dot(o, o) * 1.7) * fog / (0.35 + down * 0.8) * step_;
+            }
+            c += vec3(1.0, 0.72, 0.42) * air * 0.11;
+          }
+          gl_FragColor = vec4(c * lit, 1.0);
         }`.replace('void main', 'float hashed(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }\n        void main'),
     });
     this.room.add(new THREE.Mesh(box, this.walls));
@@ -108,7 +128,7 @@ export class Range {
             c *= 1.0 - 0.35 * smoothstep(size * 3.4, size * 1.6, d) * (1.0 - flap);
             a *= smoothstep(-soft_, soft_, d - rim);
           }
-          gl_FragColor = vec4(c, a);
+          gl_FragColor = vec4(pow(max(c, 0.0), vec3(2.2)) * 1.25, a);
         }`,
     });
     const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.84), this.paper);
@@ -164,6 +184,7 @@ export class Range {
     // the frame slides over to make room for the controls only once you're in
     c.setViewOffset(1000 * aspect, 1000, offset[0] * ease, offset[1] * ease, 1000 * aspect, 1000);
     this.walls.uniforms.lit.value = 1 + 0.05 * kick;
+    this.walls.uniforms.eye.value.copy(c.position);
     if (t === null) return;
     const u = this.paper.uniforms;
     u.clock.value = t; u.flash.value = Math.min(1, kick);
@@ -180,8 +201,26 @@ export class Range {
     mesh.instanceMatrix.needsUpdate = true;
   }
 
+  // the light of this same room on the piece. photos lose how bright lamps really are, so the ones overhead are hung again by hand
+  light(r: THREE.WebGLRenderer): THREE.Texture {
+    const all = new THREE.Scene(), u = this.walls.uniforms, lamps: THREE.Mesh[] = [];
+    const lamp = (x: number, y: number, z: number, w: number, l: number, color: string, power: number) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide, toneMapped: false }));
+      m.position.set(x, y, z); m.lookAt(0, 1.4, 13); lamps.push(m); all.add(m);
+    };
+    // two long tubes over the lane, a warm wash from the booths on the left and a low cool one from down the lane
+    lamp(-1.5, 3.9, 14.2, 0.35, 5, '#eaf1ff', 26); lamp(1.7, 3.9, 12.2, 0.35, 5, '#eaf1ff', 20);
+    lamp(-4.6, 2.2, 14.6, 1.1, 2.2, '#ffb469', 9); lamp(5.2, 2.0, 15.4, 0.7, 2.4, '#cfe0ff', 6);
+    const room = this.room.children[0]; all.add(room); u.sharp.value = 0; u.lit.value = 1;
+    const was = r.toneMapping; r.toneMapping = THREE.NoToneMapping;
+    const p = new THREE.PMREMGenerator(r), t = p.fromScene(all, 0, 0.05, 60, { size: 512, position: new THREE.Vector3(0, 1.4, 13) }).texture;
+    r.toneMapping = was; p.dispose(); this.room.add(room); u.sharp.value = 1;
+    for (const l of lamps) { l.geometry.dispose(); (l.material as THREE.Material).dispose(); }
+    return t;
+  }
+
   // the room goes behind the piece, and the target in front of it until you're through
-  behind(r: THREE.WebGLRenderer) { r.render(this.room, this.camera); }
+  behind(r: THREE.WebGLRenderer, clock = 0) { this.walls.uniforms.clock.value = clock % 512; r.render(this.room, this.camera); }
   before(r: THREE.WebGLRenderer, t: number | null) { if (t !== null && t < THROUGH + 0.04) { r.clearDepth(); r.render(this.front, this.camera); } }
 
   dispose() {

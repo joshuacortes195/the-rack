@@ -2,11 +2,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { PAINT, STUFF, partsOf, type Build, type Mark, type Paint, type View } from './catalog.ts';
-import { CLOSE, DONE, Range, THROUGH } from './range.ts';
+import { CLOSE, DONE, Range, TARGET, THROUGH } from './range.ts';
+import { Film } from './film.ts';
 import { openRoom } from './room.ts';
+import { Stand } from './stand.ts';
 import { made, markPicture, noMarks, type Extra } from './surface.ts';
 
-// the range: light from a real photo studio, one item in front of the booths, and a camera that glides between spots
+// the range: one item in front of the booths, in the light of that same room, and a camera that glides between spots
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const files = new Map<string, Promise<THREE.Group>>();
@@ -26,6 +28,7 @@ function load(name: string): Promise<THREE.Group> {
         const m = o.material as THREE.MeshStandardMaterial;
         // the part's name rides on its material
         o.name = m.name || o.name;
+        o.castShadow = o.receiveShadow = true;
         // the wood brings its own pictures, everything else gets painted here
         if (m.map) { for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8; continue; }
         const look = noMarks();
@@ -72,19 +75,33 @@ export class Stage {
   // the room around it, and the way in: seconds since the first shot, or null when there isn't one
   private readonly range = new Range(); private way: number | null = null; private firing = false;
   // leaves the room out, for taking pictures of just the piece
-  alone = false;
+  private readonly alone = new URLSearchParams(location.search).has('alone');
   private last = 0; private frame = 0;
+  // the lamp that casts the shadows, the stand under the piece, and the film everything ends up on
+  private readonly lamp = new THREE.DirectionalLight('#fff1dd', 4.2);
+  private readonly stand = new Stand(); private readonly film: Film;
+  private readonly box = new THREE.Box3();
+  // what the camera saw last frame, for motion blur
+  private readonly was = new THREE.Matrix4(); private readonly wasBack = new THREE.Matrix4(); private fresh = true;
+  // how sharp to draw. it comes down by itself on a slow machine and goes back up when there's room
+  private view = ''; private waited = 0;
+  private quality = 1; private readonly steady = new URLSearchParams(location.search).has('steady'); private pace = 16; private settled = 0; private lit = 0;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly tidy: (() => void)[] = [];
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.autoClear = false;
-    this.renderer.toneMapping = THREE.NeutralToneMapping;
-    this.room = Promise.all([openRoom(this.renderer), this.range.load()]).then(([t]) => { this.scene.environment = t; return t; });
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.film = new Film(this.renderer);
+    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.shadowMap.autoUpdate = false;
+    // list pictures are taken in plain studio light, everything else in the light of the range
+    this.room = (this.alone ? openRoom(this.renderer) : this.range.load().then(() => this.range.light(this.renderer))).then((t) => { this.scene.environment = t; return t; });
     this.room.catch(() => {});
-    this.renderer.toneMappingExposure = 1.2;
-    this.scene.add(this.holder);
+    const { lamp } = this;
+    lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.radius = 3; lamp.shadow.normalBias = 0.0006; lamp.shadow.bias = -0.0004;
+    this.scene.add(this.holder, lamp, lamp.target);
+    if (!this.alone) this.scene.add(this.stand.group, this.stand.dust);
     this.listen();
     this.frame = requestAnimationFrame(this.tick);
   }
@@ -107,6 +124,7 @@ export class Stage {
       });
       const size = box.getSize(new THREE.Vector3());
       this.widest = Math.max(size.x, size.y) * 1.25;
+      this.box.copy(box); this.stand.under(box); this.stand.stale(); this.lit = NaN;
       return true;
     } catch { return false; }
   }
@@ -186,7 +204,13 @@ export class Stage {
     this.last = now;
     const { canvas, camera, renderer } = this, w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    const dots = Math.min(devicePixelRatio, 2);
+    // keep it smooth: a slow machine gets fewer dots, not fewer frames
+    this.pace += (Math.min(100, dt * 1000) - this.pace) * 0.06;
+    if (!this.steady && now > this.settled && document.hasFocus()) {
+      if (this.pace > 27 && this.quality > 0.5) { this.quality = Math.max(0.5, this.quality - 0.125); this.settled = now + 1200; }
+      else if (this.pace < 17.5 && this.quality < 1) { this.quality += 0.125; this.settled = now + 6000; }
+    }
+    const dots = Math.min(devicePixelRatio, 2) * this.quality;
     if (canvas.width !== Math.floor(w * dots) || canvas.height !== Math.floor(h * dots)) { renderer.setPixelRatio(dots); renderer.setSize(w, h, false); }
     const k = this.still.matches ? 1 : 1 - Math.exp(-dt / 0.14);
     this.at.lerp(this.wantAt, k);
@@ -213,12 +237,39 @@ export class Stage {
       if (this.way > DONE) this.way = null;
     }
     this.range.place(this.way, Math.sin(this.yaw), Math.sin(this.pitch) - 0.16, Math.max(0, 1 - this.span / this.widest), aspect, [right * 500 * aspect, (bottom - top) * 500], h * dots);
-    renderer.clear();
-    if (!this.alone) this.range.behind(renderer);
-    renderer.clearDepth();
+    const shown = this.way === null || this.way > CLOSE;
+    // the lamp hangs over your left shoulder, and its shadows only get drawn again when it moved
+    const middle = this.box.getCenter(new THREE.Vector3()), reach = this.box.getSize(new THREE.Vector3()).length() * 0.62 || 1, { lamp } = this;
+    if (shown && Math.abs(this.yaw - this.lit) !== 0 && !(Math.abs(this.yaw - this.lit) < 0.002)) {
+      this.lit = this.yaw;
+      const a = this.yaw - 0.7;
+      lamp.target.position.copy(middle); lamp.position.set(middle.x + Math.sin(a) * reach * 1.6, middle.y + reach * 2.4, middle.z + Math.cos(a) * reach * 1.6);
+      const s = lamp.shadow.camera; s.left = s.bottom = -reach; s.right = s.top = reach; s.near = reach; s.far = reach * 5; s.updateProjectionMatrix();
+      renderer.shadowMap.needsUpdate = true;
+    }
+    if (this.alone) { renderer.setRenderTarget(null); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.2; renderer.clear(); renderer.render(this.scene, camera); return; }
+    const { film, stand } = this, clock = this.still.matches ? 0 : now / 1000, W = canvas.width, H = canvas.height;
+    film.fit(W, H);
+    (stand.dust.material as THREE.ShaderMaterial).uniforms.clock.value = clock; (stand.dust.material as THREE.ShaderMaterial).uniforms.tall.value = H / 2;
+    // the haze drifts slowly, so with a still camera the room only needs drawing every few frames
+    this.range.camera.updateMatrixWorld();
+    const view = this.range.camera.matrixWorld.elements.map((n) => n.toFixed(4)).join() + W;
+    if (view !== this.view || ++this.waited > 5) { this.view = view; this.waited = 0; renderer.setRenderTarget(film.soft); this.range.behind(renderer, clock); }
+    camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+    if (shown) stand.reflect(renderer, this.scene, camera, W, H, [stand.dust]);
+    renderer.setRenderTarget(film.shot); renderer.clear(); film.backdrop(); renderer.clearDepth();
     // the piece waits until the paper fills the view, or it would hang there beside the target
-    if (this.way === null || this.way > CLOSE) renderer.render(this.scene, camera);
+    if (shown) renderer.render(this.scene, camera);
     this.range.before(renderer, this.way);
+    // where every spot was one frame ago. the room is one flat distance away, which is all its blur needs
+    const now_ = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse), c = this.range.camera, back = c.projectionMatrix.clone().multiply(c.matrixWorldInverse);
+    if (this.fresh) { this.was.copy(now_); this.wasBack.copy(back); this.fresh = false; }
+    const deep = this.way !== null && this.way < THROUGH ? Math.max(0.002, c.position.z - TARGET) : 12, flat = new THREE.Matrix4();
+    // a spot on the screen, pushed out to that distance
+    const p = c.projectionMatrix.elements, z = (-p[10] * deep + p[14]) / deep;
+    flat.set(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, z, 0, 0, 0, 1);
+    film.finish({ was: this.was.clone().multiply(now_.clone().invert()), back: this.wasBack.clone().multiply(back.clone().invert()).multiply(flat) }, this.still.matches ? 0 : 0.55 * Math.min(1, 16.7 / Math.max(1, dt * 1000)) , clock, 1.45);
+    this.was.copy(now_); this.wasBack.copy(back);
   };
 
   dispose() {
@@ -226,7 +277,7 @@ export class Stage {
     for (const f of this.tidy) f();
     void this.room.then((t) => t.dispose(), () => {});
     for (const t of this.words.values()) t.dispose();
-    this.range.dispose();
+    this.range.dispose(); this.film.dispose(); this.stand.dispose(); this.lamp.dispose();
     this.renderer.dispose();
   }
 }

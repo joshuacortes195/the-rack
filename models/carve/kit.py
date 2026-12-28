@@ -377,8 +377,8 @@ def scout(out):
 # ---- die free co tiger claw under the rail ----
 def claw(out):
     m = {"poly": [], "screws": []}
-    # the thick curled side faces the shooter
-    p = Photo(640, 330, -20.6, 238, 0.235)
+    # the scooped side faces the muzzle and the ribbed one the shooter. drawn the way the photo shows it, then flipped
+    p = Photo(640, 330, -20.6, 238, 0.235, way=1)
     s = Slab((600, -72), (680, -8), 0.16)
     shape = s.draw(p((222, 240), (411, 240), (413, 262), (398, 292), (397, 330), (414, 358), (436, 368), (443, 420), (434, 434), (322, 434), (239, 366), (222, 276)), [1.4, 1.4, 4, 9, 10, 6, 2, 3, 1.4, 5, 5, 5])
     patch = s.draw(p((246, 262), (346, 262), (350, 298), (384, 306), (386, 340), (424, 384), (424, 414), (326, 416), (252, 360), (246, 300)), 2)
@@ -391,8 +391,8 @@ def claw(out):
     noise = np.sin(u * 1.9 + 2.1 * np.sin(v * 1.3)) + np.sin(v * 2.1 + 2.3 * np.sin(u * 1.1))
     f = f + 0.55 * ramp(0.5, 0.2, np.abs(noise)) * ramp(0.2, -0.6, s.at(b, patch)) * (az > 8)
     f = cut(f, np.maximum(np.abs(s.at(b, patch)) - 0.3, 10.9 - az), 0.2)
-    # ribs down the front edge
-    f = cut(f, np.maximum(np.maximum(np.abs((b.y / 2.6) % 1 - 0.5) * 2.6 - 0.5, -1.0 - d), az - 9) + 99 * (b.x < 657) + 99 * (np.abs(b.y + 34) > 9), 0.3)
+    # ribs down the back edge
+    f = cut(f, np.maximum(np.maximum(np.abs((b.y / 2.6) % 1 - 0.5) * 2.6 - 0.5, -1.0 - d), az - 9) + 99 * (b.x > 623) + 99 * (np.abs(b.y + 34) > 9), 0.3)
     m["poly"].append(skin(b, f, 80000, 0.35))
     b = Block((612, -24, -8), (668, -17, 8), 0.36)
     m["poly"].append(skin(b, box(b, (617, 663), (-22, -19.4), (-6, 6), 0.6), 3000))
