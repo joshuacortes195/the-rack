@@ -5,7 +5,7 @@ import { ITEMS, kindsOf, PAINT, partsOf, readBuild, startBuild, writeBuild } fro
 // the names of the parts inside a .glb
 const partsIn = (file: string) => {
   const raw = readFileSync(`public/models/${file}.glb`), doc = JSON.parse(raw.subarray(20, 20 + raw.readUInt32LE(12)).toString());
-  return { names: doc.nodes.map((n: { name: string }) => n.name) as string[], own: doc.images !== undefined, text: raw.toString('latin1') };
+  return { names: doc.materials.map((m: { name: string }) => m.name) as string[], own: doc.images !== undefined, text: raw.toString('latin1') };
 };
 const files = ITEMS.flatMap((i) => [...i.files, ...i.extras.flatMap((e) => e.files.map((f) => f.file))]);
 

@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { PAINT, STUFF, partsOf, type Build, type Mark, type Paint, type View } from './catalog.ts';
 import { CLOSE, DONE, Range, THROUGH } from './range.ts';
 import { openRoom } from './room.ts';
 import { made, markPicture, noMarks, type Extra } from './surface.ts';
 
-// the photo studio: light from a real one, one item in the middle, and a camera that glides between spots
+// the range: light from a real photo studio, one item in front of the booths, and a camera that glides between spots
 
-const loader = new GLTFLoader();
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const files = new Map<string, Promise<THREE.Group>>();
 // each model loads once. a failed one is forgotten so it can be tried again
 function load(name: string): Promise<THREE.Group> {
@@ -17,8 +18,14 @@ function load(name: string): Promise<THREE.Group> {
       scene.updateMatrixWorld(true);
       const parts: THREE.Mesh[] = [];
       scene.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
+      // packed files keep each part inside a holder of its own. taken out, nothing else moves or stretches it
+      const flat = new THREE.Group();
       for (const o of parts) {
+        o.matrixWorld.decompose(o.position, o.quaternion, o.scale);
+        flat.add(o);
         const m = o.material as THREE.MeshStandardMaterial;
+        // the part's name rides on its material
+        o.name = m.name || o.name;
         // the wood brings its own pictures, everything else gets painted here
         if (m.map) { for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8; continue; }
         const look = noMarks();
@@ -26,7 +33,7 @@ function load(name: string): Promise<THREE.Group> {
         o.material = made(STUFF[o.name] ?? 'matte', look);
         metres(o);
       }
-      return scene;
+      return flat;
     });
     found.catch(() => files.delete(name));
     files.set(name, found);
@@ -64,12 +71,14 @@ export class Stage {
   private covered: [number, number, number] = [0, 0, 0];
   // the room around it, and the way in: seconds since the first shot, or null when there isn't one
   private readonly range = new Range(); private way: number | null = null; private firing = false;
+  // leaves the room out, for taking pictures of just the piece
+  alone = false;
   private last = 0; private frame = 0;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly tidy: (() => void)[] = [];
 
   constructor(private readonly canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.autoClear = false;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.room = Promise.all([openRoom(this.renderer), this.range.load()]).then(([t]) => { this.scene.environment = t; return t; });
@@ -205,7 +214,7 @@ export class Stage {
     }
     this.range.place(this.way, Math.sin(this.yaw), Math.sin(this.pitch) - 0.16, Math.max(0, 1 - this.span / this.widest), aspect, [right * 500 * aspect, (bottom - top) * 500], h * dots);
     renderer.clear();
-    this.range.behind(renderer);
+    if (!this.alone) this.range.behind(renderer);
     renderer.clearDepth();
     // the piece waits until the paper fills the view, or it would hang there beside the target
     if (this.way === null || this.way > CLOSE) renderer.render(this.scene, camera);

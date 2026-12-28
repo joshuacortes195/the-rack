@@ -12,9 +12,9 @@ for (const id of wanted.length ? wanted : all) {
   await page.goto(`http://localhost:4402/#item=${id}`);
   await page.reload();
   // only the model, on nothing
-  await page.addStyleTag({ content: 'body, html, .backdrop { background: none !important } header, .views, .foot, .panel { opacity: 0 } .panel { left: 100% !important }' });
+  await page.addStyleTag({ content: 'body, html { background: none !important } header, .views, .foot, .panel { opacity: 0 } .panel { left: 100% !important }' });
   await page.waitForFunction(() => !document.querySelector('.wait'), null, { timeout: 60000 });
-  await page.evaluate(() => dispatchEvent(new Event('resize')));
+  await page.evaluate(() => { window.stage.alone = true; dispatchEvent(new Event('resize')); });
   // a step back, so the ends aren't cut off
   await page.evaluate(() => document.querySelector('.stage').dispatchEvent(new KeyboardEvent('keydown', { key: '-', bubbles: true })));
   await page.waitForTimeout(2500);

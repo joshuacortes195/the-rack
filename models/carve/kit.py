@@ -401,7 +401,7 @@ def claw(out):
 
 # ---- huxwrx flow 556k, 5.5 x 1.6 in, locked over its muzzle brake ----
 def can(out):
-    m = {"can": [], "steel": [], "bore": []}
+    m = {"can": [], "hard": [], "bore": []}
     x0, x1 = 819.0, 958.7
     k = 0.2563
     R = 20.3
@@ -430,7 +430,7 @@ def can(out):
     six = np.max([b.y * np.cos(t) + b.z * np.sin(t) for t in np.arange(6) * np.pi / 3], axis=0)
     f = np.minimum(both(both(r - 14.6, six - 13.6, 0.4), np.abs(b.x - 810.6) - 3.6, 0.5), both(r - 13.4, np.abs(b.x - 816) - 4.6, 0.4))
     f = cut(f, r - 8, 0.3)
-    m["steel"].append(skin(b, f, 9000))
+    m["hard"].append(skin(b, f, 9000))
     write(f"{out}/flow556k.glb", {k: glue(*v) for k, v in m.items() if v})
 
 
