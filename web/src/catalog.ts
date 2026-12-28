@@ -21,7 +21,8 @@ export type Item = {
   sizeName: string; shows: string; sizes: readonly Size[];
   specs: readonly Spec[];
   finishName: string; finishes: readonly Finish[];
-  extraName: string; extras: readonly Extra[];
+  // several means any mix of them can be on, otherwise it's one or none
+  extraName: string; extras: readonly Extra[]; several?: true;
   views: readonly View[];
   // the page the numbers come from, and whose it is when it isn't the maker's
   from: string; page?: string;
@@ -34,14 +35,16 @@ const title = (color: string, rough = 0.42, metal = 0.75): Record<string, Paint>
 const kinds = (stuff: Stuff, names: string): Record<string, Stuff> => Object.fromEntries(names.split(' ').map((n) => [n, stuff]));
 export const STUFF: Record<string, Stuff> = {
   ...kinds('brushed', 'stainless polished steel bolt'), ...kinds('blued', 'barrel action handle guard trigger shroud studs'), ...kinds('matte', 'tube knobs rings rail sights band receiver screws magazine'),
-  ...kinds('sprayed', 'coated'), ...kinds('anodized', 'riser cams cups rods'), ...kinds('limb', 'limbs face'), ...kinds('string', 'strings servings cord flax'), ...kinds('rubber', 'rubber grip pad'), ...kinds('leather', 'leather fur'),
-  ...kinds('wood', 'riserwood core'), ...kinds('plain', 'glass marks gold brass bore fiber orange pale tips'),
+  ...kinds('sprayed', 'coated'), ...kinds('anodized', 'riser cams cups rods'), ...kinds('limb', 'limbs face'), ...kinds('string', 'strings servings cord flax'), ...kinds('rubber', 'rubber grip pad armor button cable'), ...kinds('leather', 'leather fur'),
+  ...kinds('wood', 'riserwood core'), ...kinds('anodized', 'hard'), ...kinds('sprayed', 'can poly'), ...kinds('webbing', 'web padding'), ...kinds('plain', 'glass marks gold brass bore fiber orange pale tips'),
 };
 // paint for parts that look the same on everything
 export const PAINT: Record<string, Paint> = {
   riser: black, limbs: ['#1a1a1c', 0.42, 0, 0.7], cups: ['#3f4145', 0.5, 0.6], cams: ['#4d4f53', 0.42, 0.8], brass: ['#c08a3a', 0.24, 1], grip: ['#1b1b1b', 0.7, 0], rubber: ['#222222', 0.75, 0],
   steel: ['#b9babc', 0.2, 1], rods: ['#1f2022', 0.3, 0.2], strings: ['#e9e9e6', 0.75, 0], servings: ['#0f0f10', 0.7, 0],
   barrel: ['#5b5e65', 0.16, 1], bore: ['#000000', 1, 0], action: ['#5b5e65', 0.18, 1], bolt: ['#d6d6d4', 0.2, 1], shroud: ['#505359', 0.2, 1], handle: ['#5b5e65', 0.13, 1], guard: ['#505359', 0.18, 1], trigger: ['#5b5e65', 0.2, 1], studs: ['#4a4c51', 0.3, 0.9],
+  // what clamps on: hard black metal, molded plastic, rubber, coated lenses and nylon
+  hard: ['#4a4b4e', 0.5, 0.6], poly: ['#434447', 0.68, 0], armor: ['#3e3f42', 0.74, 0], button: ['#343538', 0.66, 0], lens: ['#241a3c', 0.03, 0.35], label: ['#e3c21a', 0.5, 0], bright: ['#f2f2ee', 0.08, 1], tab: ['#5a5b5e', 0.6, 0], cable: ['#242527', 0.5, 0], can: ['#4a4b4d', 0.62, 0.15], web: ['#2f3032', 0.9, 0], padding: ['#292a2c', 0.95, 0],
   tube: ['#4b4c4f', 0.5, 0.8], knobs: ['#434447', 0.5, 0.7], marks: ['#e8e8e4', 0.5, 0], gold: ['#d9a441', 0.25, 1], glass: ['#1b1236', 0.03, 0.2], rings: ['#494a4d', 0.44, 0.8], screws: ['#101113', 0.3, 0.8],
   face: ['#121213', 0.24, 0, 1], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.35, 0, 1], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#222222', 0.8, 0], stainless: ['#c6c6c4', 0.25, 1], polished: ['#cfcfcd', 0.13, 1], rail: ['#48494b', 0.48, 0.7], fiber: ['#a8ff1e', 0.2, 0], bead: ['#f4f4ee', 0.25, 0], receiver: ['#515257', 0.36, 0.85], sights: ['#434447', 0.44, 0.8], band: ['#1c1d1f', 0.5, 0.3], magazine: ['#141415', 0.5, 0], coated: ['#a8957f', 0.5, 0.2], orange: ['#ff5a14', 0.4, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
 };
@@ -85,6 +88,38 @@ const superDuty = (color: string, metal?: number): Record<string, Paint> => ({ .
 const ddm4 = (color: string, metal: number, plastic = color): Record<string, Paint> => ({ ...arPaint(color, metal), coated: [plastic, 0.6, 0.03] });
 
 export const ITEMS: readonly Item[] = [
+  {
+    id: 'super-duty', side: 'guns', kind: 'Semi-auto rifle', brand: 'Geissele', name: 'Super Duty MOD1', about: 'A top shelf AR in 5.56, with a long rail that locks onto the receiver and a fluted muzzle.',
+    files: ['superduty'],
+    sizeName: 'Barrel', shows: '16', sizes: [{ id: '16', name: '16 in', specs: [['Caliber', '5.56 NATO'], ['Barrel', '16 in'], ['Handguard', '15 in, M-LOK slots'], ['Twist', '1:7']] }],
+    specs: [['Stock', 'B5 Systems SOPMOD'], ['Barrel lining', 'Chrome'], ['Muzzle', 'Flash hider, 1/2 x 28']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black', swatch: '#232427', paint: superDuty('#5c5d61') },
+      { id: 'ddc', name: 'Desert Dirt (DDC)', swatch: '#8c7355', paint: superDuty('#958570', 0.3) },
+      { id: 'green', name: 'Green', swatch: '#4c5140', paint: superDuty('#60645a', 0.35) },
+      { id: 'gray', name: 'Gray', swatch: '#5d6064', paint: superDuty('#74787c') },
+    ],
+    extraName: 'Attachments', several: true, extras: [
+      { id: 'exps3', name: 'EOTech EXPS3', about: 'Holographic sight on a Unity FAST riser, black', files: [{ file: 'exps3' }], from: 'https://www.eotechinc.com/products/eotech-hws-exps3hd', specs: [['Sight', 'EOTech EXPS3, 1x, on a Unity FAST riser'], ['Sight height', '2.26 in over the rail']] },
+      { id: 'g45', name: 'EOTech G45 5x', about: '5x magnifier on a Unity FAST OMNI mount, black', files: [{ file: 'g45' }], from: 'https://www.bhphotovideo.com/c/product/1781696-REG/eotech_g45_nmtan_g45_nm_5x_magnifier_tan.html', specs: [['Magnifier', 'EOTech G45, 5x, on a Unity FAST OMNI mount']] },
+      { id: 'ngal', name: 'L3Harris NGAL', about: 'Aiming laser at the end of the rail, black', files: [{ file: 'ngal' }], from: 'https://www.l3harris.com/sites/default/files/2021-01/cs-ivs-next-generation-aiming-laser-ngal-sell-sheet.pdf', specs: [['Laser', 'L3Harris NGAL, 3.6 in long']] },
+      { id: 'scout', name: 'SureFire M640DF', about: 'Scout Light Pro, 45 degrees off the top on the right', files: [{ file: 'scout' }], from: 'https://www.adorama.com/sfm640dfbkp.html', specs: [['Light', 'SureFire M640DF Scout Light Pro, right side at 45°']] },
+      { id: 'axon', name: 'Unity AXON SYNC', about: 'One switch for the light and the laser', files: [{ file: 'axon' }], from: 'https://www.brownells.com/gear/tactical-gear/flashlights-accessories/unity-tactical-axon-switch-sync-wsurefirengal-laser-leads', specs: [['Switch', 'Unity Tactical AXON SYNC, light and laser']] },
+      { id: 'claw', name: 'DFCO Tiger Claw', about: 'Angled M-LOK grip from Die Free Co, black', files: [{ file: 'tigerclaw' }], from: 'https://www.primaryarms.com/TC-MLOK-BLK', specs: [['Grip', 'Die Free Co Tiger Claw, M-LOK']] },
+      { id: 'flow', name: 'HUXWRX FLOW 556k', about: 'Flow through suppressor over a HUXWRX Muzzle Brake-QD 556', files: [{ file: 'flow556k' }], from: 'https://www.silencercentral.com/products/huxwrx-flow-556k', specs: [['Suppressor', 'HUXWRX FLOW 556k, 5.5 x 1.6 in, 12.9 oz'], ['Under it', 'HUXWRX Muzzle Brake-QD 556']] },
+      { id: 'vickers', name: 'BFG Vickers sling', about: 'Blue Force Gear padded two point sling, black', files: [{ file: 'vickers' }], from: 'https://www.blueforcegear.com/vickers-sling', specs: [['Sling', 'Blue Force Gear Vickers, padded, 57 to 67 in']] },
+    ],
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.478, -0.055, 0], span: 1.08, yaw: -0.3, pitch: 0.16 },
+      { id: 'sight', name: 'Sight', at: [0.32, 0.075, 0], span: 0.3, yaw: 2.75, pitch: 0.2 },
+      { id: 'front', name: 'Light and laser', at: [0.735, 0.03, 0], span: 0.34, yaw: 0.55, pitch: 0.42 },
+      { id: 'action', name: 'Receiver', at: [0.33, -0.025, 0], span: 0.3, yaw: -0.4, pitch: 0.2 },
+      { id: 'stock', name: 'Stock', at: [0.1, -0.045, 0], span: 0.3, yaw: 0.3, pitch: 0.12 },
+      { id: 'other', name: 'Left side', at: [0.478, -0.055, 0], span: 1.08, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.87, 0, 0], span: 0.26, yaw: 0.6, pitch: 0.2 },
+    ],
+    from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', page: 'Primary Arms',
+  },
   {
     id: 'model-70', side: 'guns', kind: 'Bolt action rifle', brand: 'Winchester', name: 'Model 70 Super Grade', about: 'A classic hunting rifle in high grade walnut and polished blued steel.',
     files: ['model70-stock', 'model70-metal'],
@@ -225,27 +260,6 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Front sight', at: [0.94, 0.005, 0], span: 0.14, yaw: -0.95, pitch: 0.2 },
     ],
     from: 'https://ruger.com/products/mini14RanchRifle/specSheets/5816.html', page: 'Ruger',
-  },
-  {
-    id: 'super-duty', side: 'guns', kind: 'Semi-auto rifle', brand: 'Geissele', name: 'Super Duty MOD1', about: 'A top shelf AR in 5.56, with a long rail that locks onto the receiver and a fluted muzzle.',
-    files: ['superduty'],
-    sizeName: 'Barrel', shows: '16', sizes: [{ id: '16', name: '16 in', specs: [['Caliber', '5.56 NATO'], ['Barrel', '16 in'], ['Handguard', '15 in, M-LOK slots'], ['Twist', '1:7']] }],
-    specs: [['Stock', 'B5 Systems SOPMOD'], ['Barrel lining', 'Chrome'], ['Muzzle', 'Flash hider, 1/2 x 28']],
-    finishName: 'Finish', finishes: [
-      { id: 'black', name: 'Black', swatch: '#232427', paint: superDuty('#5c5d61') },
-      { id: 'ddc', name: 'Desert Dirt (DDC)', swatch: '#8c7355', paint: superDuty('#958570', 0.3) },
-      { id: 'green', name: 'Green', swatch: '#4c5140', paint: superDuty('#60645a', 0.35) },
-      { id: 'gray', name: 'Gray', swatch: '#5d6064', paint: superDuty('#74787c') },
-    ],
-    extraName: 'Add-ons', extras: [],
-    views: [
-      { id: 'whole', name: 'Whole rifle', at: [0.436, -0.055, 0], span: 0.98, yaw: -0.3, pitch: 0.16 },
-      { id: 'action', name: 'Receiver', at: [0.33, -0.025, 0], span: 0.3, yaw: -0.4, pitch: 0.2 },
-      { id: 'stock', name: 'Stock', at: [0.1, -0.045, 0], span: 0.3, yaw: 0.3, pitch: 0.12 },
-      { id: 'other', name: 'Left side', at: [0.34, -0.05, 0], span: 0.5, yaw: 2.85, pitch: 0.16 },
-      { id: 'muzzle', name: 'Muzzle', at: [0.81, 0, 0], span: 0.2, yaw: -0.85, pitch: 0.2 },
-    ],
-    from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', page: 'Primary Arms',
   },
   {
     id: 'ddm4-v7', side: 'guns', kind: 'Semi-auto rifle', brand: 'Daniel Defense', name: 'DDM4 V7', about: 'A light 5.56 AR with a slim rail, a hammer forged barrel and rubber tread on the grip and stock.',
@@ -474,14 +488,17 @@ export function kindsOf(side: Item['side']): [kind: string, items: Item[]][] {
 
 // what someone has put together
 export type Build = { item: string; size: string; finish: string; extra: string };
-export const startBuild = (item: Item): Build => ({ item: item.id, size: item.shows, finish: item.finishes[0].id, extra: item.extras[0]?.id ?? '' });
+export const startBuild = (item: Item): Build => ({ item: item.id, size: item.shows, finish: item.finishes[0].id, extra: item.several ? item.extras.map((e) => e.id).join('.') : item.extras[0]?.id ?? '' });
+// the extras named in a build, in the order they're listed
+const named = (item: Item, extra: string) => item.extras.filter((e) => extra.split('.').includes(e.id)).slice(0, item.several ? undefined : 1);
+export const extraIds = (list: readonly Extra[]) => list.map((e) => e.id).join('.');
 
 // reads a build out of a link. anything that isn't on the rack falls back to something that is
 export function readBuild(text: string): Build {
   const q = new URLSearchParams(text.replace(/^#/, ''));
   const item = ITEMS.find((i) => i.id === q.get('item')) ?? ITEMS[0], start = startBuild(item);
   const pick = (list: readonly { id: string }[], id: string | null, other: string) => (list.some((x) => x.id === id) ? id! : other);
-  return { item: item.id, size: pick(item.sizes, q.get('size'), start.size), finish: pick(item.finishes, q.get('finish'), start.finish), extra: q.get('extra') === 'none' ? '' : pick(item.extras, q.get('extra'), start.extra) };
+  return { item: item.id, size: pick(item.sizes, q.get('size'), start.size), finish: pick(item.finishes, q.get('finish'), start.finish), extra: q.get('extra') === 'none' ? '' : extraIds(named(item, q.get('extra') ?? '')) || start.extra };
 }
 export const writeBuild = (b: Build) => `#${new URLSearchParams({ item: b.item, size: b.size, finish: b.finish, extra: b.extra || 'none' })}`;
 
@@ -489,6 +506,6 @@ export const writeBuild = (b: Build) => `#${new URLSearchParams({ item: b.item, 
 export function partsOf(b: Build) {
   const item = ITEMS.find((i) => i.id === b.item) ?? ITEMS[0];
   const size = item.sizes.find((s) => s.id === b.size) ?? item.sizes[0], finish = item.finishes.find((f) => f.id === b.finish) ?? item.finishes[0];
-  const extra = item.extras.find((e) => e.id === b.extra) ?? null;
-  return { item, size, finish, extra, specs: [...size.specs, ...item.specs, ...(extra?.specs ?? [])] };
+  const extras = named(item, b.extra);
+  return { item, size, finish, extras, specs: [...size.specs, ...item.specs, ...extras.flatMap((e) => e.specs)] };
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { kindsOf, partsOf, readBuild, startBuild, writeBuild, type Build, type Item } from './catalog.ts';
-import type { Lights } from './lights.ts';
+import { extraIds, kindsOf, partsOf, readBuild, startBuild, writeBuild, type Build, type Item } from './catalog.ts';
 import { Stage } from './stage.ts';
+import type { WayIn } from './wayin.ts';
 
 const SIDES = [['guns', 'Guns'], ['bows', 'Bows']] as const;
 
@@ -10,7 +10,7 @@ const UPRIGHT = matchMedia('(max-width: 900px) and (orientation: portrait)');
 // a touch screen with a share menu of its own
 const PHONE = 'share' in navigator && matchMedia('(pointer: coarse)').matches;
 
-export function App({ lights }: { lights: Lights | null }) {
+export function App({ wayIn }: { wayIn: WayIn | null }) {
   const [build, setBuild] = useState<Build>(() => readBuild(location.hash));
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [view, setView] = useState('whole');
@@ -18,13 +18,13 @@ export function App({ lights }: { lights: Lights | null }) {
   // which half of the rack is open to pick from, or none while building
   const [picking, setPicking] = useState<Item['side'] | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), panel = useRef<HTMLElement>(null), nav = useRef<HTMLElement>(null), looks = useRef<HTMLDivElement>(null), scroll = useRef<HTMLDivElement>(null);
-  const { item, size, finish, extra, specs } = partsOf(build);
+  const { item, size, finish, extras, specs } = partsOf(build);
 
   // starts the 3d room once, and tells it how much the panel covers
   useEffect(() => {
     const s = stage.current = new Stage(canvas.current!);
     if (import.meta.env.DEV) Object.assign(window, { stage: s });
-    lights?.use(s);
+    wayIn?.use(s);
     const measure = () => {
       const box = panel.current!.getBoundingClientRect(), side = !UPRIGHT.matches, under = 1 - looks.current!.getBoundingClientRect().top / innerHeight;
       // a short screen has no room behind the buttons, so tall bows stay between them
@@ -39,15 +39,15 @@ export function App({ lights }: { lights: Lights | null }) {
     const hash = () => { setBuild(readBuild(location.hash)); setView('whole'); };
     addEventListener('hashchange', hash);
     return () => { watch.disconnect(); removeEventListener('resize', measure); removeEventListener('hashchange', hash); s.dispose(); stage.current = null; };
-  }, [lights]);
+  }, [wayIn]);
 
   const put = useCallback(async (b: Build) => {
     const slow = setTimeout(() => setState('loading'), 150);
     const ok = await stage.current?.show(b);
     clearTimeout(slow);
     setState(ok ? 'ready' : 'failed');
-    lights?.ready();
-  }, [lights]);
+    wayIn?.ready();
+  }, [wayIn]);
   // the link in the address bar always matches what's on the stand
   useEffect(() => { void put(build); history.replaceState(null, '', writeBuild(build)); }, [build, put]);
   // a new item opens on its first view
@@ -55,6 +55,8 @@ export function App({ lights }: { lights: Lights | null }) {
 
   const go = (id: string) => { const v = item.views.find((x) => x.id === id); if (v) { stage.current?.look(v); setView(id); } };
   const change = (next: Partial<Build>) => { setBuild({ ...build, ...next }); setSaid(''); };
+  // on a rifle that takes several, each one goes on or comes off by itself
+  const toggle = (e: Item['extras'][number]) => change({ extra: item.several ? extraIds(item.extras.filter((x) => extras.includes(x) !== (x === e))) : e.id });
   // every item starts on the whole thing
   const open = (i: Item) => { if (i.id !== item.id) { change(startBuild(i)); setView('whole'); } browse(null); };
   // swaps the card between the list and the build, starting at its top
@@ -67,7 +69,6 @@ export function App({ lights }: { lights: Lights | null }) {
 
   return (
     <main>
-      <div className="backdrop" />
       <canvas ref={canvas} className="stage" tabIndex={0} role="img" aria-label={`${item.brand} ${item.name} in 3D. Arrow keys turn it, plus and minus zoom`} />
       <header>
         <h1>The Rack</h1>
@@ -117,13 +118,13 @@ export function App({ lights }: { lights: Lights | null }) {
           )}
           {item.extras.length > 0 && (
             <Choice name={item.extraName}>
-              <button type="button" aria-pressed={!extra} onClick={() => change({ extra: '' })}>None</button>
-              {item.extras.map((e) => <button key={e.id} type="button" aria-pressed={extra?.id === e.id} onClick={() => change({ extra: e.id })}>{e.name}</button>)}
+              {!item.several && <button type="button" aria-pressed={!extras.length} onClick={() => change({ extra: '' })}>None</button>}
+              {item.extras.map((e) => <button key={e.id} type="button" title={e.about} aria-pressed={extras.includes(e)} onClick={() => toggle(e)}>{e.name}</button>)}
             </Choice>
           )}
           <dl>{specs.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
           <p className="note">
-            Numbers are from <a href={item.from} target="_blank" rel="noreferrer">{item.page ?? item.brand}</a>{extra && <> and <a href={extra.from} target="_blank" rel="noreferrer">{extra.name.split(' ')[0]}</a></>}. I modeled everything from pictures, so small details differ. Names belong to their owners, and none of them are part of this site.
+            Numbers are from <a href={item.from} target="_blank" rel="noreferrer">{item.page ?? item.brand}</a>{extras.map((e, i) => <span key={e.id}>{i === extras.length - 1 ? ' and ' : ', '}<a href={e.from} target="_blank" rel="noreferrer">{e.name.split(' ')[0]}</a></span>)}. I modeled everything from pictures, so small details differ. Names belong to their owners, and none of them are part of this site.
           </p>
           </>}
         </div>

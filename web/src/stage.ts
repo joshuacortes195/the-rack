@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { PAINT, STUFF, partsOf, type Build, type Mark, type Paint, type View } from './catalog.ts';
+import { CLOSE, DONE, Range, THROUGH } from './range.ts';
 import { openRoom } from './room.ts';
 import { made, markPicture, noMarks, type Extra } from './surface.ts';
 
@@ -48,7 +49,6 @@ export class Stage {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(22, 1, 0.01, 30);
   private readonly holder = new THREE.Group();
-  private readonly shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private readonly room: Promise<THREE.Texture>;
   private readonly words = new Map<string, THREE.Texture>();
   private wanted = '';
@@ -62,33 +62,29 @@ export class Stage {
   // how much a view may spill past the top and bottom. 1 is not at all
   private spill = 1.6; private wantSpill = 1.6;
   private covered: [number, number, number] = [0, 0, 0];
-  // the way in: how far along the lights are, from off to all on, and whether they're moving yet
-  private dawn = 1; private rising = false;
+  // the room around it, and the way in: seconds since the first shot, or null when there isn't one
+  private readonly range = new Range(); private way: number | null = null; private firing = false;
   private last = 0; private frame = 0;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly tidy: (() => void)[] = [];
 
   constructor(private readonly canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    this.renderer.autoClear = false;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
-    this.room = openRoom(this.renderer).then((t) => { this.scene.environment = t; return t; });
+    this.room = Promise.all([openRoom(this.renderer), this.range.load()]).then(([t]) => { this.scene.environment = t; return t; });
     this.room.catch(() => {});
     this.renderer.toneMappingExposure = 1.2;
-    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: { much: { value: 1 } },
-      vertexShader: 'varying vec2 p; void main() { p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec2 p; uniform float much; void main() { gl_FragColor = vec4(0.02, 0.022, 0.025, much * 0.34 * exp(-dot(p, p) * 4.5) * smoothstep(1.0, 0.6, length(p))); }',
-    }));
-    this.scene.add(this.holder, this.shadow);
+    this.scene.add(this.holder);
     this.listen();
     this.frame = requestAnimationFrame(this.tick);
   }
 
   // puts a build on the stand. says false when a model couldn't load
   async show(build: Build): Promise<boolean> {
-    const { item, finish, extra } = partsOf(build);
+    const { item, finish, extras } = partsOf(build);
     const key = this.wanted = JSON.stringify([build.item, build.finish, build.extra]);
-    const list = [...item.files.map((file) => ({ file, at: undefined as readonly [number, number, number] | undefined })), ...(extra?.files ?? [])];
+    const list = [...item.files.map((file) => ({ file, at: undefined as readonly [number, number, number] | undefined })), ...extras.flatMap((e) => e.files)];
     try {
       const [models] = await Promise.all([Promise.all(list.map((f) => load(f.file))), this.room]);
       if (this.wanted !== key) return true;
@@ -100,10 +96,8 @@ export class Stage {
         this.holder.add(m);
         box.expandByObject(m);
       });
-      const size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
       this.widest = Math.max(size.x, size.y) * 1.25;
-      this.shadow.position.set(mid.x, box.min.y - 0.035, 0);
-      this.shadow.scale.set(size.x * 0.75, 1, 0.16);
       return true;
     } catch { return false; }
   }
@@ -121,10 +115,10 @@ export class Stage {
     });
   }
 
-  // lights off, then one pass of light along the piece while the camera leans in, then all of them
-  sleep() { this.dawn = 0; this.rising = false; }
-  wakeUp() { this.rising = true; this.span = this.wantSpan * 1.18; }
-  full() { this.dawn = 1; }
+  // the way in through the target: it hangs there, then the shots, then it's gone
+  hang() { this.way = 0; this.firing = false; }
+  fire() { this.firing = true; }
+  over() { this.way = null; }
 
   // glides to a spot. jump goes there right away
   look(v: View, jump = false) {
@@ -201,15 +195,21 @@ export class Stage {
     camera.near = Math.max(0.01, d * 0.05);
     camera.far = d * 4 + 3;
     camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect, (bottom - top) * 500, 1000 * aspect, 1000);
-    this.shadow.visible = this.pitch > 0.01;
-    // the lights stay put around the camera, like turning the thing in your hands on a photo set
-    if (this.rising && this.dawn < 1) this.dawn = Math.min(1, this.dawn + dt / 2);
-    const t = this.dawn, step = (a: number, b: number) => { const s = Math.min(1, Math.max(0, (t - a) / (b - a))); return s * s * (3 - 2 * s); };
-    this.scene.environmentRotation.y = this.yaw + 2.7 * (1 - t) ** 2;
-    this.scene.environmentIntensity = 0.5 * step(0, 0.16) + 0.5 * step(0.42, 1);
-    // there's no floor out in the mountains, so its shadow comes with the studio
-    this.shadow.material.uniforms.much.value = step(0.58, 1);
-    renderer.render(this.scene, camera);
+    // the lights stay put around the camera, like turning the thing in your hands
+    this.scene.environmentRotation.y = this.yaw;
+    if (this.way !== null && this.firing) {
+      this.way += dt;
+      // the piece comes closer as you come down the lane toward it
+      if (this.way < THROUGH) this.span = this.wantSpan * 1.35;
+      if (this.way > DONE) this.way = null;
+    }
+    this.range.place(this.way, Math.sin(this.yaw), Math.sin(this.pitch) - 0.16, Math.max(0, 1 - this.span / this.widest), aspect, [right * 500 * aspect, (bottom - top) * 500], h * dots);
+    renderer.clear();
+    this.range.behind(renderer);
+    renderer.clearDepth();
+    // the piece waits until the paper fills the view, or it would hang there beside the target
+    if (this.way === null || this.way > CLOSE) renderer.render(this.scene, camera);
+    this.range.before(renderer, this.way);
   };
 
   dispose() {
@@ -217,6 +217,7 @@ export class Stage {
     for (const f of this.tidy) f();
     void this.room.then((t) => t.dispose(), () => {});
     for (const t of this.words.values()) t.dispose();
+    this.range.dispose();
     this.renderer.dispose();
   }
 }

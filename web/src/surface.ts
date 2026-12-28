@@ -3,7 +3,7 @@ import type { Mark } from './catalog.ts';
 
 // what things are made of. each part gets the small marks its real finish has, drawn from where a spot is on it, in metres
 
-export type Stuff = 'brushed' | 'blued' | 'matte' | 'sprayed' | 'anodized' | 'limb' | 'string' | 'rubber' | 'leather' | 'wood' | 'plain';
+export type Stuff = 'brushed' | 'blued' | 'matte' | 'sprayed' | 'anodized' | 'limb' | 'string' | 'rubber' | 'leather' | 'wood' | 'webbing' | 'plain';
 export const MOST_MARKS = 5;
 
 const TOOLS = `
@@ -78,6 +78,12 @@ const LOOK: Record<Stuff, string> = {
     float near = 1.0 - smoothstep(0.0003, 0.0011, px);
     normal = bumped(normal, 0.00022 * sqrt(strand) * near, faceDirection);
     diffuseColor.rgb *= mix(0.85, 0.5 + 0.6 * sqrt(strand), near);`,
+  // woven nylon: small ribs that cross, seen along the strap
+  webbing: `
+    float near = 1.0 - smoothstep(0.0002, 0.0009, px), u = (vP.x + vP.y * 0.7) * 900.0, v = (vP.x * 0.7 - vP.y + vP.z) * 900.0;
+    float weave = max(abs(sin(u)) * step(0.0, sin(v * 0.5)), abs(sin(v)) * step(sin(v * 0.5), 0.0));
+    normal = bumped(normal, 0.00012 * weave * near, faceDirection);
+    diffuseColor.rgb *= mix(0.95, 0.72 + 0.5 * weave, near);`,
   rubber: `
     float near = 1.0 - smoothstep(0.0001, 0.0004, px), cloud = grain(vP * 110.0);
     normal = bumped(normal, 0.00004 * pebble(vP / 0.0007) * near, faceDirection);
