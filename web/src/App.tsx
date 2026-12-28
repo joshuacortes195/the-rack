@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { kindsOf, partsOf, readBuild, startBuild, writeBuild, type Build, type Item } from './catalog.ts';
+import type { Lights } from './lights.ts';
 import { Stage } from './stage.ts';
 
 const SIDES = [['guns', 'Guns'], ['bows', 'Bows']] as const;
@@ -9,7 +10,7 @@ const UPRIGHT = matchMedia('(max-width: 900px) and (orientation: portrait)');
 // a touch screen with a share menu of its own
 const PHONE = 'share' in navigator && matchMedia('(pointer: coarse)').matches;
 
-export function App() {
+export function App({ lights }: { lights: Lights | null }) {
   const [build, setBuild] = useState<Build>(() => readBuild(location.hash));
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [view, setView] = useState('whole');
@@ -23,6 +24,7 @@ export function App() {
   useEffect(() => {
     const s = stage.current = new Stage(canvas.current!);
     if (import.meta.env.DEV) Object.assign(window, { stage: s });
+    lights?.use(s);
     const measure = () => {
       const box = panel.current!.getBoundingClientRect(), side = !UPRIGHT.matches, under = 1 - looks.current!.getBoundingClientRect().top / innerHeight;
       // a short screen has no room behind the buttons, so tall bows stay between them
@@ -37,14 +39,15 @@ export function App() {
     const hash = () => { setBuild(readBuild(location.hash)); setView('whole'); };
     addEventListener('hashchange', hash);
     return () => { watch.disconnect(); removeEventListener('resize', measure); removeEventListener('hashchange', hash); s.dispose(); stage.current = null; };
-  }, []);
+  }, [lights]);
 
   const put = useCallback(async (b: Build) => {
     const slow = setTimeout(() => setState('loading'), 150);
     const ok = await stage.current?.show(b);
     clearTimeout(slow);
     setState(ok ? 'ready' : 'failed');
-  }, []);
+    lights?.ready();
+  }, [lights]);
   // the link in the address bar always matches what's on the stand
   useEffect(() => { void put(build); history.replaceState(null, '', writeBuild(build)); }, [build, put]);
   // a new item opens on its first view
@@ -64,6 +67,7 @@ export function App() {
 
   return (
     <main>
+      <div className="backdrop" />
       <canvas ref={canvas} className="stage" tabIndex={0} role="img" aria-label={`${item.brand} ${item.name} in 3D. Arrow keys turn it, plus and minus zoom`} />
       <header>
         <h1>The Rack</h1>
