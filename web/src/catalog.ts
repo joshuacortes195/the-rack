@@ -63,6 +63,16 @@ const chassis = (color: string): Record<string, Paint> => ({
   coated: [color, 0.5, 0.05], receiver: ['#55565a', 0.4, 0.65], barrel: ['#626367', 0.44, 0.65], steel: ['#77787b', 0.28, 0.95], polished: ['#3c3d40', 0.1, 0.9], knobs: ['#515256', 0.42, 0.6], studs: ['#7a7b7f', 0.32, 0.85],
   trigger: ['#66676b', 0.34, 0.8], grip: ['#4b4c4e', 0.74, 0], pad: ['#505154', 0.6, 0], rubber: ['#48494b', 0.8, 0], magazine: ['#47484c', 0.5, 0.3],
 });
+// a match scope with its own rings, for anything with a rail. at is how far along and how high it sits
+const ep5 = (at: readonly [number, number, number]): Extra => ({
+  id: 'ep5', name: 'Arken EP5 5-25x56 Gen 2', about: 'A big match scope with a zero stop, in two 34 mm rings', from: 'https://coretacsolutions.com/arken-optics-ep-5-gen-ii-5-25x56-ffp-illuminated-mrad-zero-stop-34mm-tube-riflescope/', files: [{ file: 'ep5', at }],
+  specs: [['Scope', 'Arken EP5 5-25x56 Gen 2'], ['Scope length', '15.6 in'], ['Tube', '34 mm']],
+});
+// a rifle built from parts: bare stainless action and barrel, everything else black
+const build = (color: string): Record<string, Paint> => ({
+  coated: [color, 0.5, 0.08], stainless: ['#c3c3c1', 0.3, 0.95], steel: ['#b4b5b6', 0.24, 1], guard: ['#4d4e52', 0.36, 0.7], shroud: ['#4a4b4f', 0.42, 0.6], rail: ['#505155', 0.46, 0.55], knobs: ['#515256', 0.42, 0.6], studs: ['#7a7b7f', 0.32, 0.85],
+  trigger: ['#5a5b5f', 0.34, 0.8], grip: ['#47484a', 0.74, 0], pad: ['#4b4c4f', 0.6, 0], rubber: ['#434446', 0.8, 0], magazine: ['#47484c', 0.46, 0.35],
+});
 // the anodized parts change color, the rest of the rifle stays black
 const arPaint = (color: string, metal = 0.55): Record<string, Paint> => ({
   riser: [color, 0.48, metal], barrel: ['#626367', 0.42, 0.65], action: ['#5b5c60', 0.44, 0.6], knobs: ['#57585c', 0.42, 0.6], studs: ['#6a6b6f', 0.32, 0.85], trigger: ['#66676b', 0.34, 0.8],
@@ -269,7 +279,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'earth', name: 'Dark earth', swatch: '#664d35', paint: chassis('#6a553f') },
       { id: 'blue', name: 'Blue', swatch: '#3e6d97', paint: chassis('#2f5f8a') },
     ],
-    extraName: 'Add-ons', extras: [],
+    extraName: 'Scope', extras: [ep5([0.432, 0.0561, 0])],
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.543, -0.05, 0], span: 1.2, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.4, -0.025, 0], span: 0.34, yaw: -0.4, pitch: 0.22 },
@@ -280,6 +290,26 @@ export const ITEMS: readonly Item[] = [
     from: 'https://cdn.shopify.com/s/files/1/0358/7913/files/AI_AT-X_datasheet_v3.pdf', page: 'Accuracy International',
   },
   {
+    id: 'prs', side: 'guns', kind: 'Target rifle', brand: 'Bergara', name: 'Premier in an MDT chassis', about: 'A match rifle put together part by part: a heavy stainless barrel, a metal chassis and a big brake.',
+    files: ['prs'],
+    sizeName: 'Caliber', shows: '65', sizes: [{ id: '65', name: '6.5 Creedmoor', specs: [['Caliber', '6.5 Creedmoor']] }],
+    specs: [['Barreled action', 'Bergara Premier, No. 7'], ['Barrel', '26 in, 416 stainless, 1:8'], ['Trigger', 'TriggerTech Diamond'], ['Rail', 'Bergara, 20 MOA'], ['Chassis', 'MDT ACC Premier Gen2'], ['Muzzle', 'APA Fat Bastard, 5/8-24']],
+    finishName: 'Chassis', finishes: [
+      { id: 'black', name: 'Black', swatch: '#2b2c2f', paint: build('#5c5d61') },
+      { id: 'fde', name: 'Flat dark earth', swatch: '#8d7760', paint: build('#8d7760') },
+      { id: 'green', name: 'Charcoal green', swatch: '#4c5148', paint: build('#565c51') },
+    ],
+    extraName: 'Scope', extras: [ep5([0.46, 0.0582, 0])],
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.64, -0.045, 0], span: 1.4, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Action', at: [0.44, -0.02, 0], span: 0.38, yaw: -0.45, pitch: 0.24 },
+      { id: 'stock', name: 'Stock', at: [0.12, -0.065, 0], span: 0.36, yaw: 0.3, pitch: 0.12 },
+      { id: 'other', name: 'Left side', at: [0.42, -0.05, 0], span: 0.8, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [1.23, 0, 0], span: 0.2, yaw: -0.85, pitch: 0.22 },
+    ],
+    from: 'https://bpioutdoors.com/premier-barreled-action-7-contour/', page: 'Bergara',
+  },
+  {
     id: 'rpr', side: 'guns', kind: 'Target rifle', brand: 'Ruger', name: 'Precision Rifle', about: 'A long range bolt action built like a machine, with a folding stock and an eight sided handguard.',
     files: ['rpr'],
     sizeName: 'Barrel', shows: '24', sizes: [{ id: '24', name: '24 in', specs: [['Caliber', '6.5 Creedmoor'], ['Barrel', '24 in'], ['Overall', '47 1/4 in'], ['Weight', '12 1/2 lb'], ['Magazine', '10']] }],
@@ -287,7 +317,7 @@ export const ITEMS: readonly Item[] = [
     finishName: 'Finish', finishes: [
       { id: 'bronze', name: 'Smoked bronze', swatch: '#a08b74', paint: { receiver: ['#5e5f62', 0.46, 0.5], riser: ['#54565b', 0.46, 0.5], barrel: ['#5a5b5e', 0.42, 0.6], knobs: ['#515255', 0.42, 0.55], studs: ['#5a5b5f', 0.34, 0.85], steel: ['#7c7d7f', 0.3, 1], polished: ['#a3a3a0', 0.3, 0.9], magazine: ['#444547', 0.6, 0.05], grip: ['#414244', 0.74, 0], pad: ['#444548', 0.62, 0], rubber: ['#3e3f41', 0.78, 0] } },
     ],
-    extraName: 'Add-ons', extras: [],
+    extraName: 'Scope', extras: [ep5([0.433, 0.0582, 0])],
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.6, -0.055, 0], span: 1.3, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.42, -0.03, 0], span: 0.36, yaw: -0.45, pitch: 0.22 },
