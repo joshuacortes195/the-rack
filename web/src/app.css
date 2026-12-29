@@ -61,6 +61,8 @@ h3 { margin: 0 0 8px; font-size: 15px; font-weight: 640; }
 .picks button[aria-pressed='true'] { border-color: var(--ink); background: var(--lift); box-shadow: inset 0 0 0 1px var(--ink); }
 .picks b { display: block; font-weight: 640; }
 .picks span { font-size: 14px; color: var(--soft); }
+/* what has to come off to make room */
+.picks em { display: block; font-style: normal; color: var(--ink); }
 
 /* the list to pick from, one shelf per kind */
 .shelf { display: grid; gap: 8px; }

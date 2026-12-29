@@ -1,4 +1,4 @@
-# what goes on the super duty: sight and magnifier on their risers, laser, light, switch, grip, suppressor and sling.
+# what goes on the ar rifles: sight on its riser, laser, light, switch, grip, suppressor and sling.
 # everything sits where it belongs on the rifle, so x runs to the muzzle, y up from the middle of the barrel and z to the right
 import sys
 
@@ -137,13 +137,9 @@ def exps3(out):
     write(f"{out}/exps3.glb", {k: glue(*v) for k, v in m.items() if v})
 
 
-# ---- eotech g45 five power magnifier on a unity fast omni mount ----
-def g45(out):
-    m = {k: [] for k in ("hard", "armor", "button", "lens", "screws")}
+# ---- eotech g45 five power magnifier, hanging upside down the way the unity mount holds it ----
+def five(m):
     p = Photo(316, 1010, EYE, 270, 0.125)
-    # the legs get squeezed a little so the glass sits at the same height as the sight
-    leg = lambda *spots: [(float(p.x(a)), float(np.interp(c, [390, 674, 770], [EYE - 15, TOP, TOP - 11]))) for a, c in spots]
-    s = Slab((290, 12), (340, 90))
     # front tube and the flat plate over it
     b = Block((292, EYE - 21, -21), (326, EYE + 30, 21), 0.5)
     r = np.hypot(b.y - EYE, b.z)
@@ -152,17 +148,6 @@ def g45(out):
     f = join(f, box(b, (x0 - 3, x1), (EYE + 6, float(p.y(118))), (-15, 15), 1.5), 2)
     f = cut(f, np.maximum(r - 14.6, x1 - 5 - b.x), 0.4)
     m["hard"].append(skin(b, f, 24000))
-    # the flat plate it hangs from, with long pockets milled into the top
-    M = Photo(316, 360, EYE, 509, 0.0793)
-    b = Block((272, EYE + 16, -18), (328, EYE + 31, 24), 0.42)
-    f = bevel(np.maximum(float(M.x(875)) - b.x, b.x - float(M.x(270))), np.maximum(-15.6 - b.z, b.z - 21.6), 1.0)
-    f = bevel(f, np.maximum(float(M.y(242)) - b.y, b.y - float(M.y(140))), 0.9)
-    f = np.minimum(f, bevel(np.maximum(np.maximum(float(M.x(822)) - b.x, b.x - float(M.x(280))), np.abs(b.z) - 13), np.maximum(EYE + 14 - b.y, b.y - float(M.y(240))), 0.4))
-    for k in range(5):
-        pill = np.hypot(b.x - (282.5 + 8.7 * k), np.maximum(np.abs(b.z) - 6.4, 0)) - 2.5
-        f = cut(f, np.maximum(pill, float(M.y(140)) - 2.2 - b.y), 0.15)
-    f = cut(f, np.hypot(b.y - EYE, b.z) - 16.4)
-    m["hard"].append(skin(b, f, 16000))
     # the rubber covered body with long raised pads around it
     b = Block((232, EYE - 23, -23), (298, EYE + 23, 23), 0.44)
     q, a = np.hypot(b.y - EYE, b.z), np.arctan2(b.z, b.y - EYE)
@@ -198,7 +183,22 @@ def g45(out):
         f = cut(f, both(q - 6.4, 25.6 - t, 0.4), 0.3)
         f = np.minimum(f, both(np.minimum(np.abs(b.x - x + v), np.abs(b.x - x - v)) * 0.707 - 1.1, np.maximum(q - 6.6, np.abs(t - 25) - 1.6), 0.3))
         m["button"].append(skin(b, f, 9000, 0.3))
-    # ---- the mount, read off a side photo: a wide clamp, two legs that end in hinge ears, and an arm that swings over the far side ----
+
+
+# ---- the unity fast omni mount, read off a side photo. sights.py puts a magnifier in it ----
+def omni(m):
+    # the flat plate it hangs from, with long pockets milled into the top
+    M = Photo(316, 360, EYE, 509, 0.0793)
+    b = Block((272, EYE + 16, -18), (328, EYE + 31, 24), 0.42)
+    f = bevel(np.maximum(float(M.x(875)) - b.x, b.x - float(M.x(270))), np.maximum(-15.6 - b.z, b.z - 21.6), 1.0)
+    f = bevel(f, np.maximum(float(M.y(242)) - b.y, b.y - float(M.y(140))), 0.9)
+    f = np.minimum(f, bevel(np.maximum(np.maximum(float(M.x(822)) - b.x, b.x - float(M.x(280))), np.abs(b.z) - 13), np.maximum(EYE + 14 - b.y, b.y - float(M.y(240))), 0.4))
+    for k in range(5):
+        pill = np.hypot(b.x - (282.5 + 8.7 * k), np.maximum(np.abs(b.z) - 6.4, 0)) - 2.5
+        f = cut(f, np.maximum(pill, float(M.y(140)) - 2.2 - b.y), 0.15)
+    f = cut(f, np.hypot(b.y - EYE, b.z) - 16.4)
+    m["hard"].append(skin(b, f, 16000))
+    # a wide clamp, two legs that end in hinge ears, and an arm that swings over the far side ----
     s2 = Slab((290, 12), (342, 92), 0.1)
     d = lambda pts, r=0.8: s2.draw(M(*pts), r)
     frame = d(((118, 1236), (118, 1200), (160, 1120), (160, 900), (116, 812), (116, 634), (146, 602), (205, 602), (217, 632), (217, 880), (500, 880), (500, 715), (590, 715), (590, 802), (554, 872), (554, 1120), (602, 1200), (602, 1236)), [0.4, 1, 5, 5, 1, 0.8, 0.8, 0.8, 0.8, 0.6, 0.6, 0.8, 0.8, 1, 5, 5, 1, 0.4])
@@ -248,7 +248,6 @@ def g45(out):
     f = cut(f, np.maximum(np.maximum(r - 2.7, 2.2 - r), 17.6 - b.z))
     f = cut(f, np.maximum(np.maximum.reduce([np.abs((b.x - x) * np.cos(k) + (b.y - y) * np.sin(k)) for k in (0, np.pi / 3, 2 * np.pi / 3)]) - 1.3, 16.4 - b.z))
     m["screws"].append(pair(skin(b, f, 6000)))
-    write(f"{out}/g45.glb", {k: glue(*v) for k, v in m.items() if v})
 
 
 # ---- unity axon, the switch for the light and the laser ----
@@ -544,7 +543,7 @@ def sling(out):
     write(f"{out}/vickers.glb", {k: glue(*v) for k, v in m.items() if v})
 
 
-KIT = {"exps3": exps3, "g45": g45, "axon": axon, "ngal": ngal, "scout": scout, "tigerclaw": claw, "flow556k": can, "vickers": sling}
+KIT = {"exps3": exps3, "axon": axon, "ngal": ngal, "scout": scout, "tigerclaw": claw, "flow556k": can, "vickers": sling}
 
 if __name__ == "__main__":
     for name in sys.argv[2:] or KIT:

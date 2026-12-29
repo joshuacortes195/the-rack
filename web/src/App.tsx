@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { extraIds, kindsOf, partsOf, readBuild, startBuild, writeBuild, type Build, type Extra, type Item, type Slot } from './catalog.ts';
+import { clash, extraIds, kindsOf, partsOf, readBuild, startBuild, writeBuild, type Build, type Extra, type Item, type Slot } from './catalog.ts';
 import { opened } from './loading.ts';
 import { Stage } from './stage.ts';
 import type { WayIn } from './wayin.ts';
@@ -23,6 +23,9 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
   const [slotOpen, setSlotOpen] = useState('');
   const { item, size, finish, extras, specs } = partsOf(build);
 
+  // the pages the parts come from, each one once
+  const pages = extras.filter((e, i) => e.from !== item.from && extras.findIndex((x) => x.from === e.from) === i);
+
   // starts the 3d room once, and tells it how much the panel covers
   useEffect(() => {
     const s = stage.current = new Stage(canvas.current!);
@@ -32,7 +35,8 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
       const box = panel.current!.getBoundingClientRect(), side = !UPRIGHT.matches, under = 1 - looks.current!.getBoundingClientRect().top / innerHeight;
       // a short screen has no room behind the buttons, so tall bows stay between them
       const short = side && innerHeight <= 520;
-      s.setCovered(side ? 1 - box.left / innerWidth : 0, side && !short ? 0 : under, short ? nav.current!.getBoundingClientRect().bottom / innerHeight : 0);
+      // the buttons above and below take the same room next to the card, so there it's centered already
+      s.setCovered(side ? 1 - box.left / innerWidth : 0, side && !short ? 0 : under, side && !short ? 0 : nav.current!.getBoundingClientRect().bottom / innerHeight);
     };
     measure();
     const watch = new ResizeObserver(measure);
@@ -65,7 +69,7 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
   const change = (next: Partial<Build>) => { setBuild({ ...build, ...next }); setSaid(''); };
   // puts a part on its spot, or takes it off, and shows that spot
   const fit = (slot: Slot, p: Extra | null) => {
-    change({ extra: extraIds(item.slots.flatMap((s) => { const on = s === slot ? p : s.parts.find((x) => extras.includes(x)); return on ? [on] : []; })) });
+    change({ extra: extraIds(item.slots.flatMap((s) => { const on = s === slot ? p : s.parts.find((x) => extras.includes(x)); return on && (on === p || !p || !clash(on, p)) ? [on] : []; })) });
     if (slot.look && slot.look !== view) go(slot.look);
   };
   // every item starts on the whole thing
@@ -137,7 +141,11 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
                     <button type="button" className="spot" aria-expanded={shown} onClick={() => { setSlotOpen(shown ? '' : s.id); if (!shown && s.look) go(s.look); }}><span>{s.name}</span><b>{on?.name ?? 'None'}</b></button>
                     {shown && (
                       <div className="picks" role="group" aria-label={s.name}>
-                        {s.parts.map((x) => <button key={x.id} type="button" aria-pressed={x === on} onClick={() => fit(s, x)}><b>{x.name}</b><span>{x.about}</span></button>)}
+                        {s.parts.map((x) => {
+                          // what has to come off to make room for this one
+                          const off = extras.filter((e) => e !== on && clash(e, x));
+                          return <button key={x.id} type="button" aria-pressed={x === on} onClick={() => fit(s, x)}><b>{x.name}</b><span>{x.about}{off.length > 0 && <em>Takes off the {off.map((e) => e.name).join(' and the ')}</em>}</span></button>;
+                        })}
                         {!s.needs && <button type="button" aria-pressed={!on} onClick={() => fit(s, null)}><b>None</b></button>}
                       </div>
                     )}
@@ -148,7 +156,7 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
           )}
           <dl>{specs.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
           <p className="note">
-            Numbers are from <a href={item.from} target="_blank" rel="noreferrer">{item.page ?? item.brand}</a>{extras.map((e, i) => <span key={e.id}>{i === extras.length - 1 ? ' and ' : ', '}<a href={e.from} target="_blank" rel="noreferrer">{e.name.split(' ')[0]}</a></span>)}. I modeled everything from pictures, so small details differ. Names belong to their owners, and none of them are part of this site.
+            Numbers are from <a href={item.from} target="_blank" rel="noreferrer">{item.page ?? item.brand}</a>{pages.map((e, i) => <span key={e.id}>{i === pages.length - 1 ? ' and ' : ', '}<a href={e.from} target="_blank" rel="noreferrer">{e.name.split(' ')[0]}</a></span>)}. I modeled everything from pictures, so small details differ. Names belong to their owners, and none of them are part of this site.
           </p>
           </>}
         </div>

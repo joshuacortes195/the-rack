@@ -73,7 +73,9 @@ def remington870(out):
     parts["fore"] = bake(b, fore(b).astype(np.float32), look, 20000, 2048, front=(0.8, 0.9, 1.25))
     for p in parts.values():
         p["pictures"]["orm"] = p["pictures"]["orm"][::2, ::2]
-    print("stock", save(f"{out}/remington870-stock.glb", parts, FLAT) // 1024, "KB")
+    # one file each, so either can be swapped
+    for name, p in parts.items():
+        print(name, save(f"{out}/remington870-{name}.glb", {name: p}, FLAT) // 1024, "KB")
 
     line = lambda y, a, z, n=60: np.array([(x, y, 0) for x in np.linspace(a, z, n)])
     m = {}
@@ -165,7 +167,8 @@ def remington870(out):
     b = Block((84, -158, -5), (98, -142, 5), 0.3)
     ring = both(np.hypot(b.x - 91, b.y + 149.6) - 4.6, np.abs(b.z) - 2.5, 1.0)
     stud = cut(join(ring, both(np.hypot(b.x - 91, b.z) - 3.2, np.abs(b.y + 146) - 3.6, 0.4), 1.0), np.hypot(b.x - 91, b.y + 150.4) - 2, 0.6)
-    m["shroud"] = glue(*m["shroud"], skin(b, stud, 2500))
+    write(f"{out}/remington870-stud.glb", {"shroud": skin(b, stud, 2500)})
+    m["shroud"] = glue(*m["shroud"])
     # a white bead at the end of the rib
     b = Block((1216, 13, -3), (1224, 21, 3), 0.18)
     ball = np.sqrt((b.x - 1220) ** 2 + (b.y - 17.6) ** 2 + b.z ** 2) - 1.75

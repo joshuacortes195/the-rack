@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ITEMS, type Item, kindsOf, PAINT, partsOf, readBuild, startBuild, writeBuild } from '../src/catalog.ts';
+import { beside, clash, type Extra, ITEMS, type Item, kindsOf, PAINT, partsOf, readBuild, startBuild, writeBuild } from '../src/catalog.ts';
 
 // the names of the parts inside a .glb
 const partsIn = (file: string) => {
@@ -8,7 +8,9 @@ const partsIn = (file: string) => {
   return { names: doc.materials.map((m: { name: string }) => m.name) as string[], own: doc.images !== undefined, text: raw.toString('latin1') };
 };
 const extrasOf = (i: Item) => i.slots.flatMap((s) => s.parts);
-const files = [...new Set(ITEMS.flatMap((i) => [...i.files, ...extrasOf(i).flatMap((e) => e.files.map((f) => f.file))]))];
+// every file a part can show, next to whatever else is on
+const filesOf = (e: Extra) => [...e.files, ...(e.with?.files ?? [])].map((f) => f.file);
+const files = [...new Set(ITEMS.flatMap((i) => [...i.files, ...extrasOf(i).flatMap(filesOf)]))];
 
 describe('the rack', () => {
   it('has a page behind every number', () => {
@@ -30,7 +32,7 @@ describe('the rack', () => {
     expect(text).not.toMatch(/\/Users\//);
   });
   it('paints only parts the model has', () => {
-    for (const i of ITEMS) { const names = [...i.files, ...extrasOf(i).flatMap((e) => e.files.map((f) => f.file))].flatMap((f) => partsIn(f).names); for (const f of i.finishes) for (const n of Object.keys(f.paint)) expect(names).toContain(n); }
+    for (const i of ITEMS) { const names = [...i.files, ...extrasOf(i).flatMap(filesOf)].flatMap((f) => partsIn(f).names); for (const f of i.finishes) for (const n of Object.keys(f.paint)) expect(names).toContain(n); }
   });
 });
 
@@ -62,6 +64,28 @@ describe('a link to a build', () => {
       // one on the stock and one on the handguard
       expect(hooks.map((h) => h.at[0] > 0.25).sort()).toEqual([false, true]);
     }
+  });
+  it('never keeps two parts that need the same room, and only names parts that exist', () => {
+    for (const i of ITEMS) {
+      const all = extrasOf(i), ids = all.map((e) => e.id);
+      for (const e of all) for (const id of [...(e.not ?? []), ...(e.with?.ids ?? [])]) expect(ids).toContain(id);
+      for (const a of all) for (const b of all) {
+        const { extras } = partsOf(readBuild(`#item=${i.id}&extra=${a.id}.${b.id}`));
+        expect(extras.some((x) => extras.some((y) => x !== y && clash(x, y)))).toBe(false);
+      }
+      const start = partsOf(startBuild(i)).extras.map((e) => e.id);
+      if (i.start) expect(start.join('.')).toBe(i.start);
+    }
+  });
+  it('puts a magnifier on the mount that lines up with the sight', () => {
+    const show = (extra: string) => { const { extras } = partsOf(readBuild(`#item=super-duty&extra=${extra}`)); return extras.flatMap((e) => beside(e, extras).files.map((f) => f.file)); };
+    expect(show('exps3.g33')).toContain('g33');
+    expect(show('mro.g33')).toContain('g33-sts');
+    expect(show('mro.g45')).not.toContain('g45');
+    // a scope leaves no room for one, and backup sights fold down under it
+    expect(show('eagle.g45')).not.toContain('g45');
+    expect(show('eagle.mbus')).toContain('mbus-down');
+    expect(show('mbus')).toContain('mbus');
   });
   it('starts with parts that exist', () => {
     for (const i of ITEMS) for (const id of (i.start ?? '').split('.').filter(Boolean)) expect(extrasOf(i).map((e) => e.id)).toContain(id);

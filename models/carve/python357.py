@@ -156,7 +156,9 @@ def python357(out):
     strip = np.maximum(np.abs(b.y - 18.55 - 0.325 * (b.x - 230.4)) - 0.75, np.abs(b.x - 235.4) - 4.0)
     black.append(skin(b, cut(f, strip, 0.05), 5000))
     orange = skin(b, both(both(f + 0.08, strip - 0.05, 0.05), np.abs(b.z) - 1.7), 1500)
-    write(f"{out}/python-metal.glb", {"stainless": glue(*bright), "polished": glue(*shiny), "rail": glue(*black), "steel": glue(*medal), "brass": glue(*ring), "orange": orange, "bore": bore})
+    # the medallions and rings belong to these grips, so they come off with them
+    write(f"{out}/python-medals.glb", {"steel": glue(*medal), "brass": glue(*ring)})
+    write(f"{out}/python-metal.glb", {"stainless": glue(*bright), "polished": glue(*shiny), "rail": glue(*black), "orange": orange, "bore": bore})
 
 
 if __name__ == "__main__":

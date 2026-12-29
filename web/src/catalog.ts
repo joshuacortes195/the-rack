@@ -11,7 +11,9 @@ export type Size = { id: string; name: string; specs: readonly Spec[] };
 // something you can put on. at is where it sits, in metres
 // where a sling hooks on, in metres. a slot has no button, the wire goes right through it
 export type Hook = { at: readonly [number, number, number]; slot?: true };
-export type Extra = { hook?: Hook; hangs?: true; id: string; name: string; about: string; files: readonly { file: string; at?: readonly [number, number, number] }[]; specs: readonly Spec[]; from: string };
+export type Placed = { file: string; at?: readonly [number, number, number] };
+// not lists the parts that need the same room, so they come off. with is how it looks next to certain other parts, like a taller mount
+export type Extra = { hook?: Hook; hangs?: true; id: string; name: string; about: string; files: readonly Placed[]; specs: readonly Spec[]; from: string; not?: readonly string[]; with?: { ids: readonly string[]; files: readonly Placed[]; specs: readonly Spec[] } };
 // a spot on it that takes one of these parts. needs means it can't be left empty, look is the view that shows it best
 export type Slot = { id: string; name: string; parts: readonly Extra[]; needs?: true; look?: string };
 // a spot the camera can go to: where, how wide the view is in metres, and from which side. tall ones have to fit top to bottom
@@ -45,7 +47,7 @@ const kinds = (stuff: Stuff, names: string): Record<string, Stuff> => Object.fro
 export const STUFF: Record<string, Stuff> = {
   ...kinds('brushed', 'stainless polished steel bolt swivel'), ...kinds('blued', 'barrel action handle guard trigger shroud studs'), ...kinds('matte', 'tube knobs rings rail sights band receiver screws magazine'),
   ...kinds('sprayed', 'coated'), ...kinds('anodized', 'riser cams cups rods'), ...kinds('limb', 'limbs face'), ...kinds('string', 'strings servings cord flax'), ...kinds('rubber', 'rubber grip pad armor button cable'), ...kinds('leather', 'leather fur'),
-  ...kinds('wood', 'riserwood core'), ...kinds('anodized', 'hard'), ...kinds('sprayed', 'can poly'), ...kinds('webbing', 'web padding'), ...kinds('plain', 'glass marks gold brass bore fiber orange pale tips'),
+  ...kinds('wood', 'riserwood core'), ...kinds('anodized', 'hard'), ...kinds('sprayed', 'can poly'), ...kinds('webbing', 'web padding'), ...kinds('plain', 'window glass marks gold brass bore fiber orange pale tips'),
 };
 // paint for parts that look the same on everything
 export const PAINT: Record<string, Paint> = {
@@ -53,7 +55,7 @@ export const PAINT: Record<string, Paint> = {
   steel: ['#b9babc', 0.2, 1], swivel: ['#b9babc', 0.2, 1], rods: ['#1f2022', 0.3, 0.2], strings: ['#e9e9e6', 0.75, 0], servings: ['#0f0f10', 0.7, 0],
   barrel: ['#5b5e65', 0.16, 1], bore: ['#000000', 1, 0], action: ['#5b5e65', 0.18, 1], bolt: ['#d6d6d4', 0.2, 1], shroud: ['#505359', 0.2, 1], handle: ['#5b5e65', 0.13, 1], guard: ['#505359', 0.18, 1], trigger: ['#5b5e65', 0.2, 1], studs: ['#4a4c51', 0.3, 0.9],
   // what clamps on: hard black metal, molded plastic, rubber, coated lenses and nylon
-  hard: ['#4a4b4e', 0.5, 0.6], poly: ['#434447', 0.68, 0], armor: ['#3e3f42', 0.74, 0], button: ['#343538', 0.66, 0], lens: ['#241a3c', 0.03, 0.35], label: ['#e3c21a', 0.5, 0], bright: ['#f2f2ee', 0.08, 1], tab: ['#5a5b5e', 0.6, 0], cable: ['#242527', 0.5, 0], can: ['#4a4b4d', 0.62, 0.15], web: ['#2f3032', 0.9, 0], padding: ['#292a2c', 0.95, 0],
+  hard: ['#4a4b4e', 0.5, 0.6], poly: ['#434447', 0.68, 0], armor: ['#3e3f42', 0.74, 0], button: ['#343538', 0.66, 0], lens: ['#241a3c', 0.03, 0.35], ruby: ['#5e140a', 0.04, 0.4], window: ['#7a4632', 0.03, 0.1], label: ['#e3c21a', 0.5, 0], bright: ['#f2f2ee', 0.08, 1], tab: ['#5a5b5e', 0.6, 0], cable: ['#242527', 0.5, 0], can: ['#4a4b4d', 0.62, 0.15], web: ['#2f3032', 0.9, 0], padding: ['#292a2c', 0.95, 0],
   tube: ['#4b4c4f', 0.5, 0.8], knobs: ['#434447', 0.5, 0.7], marks: ['#e8e8e4', 0.5, 0], gold: ['#d9a441', 0.25, 1], glass: ['#1b1236', 0.03, 0.2], rings: ['#494a4d', 0.44, 0.8], screws: ['#101113', 0.3, 0.8],
   face: ['#121213', 0.24, 0, 1], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.35, 0, 1], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#222222', 0.8, 0], stainless: ['#c6c6c4', 0.25, 1], polished: ['#cfcfcd', 0.13, 1], rail: ['#48494b', 0.48, 0.7], fiber: ['#a8ff1e', 0.2, 0], bead: ['#f4f4ee', 0.25, 0], receiver: ['#515257', 0.36, 0.85], sights: ['#434447', 0.44, 0.8], band: ['#1c1d1f', 0.5, 0.3], magazine: ['#141415', 0.5, 0], coated: ['#a8957f', 0.5, 0.2], orange: ['#ff5a14', 0.4, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
 };
@@ -87,12 +89,21 @@ const AR_SLOTS: readonly Slot[] = [
   ] },
   { id: 'sight', name: 'Sight', look: 'sight', parts: [
     { id: 'exps3', name: 'EOTech EXPS3', about: 'Holographic sight on a Unity FAST riser, black', files: [{ file: 'exps3' }], from: 'https://www.eotechinc.com/products/eotech-hws-exps3hd', specs: [['Sight', 'EOTech EXPS3, 1x, on a Unity FAST riser'], ['Sight height', '2.26 in over the rail']] },
+    { id: 'mro', name: 'Trijicon MRO HD', about: '1x red dot with a big front lens, on the full co-witness mount', files: [{ file: 'mro' }], from: 'https://www.trijicon.com/products/details/mro-c-2200050', specs: [['Sight', 'Trijicon MRO HD, 1x25, 2 MOA dot in a 68 MOA circle, 4.6 oz'], ['Sight height', '1.538 in over the rail']] },
+    { id: 'eagle', name: 'Vortex Strike Eagle 1-8x24', about: 'Scope that zooms from 1x to 8x, in a Warne 8551M mount', files: [{ file: 'eagle' }], not: ['g45', 'g33'], from: 'https://vortexoptics.com/vortex-strike-eagle-1-8x24-ar-bdc3.html', specs: [['Scope', 'Vortex Strike Eagle 1-8x24 AR-BDC3, 10 in, 17.4 oz'], ['Scope mount', 'Warne 8551M HyperLite, 30 mm, 4.2 oz']] },
   ] },
   { id: 'magnifier', name: 'Magnifier', look: 'sight', parts: [
-    { id: 'g45', name: 'EOTech G45 5x', about: '5x magnifier on a Unity FAST OMNI mount, black', files: [{ file: 'g45' }], from: 'https://www.bhphotovideo.com/c/product/1781696-REG/eotech_g45_nmtan_g45_nm_5x_magnifier_tan.html', specs: [['Magnifier', 'EOTech G45, 5x, on a Unity FAST OMNI mount']] },
+    { id: 'g45', name: 'EOTech G45 5x', about: '5x, on the mount that lines up with your sight', files: [{ file: 'g45' }], not: ['eagle', 'mbus'], from: 'https://www.eotechinc.com/eotech-magnifier-g45', specs: [['Magnifier', 'EOTech G45, 5x, on a Unity FAST OMNI mount']],
+      with: { ids: ['mro'], files: [{ file: 'g45-sts' }], specs: [['Magnifier', 'EOTech G45, 5x, on EOTech\'s STS mount, 12.8 oz']] } },
+    { id: 'g33', name: 'EOTech G33 3x', about: '3x and lighter, on the mount that lines up with your sight', files: [{ file: 'g33' }], not: ['eagle', 'mbus'], from: 'https://www.eotechinc.com/eotech-magnifier-g33', specs: [['Magnifier', 'EOTech G33, 3x, on a Unity FAST OMNI mount']],
+      with: { ids: ['mro'], files: [{ file: 'g33-sts' }], specs: [['Magnifier', 'EOTech G33, 3x, on EOTech\'s STS mount, 10.6 oz']] } },
+  ] },
+  { id: 'backup', name: 'Backup sights', look: 'sight', parts: [
+    { id: 'mbus', name: 'Magpul MBUS Pro', about: 'Steel front and rear sights. They fold down under a sight or scope', files: [{ file: 'mbus' }], not: ['g45', 'g33', 'ngal'], from: 'https://magpul.com/mbus-pro-sight-rear.html', specs: [['Backup sights', 'Magpul MBUS Pro, rear 1.8 oz, front 1.5 oz']],
+      with: { ids: ['exps3', 'mro', 'eagle'], files: [{ file: 'mbus-down' }], specs: [['Backup sights', 'Magpul MBUS Pro, folded, rear 1.8 oz, front 1.5 oz']] } },
   ] },
   { id: 'laser', name: 'Laser', look: 'front', parts: [
-    { id: 'ngal', name: 'L3Harris NGAL', about: 'Aiming laser at the end of the rail, black', files: [{ file: 'ngal' }], from: 'https://www.l3harris.com/sites/default/files/2021-01/cs-ivs-next-generation-aiming-laser-ngal-sell-sheet.pdf', specs: [['Laser', 'L3Harris NGAL, 3.6 in long']] },
+    { id: 'ngal', name: 'L3Harris NGAL', about: 'Aiming laser at the end of the rail, black', files: [{ file: 'ngal' }], not: ['mbus'], from: 'https://www.l3harris.com/sites/default/files/2021-01/cs-ivs-next-generation-aiming-laser-ngal-sell-sheet.pdf', specs: [['Laser', 'L3Harris NGAL, 3.6 in long']] },
   ] },
   { id: 'light', name: 'Light', look: 'front', parts: [
     { id: 'scout', name: 'SureFire M640DF', about: 'Scout Light Pro, 45 degrees off the top on the right', files: [{ file: 'scout' }], from: 'https://www.adorama.com/sfm640dfbkp.html', specs: [['Light', 'SureFire M640DF Scout Light Pro, right side at 45°']] },
@@ -105,6 +116,32 @@ const AR_SLOTS: readonly Slot[] = [
   ] },
   { id: 'sling', name: 'Sling', look: 'whole', parts: [
     { id: 'vickers', name: 'BFG Vickers sling', about: 'Blue Force Gear padded two point sling, black', files: [{ file: 'vickers' }], hangs: true, from: 'https://www.blueforcegear.com/vickers-sling', specs: [['Sling', 'Blue Force Gear Vickers, padded, 57 to 67 in']] },
+  ] },
+];
+
+const COLT = 'https://www.sportsmansguide.com/product/index/colt-python-revolver-357-magnum-425-barrel-6-rounds?a=2270159';
+const REMINGTON = 'https://www.sportsmans.com/shooting-gear-gun-supplies/shotguns/remington-870-fieldmaster-12-gauge-3in-pump-shotgun-28in/p/1728923';
+// what goes on the revolver, the shotgun and the pistol
+const PYTHON_SLOTS: readonly Slot[] = [
+  { id: 'grip', name: 'Grip', needs: true, look: 'grip', parts: [
+    { id: 'colt', name: 'Colt walnut', about: 'What it comes with, checkered with a medallion', files: [{ file: 'python-grip' }, { file: 'python-medals' }], from: COLT, specs: [['Grips', 'Checkered walnut']] },
+    { id: 'pau', name: 'Hogue Pau Ferro', about: 'Checkered hardwood with finger grooves', files: [{ file: 'python-pau' }], from: 'https://www.hogueinc.com/colt-python-checkered-hardwood-grip-with-finger-grooves-pau-ferro', specs: [['Grips', 'Hogue Pau Ferro, checkered, finger grooves']] },
+    { id: 'rubber', name: 'Hogue Monogrip', about: 'One piece of black rubber with finger grooves', files: [{ file: 'python-rubber' }], from: 'https://www.hogueinc.com/colt-python-overmolded-rubber-monogrip-black', specs: [['Grips', 'Hogue OverMolded rubber Monogrip']] },
+  ] },
+];
+const PUMP_SLOTS: readonly Slot[] = [
+  { id: 'stock', name: 'Stock', needs: true, look: 'stock', parts: [
+    { id: 'walnut', name: 'Remington walnut', about: 'What it comes with, checkered with a rubber pad', files: [{ file: 'remington870-butt' }, { file: 'remington870-stud' }], from: REMINGTON, specs: [['Stock', 'American walnut']] },
+    { id: 'sga', name: 'Magpul SGA', about: 'Black polymer, with spacers to make it longer or shorter', files: [{ file: 'sga870' }], from: 'https://magpul.com/sga-stock-remington-870.html', specs: [['Stock', 'Magpul SGA, 1.5 lb'], ['Length of pull', '12.3 to 14.3 in']] },
+  ] },
+  { id: 'fore', name: 'Fore end', needs: true, look: 'fore', parts: [
+    { id: 'walnutfore', name: 'Remington walnut', about: 'What it comes with, checkered with a finger groove', files: [{ file: 'remington870-fore' }], from: REMINGTON, specs: [['Fore end', 'American walnut']] },
+    { id: 'moefore', name: 'Magpul MOE M-LOK', about: 'Black polymer with three M-LOK slots on each side', files: [{ file: 'moe870' }], from: 'https://magpul.com/moe-m-lok-forend-remington-870.html', specs: [['Fore end', 'Magpul MOE M-LOK']] },
+  ] },
+];
+const GLOCK_SLOTS: readonly Slot[] = [
+  { id: 'dot', name: 'Red dot', look: 'sights', parts: [
+    { id: 'h507c', name: 'Holosun 507C X2', about: 'Open red dot with a solar cell, on a C&H plate made for the Gen6', files: [{ file: 'dot507' }], from: 'https://www.holosun.com/products/hs507c-x2', specs: [['Red dot', 'Holosun HS507C-X2, 1.78 x 1.15 x 1.15 in, 1.5 oz'], ['Plate', 'C&H Precision G6-RSH']] },
   ] },
 ];
 
@@ -255,14 +292,14 @@ export const ITEMS: readonly Item[] = [
   },
   {
     id: 'remington-870', side: 'guns', kind: 'Pump shotgun', brand: 'Remington', name: '870 Fieldmaster', about: 'The everyday pump: matte blued steel, a vented rib with a white bead, and American walnut.',
-    files: ['remington870-stock', 'remington870-metal'],
+    files: ['remington870-metal'],
     marks: [{ text: '870 FIELDMASTER', x: 0.47, y: -0.0305, w: 0.044, h: 0.0042, side: -1, on: ['receiver'], ink: '#b9b9b6' }, { text: '12 GA  2 3/4 OR 3 IN', x: 0.7, y: 0.0035, w: 0.044, h: 0.0028, side: -1, on: ['barrel'] }, { text: 'RS870123', x: 0.381, y: -0.0315, w: 0.02, h: 0.0028, side: -1, on: ['receiver'], ink: '#b9b9b6' }],
     sizeName: 'Gauge and barrel', shows: '12-28', sizes: [{ id: '12-28', name: '12 ga, 28 in', specs: [['Gauge', '12 ga'], ['Barrel', '28 in'], ['Overall', '48 1/2 in'], ['Weight', '7.5 lb'], ['Holds', '4+1']] }],
-    specs: [['Chamber', '3 in'], ['Sight', 'Single bead'], ['Stock', 'American walnut']],
+    specs: [['Chamber', '3 in'], ['Sight', 'Single bead']],
     finishName: 'Finish', finishes: [
-      { id: 'matte', name: 'Matte blued', swatch: '#33353a', paint: { barrel: ['#5f5f61', 0.4, 0.85], receiver: ['#626264', 0.5, 0.8], guard: ['#2a2a2c', 0.5, 0.2], shroud: ['#4a4a4c', 0.4, 0.8], trigger: ['#232427', 0.4, 0.4] } },
+      { id: 'matte', name: 'Matte blued', swatch: '#33353a', paint: { barrel: ['#5f5f61', 0.4, 0.85], receiver: ['#626264', 0.5, 0.8], guard: ['#2a2a2c', 0.5, 0.2], shroud: ['#4a4a4c', 0.4, 0.8], trigger: ['#232427', 0.4, 0.4], poly: ['#2b2c2e', 0.66, 0], rubber: ['#1a1a1b', 0.8, 0] } },
     ],
-    slots: [],
+    slots: PUMP_SLOTS,
     views: [
       { id: 'whole', name: 'Whole shotgun', at: [0.616, -0.05, 0], span: 1.34, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.44, -0.025, 0], span: 0.34, yaw: -0.45, pitch: 0.24 },
@@ -270,7 +307,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'fore', name: 'Fore end', at: [0.7, -0.02, 0], span: 0.38, yaw: -0.5, pitch: 0.2 },
       { id: 'muzzle', name: 'Muzzle', at: [1.19, 0.003, 0], span: 0.16, yaw: -0.95, pitch: 0.2 },
     ],
-    from: 'https://www.sportsmans.com/shooting-gear-gun-supplies/shotguns/remington-870-fieldmaster-12-gauge-3in-pump-shotgun-28in/p/1728923', page: "Sportsman's Warehouse",
+    from: REMINGTON, page: "Sportsman's Warehouse",
   },
   {
     id: 'glock-19', side: 'guns', kind: 'Compact pistol', brand: 'Glock', name: 'G19 Gen6', about: 'The plain black compact, with a rough grip, wide cuts in the slide and a flat trigger.',
@@ -280,7 +317,7 @@ export const ITEMS: readonly Item[] = [
     sizes: [{ id: '402', name: '4.02 in', specs: [['Caliber', '9x19 mm'], ['Barrel', '4.02 in'], ['Overall', '7.28 in'], ['Slide', '6.85 in long, 1.00 in wide'], ['Height', '5.04 in with the magazine'], ['Width', '1.35 in']] }],
     specs: [['Trigger', 'Flat faced'], ['Optics', 'Slide cut for a red dot']],
     finishName: 'Finish', finishes: [{ id: 'black', name: 'Black', swatch: '#26272a', paint: { receiver: ['#5a5c60', 0.4, 0.75], shroud: ['#4c4e52', 0.36, 0.8], magazine: ['#262627', 0.52, 0], steel: ['#6a6c70', 0.3, 0.9], sights: ['#232324', 0.55, 0] } }],
-    slots: [],
+    slots: GLOCK_SLOTS, start: '',
     views: [
       { id: 'whole', name: 'Whole pistol', at: [0.0925, -0.05, 0], span: 0.25, yaw: 2.8, pitch: 0.12 },
       { id: 'right', name: 'Right side', at: [0.0925, -0.05, 0], span: 0.25, yaw: -0.35, pitch: 0.14 },
@@ -391,16 +428,16 @@ export const ITEMS: readonly Item[] = [
   },
   {
     id: 'python', side: 'guns', kind: 'Revolver', brand: 'Colt', name: 'Python', about: 'The stainless six shot with the slotted rib and the full lug under its barrel.',
-    files: ['python-grip', 'python-metal'],
+    files: ['python-metal'],
     marks: [{ text: 'PYTHON 357 MAGNUM', x: 0.166, y: -0.0005, w: 0.034, h: 0.0024, side: -1, on: ['stainless'] }, { text: 'SIX SHOT  4.25 IN', x: 0.17, y: -0.0005, w: 0.03, h: 0.0022, side: 1, on: ['stainless'] }, { text: 'PY 357425', x: 0.108, y: -0.0385, w: 0.0125, h: 0.0022, side: 1, on: ['stainless'] }],
     sizeName: 'Barrel', shows: '425',
     sizes: [{ id: '425', name: '4 1/4 in', specs: [['Caliber', '.357 Magnum, .38 Special'], ['Barrel', '4 1/4 in'], ['Overall', '9 3/4 in'], ['Weight', '42 oz'], ['Holds', '6']] }],
-    specs: [['Grips', 'Checkered walnut'], ['Sights', 'Ramp front, adjustable rear']],
+    specs: [['Sights', 'Ramp front, adjustable rear']],
     finishName: 'Finish', finishes: [
       { id: 'stainless', name: 'Stainless', swatch: '#cfcdc7', paint: {} },
       { id: 'blued', name: 'Blued', swatch: '#23262d', paint: { stainless: ['#565961', 0.14, 1], polished: ['#62656d', 0.1, 1] } },
     ],
-    slots: [],
+    slots: PYTHON_SLOTS,
     views: [
       { id: 'whole', name: 'Whole revolver', at: [0.124, -0.05, 0], span: 0.32, yaw: -0.35, pitch: 0.14 },
       { id: 'cylinder', name: 'Cylinder', at: [0.118, -0.012, 0], span: 0.15, yaw: -0.5, pitch: 0.26 },
@@ -408,7 +445,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'other', name: 'Left side', at: [0.124, -0.05, 0], span: 0.32, yaw: 2.85, pitch: 0.14 },
       { id: 'muzzle', name: 'Muzzle', at: [0.22, 0.002, 0], span: 0.1, yaw: -0.95, pitch: 0.24 },
     ],
-    from: 'https://www.sportsmansguide.com/product/index/colt-python-revolver-357-magnum-425-barrel-6-rounds?a=2270159', page: "Sportsman's Guide",
+    from: COLT, page: "Sportsman's Guide",
   },
   {
     id: 'apex', side: 'bows', kind: 'Hunting compound', brand: 'Mathews', name: 'ARC Apex', about: 'A light hunting bow with a riser that looks grown instead of cut.',
@@ -534,12 +571,19 @@ export function kindsOf(side: Item['side']): [kind: string, items: Item[]][] {
   return [...kinds];
 }
 
+// parts that need the same room on the rifle
+export const clash = (a: Extra, b: Extra) => !!a.not?.includes(b.id) || !!b.not?.includes(a.id);
+// how a part looks and what it says next to everything else that's on
+export const beside = (e: Extra, extras: readonly Extra[]) => (e.with && extras.some((x) => e.with!.ids.includes(x.id)) ? e.with : e);
+
 // what someone has put together
 export type Build = { item: string; size: string; finish: string; extra: string };
 // one part for every spot: the one that's named, or what came on it when the spot can't be empty
 const chosen = (item: Item, extra: string): Extra[] => {
   const ids = extra.split('.'), first = (item.start ?? '').split('.');
-  return item.slots.flatMap((s) => { const p = s.parts.find((x) => ids.includes(x.id)) ?? (s.needs && (s.parts.find((x) => first.includes(x.id)) ?? s.parts[0])); return p ? [p] : []; });
+  const on: Extra[] = item.slots.flatMap((s) => { const p = s.parts.find((x) => ids.includes(x.id)) ?? (s.needs && (s.parts.find((x) => first.includes(x.id)) ?? s.parts[0])); return p ? [p] : []; });
+  // two parts that need the same room can't both stay, the first one wins
+  return on.reduce<Extra[]>((kept, p) => (kept.some((k) => clash(k, p)) ? kept : [...kept, p]), []);
 };
 export const startBuild = (item: Item): Build => ({ item: item.id, size: item.shows, finish: item.finishes[0].id, extra: item.start ?? extraIds(item.slots.flatMap((s) => s.parts.slice(0, 1))) });
 export const extraIds = (list: readonly Extra[]) => list.map((e) => e.id).join('.');
@@ -565,5 +609,5 @@ export function partsOf(b: Build) {
   const item = ITEMS.find((i) => i.id === b.item) ?? ITEMS[0];
   const size = item.sizes.find((s) => s.id === b.size) ?? item.sizes[0], finish = item.finishes.find((f) => f.id === b.finish) ?? item.finishes[0];
   const extras = chosen(item, b.extra);
-  return { item, size, finish, extras, specs: [...size.specs, ...item.specs, ...extras.flatMap((e) => e.specs)] };
+  return { item, size, finish, extras, specs: [...size.specs, ...item.specs, ...extras.flatMap((e) => beside(e, extras).specs)] };
 }

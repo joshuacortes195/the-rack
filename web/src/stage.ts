@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { PAINT, STUFF, WRITTEN, partsOf, type Build, type Hook, type Mark, type Paint, type View } from './catalog.ts';
+import { beside, PAINT, STUFF, WRITTEN, partsOf, type Build, type Hook, type Mark, type Paint, type View } from './catalog.ts';
 import { CLOSE, DONE, PUSH, Range, TARGET, THROUGH } from './range.ts';
 import { Dust } from './dust.ts';
 import { Film } from './film.ts';
@@ -41,6 +41,8 @@ function load(name: string): Promise<THREE.Group> {
         let bumpy = false;
         if (tint?.itemSize === 4) for (let i = 0; i < tint.count && !bumpy; i++) bumpy = tint.getW(i) < 0.99;
         o.material = made(STUFF[o.name] ?? 'matte', look, bumpy);
+        // the glass of a red dot is something you look through
+        if (o.name === 'window') { Object.assign(o.material, { transparent: true, opacity: 0.32, depthWrite: false }); o.castShadow = false; }
         metres(o);
       }
       return flat;
@@ -59,6 +61,24 @@ function metres(o: THREE.Mesh) {
   o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere();
   // nothing in these files is turned, so moving the spots is all it takes
   o.position.set(0, 0, 0); o.scale.set(1, 1, 1);
+}
+
+// the spots that stick out the most in every direction. enough to know where the outline of a piece ends from any side
+const WAYS = Array.from({ length: 240 }, (_, i) => { const y = 1 - (2 * i + 1) / 240, a = i * 2.399963, q = Math.sqrt(1 - y * y); return new THREE.Vector3(Math.cos(a) * q, y, Math.sin(a) * q); });
+function corners(pieces: readonly THREE.Object3D[]): THREE.Vector3[] {
+  const best = WAYS.map(() => -Infinity), out = WAYS.map(() => new THREE.Vector3());
+  for (const piece of pieces) piece.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const p = o.geometry.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3();
+    // the wooden ones are still packed small
+    o.updateMatrix();
+    // every few corners is plenty, the parts are made of tiny triangles
+    for (let i = 0; i < p.count; i += 16) {
+      const { x: a, y: b, z: c } = v.fromBufferAttribute(p, i).applyMatrix4(o.matrix).add(piece.position);
+      for (let k = 0; k < WAYS.length; k++) { const w = WAYS[k], far = a * w.x + b * w.y + c * w.z; if (far > best[k]) { best[k] = far; out[k].set(a, b, c); } }
+    }
+  });
+  return out;
 }
 
 // a sling is made for one pair of hooks. this moves its two ends to where the parts on the rifle really hold it, and the strap follows
@@ -103,6 +123,8 @@ export class Stage {
   // how much a view may spill past the top and bottom. 1 is not at all
   private spill = 1.6; private wantSpill = 1.6;
   private covered: [number, number, number] = [0, 0, 0];
+  // the outline of what's on show, the view being shown, and if it still picks its own size. snap goes there without a glide
+  private edge: THREE.Vector3[] = []; private seen: View | null = null; private sized = true; private snap = false; private piece = '';
   // the room around it, and the way in: seconds since the first shot, or null when there isn't one
   private readonly range = new Range(); private way: number | null = null; private firing = false;
   // leaves the room out, for taking pictures of just the piece
@@ -144,7 +166,7 @@ export class Stage {
   async show(build: Build): Promise<boolean> {
     const { item, finish, extras } = partsOf(build);
     const key = this.wanted = JSON.stringify([build.item, build.finish, build.extra]);
-    const list = [...item.files.map((file) => ({ file, at: undefined as readonly [number, number, number] | undefined })), ...extras.flatMap((e) => e.files)];
+    const list = [...item.files.map((file) => ({ file, at: undefined as readonly [number, number, number] | undefined })), ...extras.flatMap((e) => beside(e, extras).files)];
     try {
       const [models] = await Promise.all([Promise.all(list.map((f) => load(f.file))), this.room]);
       if (this.wanted !== key) return true;
@@ -161,6 +183,8 @@ export class Stage {
       });
       const size = box.getSize(new THREE.Vector3());
       this.widest = Math.max(size.x, size.y) * 1.25;
+      this.edge = corners(models);
+      if (this.piece !== item.id) { this.piece = item.id; this.snap = true; }
       this.made++;
       this.box.copy(box); this.dust.around(box); this.lit = '';
       return true;
@@ -200,6 +224,8 @@ export class Stage {
   // glides to a spot. jump goes there right away
   look(v: View, jump = false) {
     this.wantAt.set(...v.at);
+    this.seen = v; this.sized = true;
+    if (jump) this.snap = true;
     this.wantSpan = v.span;
     this.wantSpill = v.tall ? 1 : 1.6;
     // the short way round
@@ -209,10 +235,12 @@ export class Stage {
     if (jump || this.still.matches) { this.at.copy(this.wantAt); this.span = this.wantSpan * (jump && !this.still.matches ? 1.2 : 1); this.yaw = this.wantYaw; this.pitch = this.wantPitch; this.spill = this.wantSpill; }
   }
   turn(dx: number, dy: number) {
+    // the size holds still while it turns, or it would grow and shrink on the way around
+    this.sized = false;
     this.wantYaw -= dx * 0.007;
     this.wantPitch = Math.min(1.45, Math.max(-1.2, this.wantPitch + dy * 0.006));
   }
-  zoom(k: number) { this.wantSpan = Math.min(this.widest * 1.3, Math.max(0.07, this.wantSpan * k)); }
+  zoom(k: number) { this.sized = false; this.wantSpan = Math.min(this.widest * 1.3, Math.max(0.07, this.wantSpan * k)); }
   // how much of the right side, the bottom and the top the controls cover, as shares of the screen
   setCovered(right: number, bottom: number, top: number) { this.covered = [right, bottom, top]; }
 
@@ -257,6 +285,32 @@ export class Stage {
     return put(box.getCenter(new THREE.Vector3()));
   }
 
+  // views of the whole piece find its middle by themselves, so it stays centered with any parts on and from any side.
+  // aims at the middle of the outline, and stands back until all of it fits
+  private center(wide: number, high: number) {
+    const { edge, seen, box } = this;
+    if (!seen || !edge.length) return;
+    const size = box.getSize(new THREE.Vector3());
+    if (seen.span < Math.max(size.x, size.y) * 0.98) return;
+    const lens = Math.tan((this.camera.fov * Math.PI) / 360);
+    const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.wantPitch, 0, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.wantYaw)), back = turn.clone().invert();
+    const at = box.getCenter(new THREE.Vector3()), v = new THREE.Vector3();
+    let span = this.sized ? seen.span : this.wantSpan;
+    for (let i = 0; i < 6; i++) {
+      const d = span / 2 / lens / Math.min(wide, high * this.wantSpill);
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const p of edge) {
+        v.copy(p).sub(at).applyQuaternion(turn);
+        const away = Math.max(d - v.z, d * 0.1), x = v.x / away, y = v.y / away;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+      at.add(v.set(((x0 + x1) / 2) * d, ((y0 + y1) / 2) * d, 0).applyQuaternion(back));
+      if (this.sized) span *= Math.max((x1 - x0) / 2 / (wide * lens * 0.86), (y1 - y0) / 2 / (high * lens * 0.79));
+    }
+    this.wantAt.copy(at);
+    this.wantSpan = span;
+  }
+
   // how far the camera still has to go
   private gap() { return Math.abs(this.wantYaw - this.yaw) + Math.abs(this.wantPitch - this.pitch) + Math.abs(this.wantSpan - this.span) / this.widest + this.at.distanceTo(this.wantAt); }
 
@@ -277,14 +331,16 @@ export class Stage {
     if (canvas.width !== Math.floor(w * dots) || canvas.height !== Math.floor(h * dots)) { renderer.setPixelRatio(dots); renderer.setSize(w, h, false); }
     // at rest it sits exactly where it was going
     const k = this.still.matches || (this.way === null && now >= this.rested && this.gap() < 0.004) ? 1 : 1 - Math.exp(-dt / 0.14);
-    this.at.lerp(this.wantAt, k);
+    const [right, bottom, top] = this.covered, aspect = w / h;
+    // stand far enough back that the view fits the part of the screen nothing covers
+    const wide = aspect * (1 - right), high = 1 - bottom - top;
+    this.center(wide, high);
+    this.at.lerp(this.wantAt, this.snap ? 1 : k);
+    if (this.snap && this.edge.length) this.snap = false;
     this.span += (this.wantSpan - this.span) * k;
     this.spill += (this.wantSpill - this.spill) * k;
     this.yaw += (this.wantYaw - this.yaw) * k;
     this.pitch += (this.wantPitch - this.pitch) * k;
-    const [right, bottom, top] = this.covered, aspect = w / h;
-    // stand far enough back that the view fits the part of the screen nothing covers
-    const wide = aspect * (1 - right), high = 1 - bottom - top;
     const d = this.span / 2 / Math.tan((camera.fov * Math.PI) / 360) / Math.min(wide, high * this.spill);
     // the room and the camera stay where they are. the piece turns by itself, around the spot you're looking at
     const { at, holder } = this, middle = this.hold();
