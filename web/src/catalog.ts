@@ -210,6 +210,18 @@ const SPEAR_SLOTS: readonly Slot[] = [
   ] },
 ];
 
+// the big frame daniel defense. its rail sits 2.3 mm higher, and the slots underneath aren't m-lok so nothing hangs there
+const DD5 = 'https://www.sportsmans.com/shooting-gear-gun-supplies/modern-sporting-rifles/daniel-defense-dd5-v4-65-creedmoor-18in-black-anodized-semi-automatic-modern-sporting-rifle-201-rounds/p/1625062';
+const DD5_SLOTS: readonly Slot[] = tidy([
+  ...['sight', 'magnifier', 'backup', 'laser', 'switch', 'light'].map((id) => moved(arSlot(id), [0, 0.0023, 0])),
+  { id: 'muzzle', name: 'Muzzle', spot: [0.92, 0, 0], look: 'muzzle', parts: [
+    { id: 'dd5fh', name: 'Daniel Defense muzzle device', about: 'Long slots around a steel tube', files: [{ file: 'dd5v4-muzzle' }], from: DD5, specs: [['Muzzle', 'Slotted muzzle device']] },
+  ] },
+  { id: 'magazine', name: 'Magazine', spot: [0.386, -0.1, 0], look: 'action', parts: [
+    { id: 'pmag20', name: 'Magpul PMAG 20', about: 'The 20 round one it comes with, SR-25 pattern', files: [{ file: 'dd5v4-mag' }], from: DD5, specs: [['Magazine', '20 rounds, SR-25 pattern']] },
+  ] },
+]);
+
 // what goes on the pistol
 const pistolLight = (x: number, y: number): Slot => ({ id: 'light', name: 'Light', spot: [x, y, 0], look: 'muzzle', parts: [
   { id: 'x300', name: 'SureFire X300U-B', about: '1,000 lumens, clamped under the barrel with a thumb screw', files: [{ file: 'x300', at: [x, y, 0] }], from: 'https://www.primaryarms.com/surefire-x300-ultra-weapon-light-1000-lumens-x300u-b', specs: [['Light', 'SureFire X300U-B, 1,000 lumens, 4 oz']] },
@@ -249,6 +261,7 @@ const HELLCAT = 'https://www.springfield-armory.com/hellcat-series-handguns/hell
 const ECHELON = 'https://www.springfield-armory.com/echelon-series-handguns/echelon-handguns/echelon-4-0-f-c-9mm-handgun/', SHADOW = 'https://www.czfirearms.com/en-us/products/pistols/cz-shadow-2-series/cz-shadow-2';
 const EMISSARY = 'https://www.springfield-armory.com/1911-series-handguns/1911-emissary-handguns/1911-emissary-4-25-aos-9mm-handgun/';
 const MACRO = 'https://www.sportsmans.com/shooting-gear-gun-supplies/handguns/sig-sauer-p365-x-macro-9mm-luger-31in-nitron-pistol-171-rounds/p/1763257', P320 = 'https://www.sportsmans.com/shooting-gear-gun-supplies/handguns/sig-sauer-p320-9mm-luger-47in-nitron-pistol-171-rounds/p/1904549';
+const KIMBER = 'https://www.sportsmans.com/shooting-gear-gun-supplies/handguns/kimber-2k11-comp-stainless-9mm-luger-5in-stainlessmatte-black-pistol-201-rounds/p/1982811';
 const PDP = 'https://waltherarms.com/defense/pdp/pdp-standard-full-size-4-5-in';
 const MP9 = 'https://smith-wesson.com/product/m-p-9-m2-0-metal-4-25-inch-tungsten-gray';
 // some slides need a plate under the 507c, so the dot sits on top of it instead of down in the cut
@@ -786,6 +799,24 @@ export const ITEMS: readonly Item[] = [
     from: STACCATO_CS, page: 'Staccato',
   },
   {
+    id: 'k2k11', side: 'pistols', kind: '2011', brand: 'Kimber', name: '2K11 Comp', about: 'A double stack race style 9 mm with slots cut through the slide up front, honeycomb cuts and a flared magwell.',
+    files: ['k2k11-body', 'k2k11-grip', 'k2k11-magwell', 'k2k11-front'], marks: [{ text: '2K11', x: 0.0985, y: -0.0165, w: 0.0075, h: 0.0019, side: 1, on: ['receiver'], ink: '#7a7b7e' }],
+    sizeName: 'Barrel', shows: '5', sizes: [{ id: '5', name: '5 in', specs: [['Caliber', '9 mm'], ['Barrel', '5 in'], ['Overall', '8.56 in'], ['Weight', '35.6 oz']] }],
+    specs: [['Grip', 'Carbon fiber and glass'], ['Front sight', 'TAG FiberLok']],
+    finishName: 'Finish', finishes: [
+      { id: 'stainless', name: 'Stainless', swatch: '#c3c4c6', paint: { receiver: ['#c9cacc', 0.44, 0.62], stainless: ['#d3d4d5', 0.24, 1], trigger: ['#cfd0d2', 0.28, 1], hard: ['#4b4c4f', 0.44, 0.6], poly: ['#4a4b4e', 0.66, 0], grip: ['#46474a', 0.8, 0], screws: ['#58595c', 0.34, 0.85], sights: ['#4a4b4e', 0.5, 0.4], magazine: ['#4a4b4e', 0.6, 0.05], steel: ['#a9aaad', 0.28, 1], fiber: ['#6fd08a', 0.22, 0] } },
+    ],
+    slots: pistolSlots('k2k11', 0.06, [0.0141, 0.001], [0.0402, -0.13], '20', [0.1728, -0.0287], KIMBER).map((k) => k.id === 'optic' ? { ...k, parts: k.parts.map((p) => p.id === 'irons' ? { ...p, files: [...p.files, { file: 'k2k11-rear' }] } : { ...p, about: 'Open red dot with a solar cell, on a C&H plate made for the 2K11', specs: [...p.specs, ['Plate', 'C&H Precision, RMR footprint'] as const] }) } : k), start: 'irons', kit: 'x300.h507c.mag',
+    views: [
+      { id: 'whole', name: 'Whole pistol', at: [0.107, -0.056, 0], span: 0.285, yaw: -0.3, pitch: 0.16 },
+      { id: 'left', name: 'Left side', at: [0.107, -0.056, 0], span: 0.285, yaw: 2.85, pitch: 0.14 },
+      { id: 'grip', name: 'Grip', at: [0.045, -0.075, 0], span: 0.13, yaw: -0.45, pitch: 0.08 },
+      { id: 'sights', name: 'Sights', at: [0.055, 0.006, 0], span: 0.13, yaw: -1.1, pitch: 0.5 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.2, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
+    ],
+    from: KIMBER, page: 'Sportsman\'s Warehouse',
+  },
+  {
     id: 'prodigy', side: 'pistols', kind: '2011', brand: 'Springfield Armory', name: '1911 DS Prodigy', about: 'A double stack 1911 with a bull barrel, a flared magwell and a slide cut for a dot.',
     files: ['prodigy-body', 'prodigy-grip', 'prodigy-magwell', 'prodigy-front'], marks: [{ text: 'PRODIGY', x: 0.1215, y: -0.005, w: 0.019, h: 0.0026, side: -1, on: ['receiver'], ink: '#85868a' }],
     sizeName: 'Barrel', shows: '425', sizes: [{ id: '425', name: '4.25 in', specs: [['Caliber', '9 mm'], ['Barrel', '4.25 in stainless bull'], ['Overall', '7.8 in'], ['Height', '5.5 in'], ['Weight', '32.5 oz']] }],
@@ -879,6 +910,26 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.8, 0, 0], span: 0.2, yaw: -0.85, pitch: 0.2 },
     ],
     from: 'https://www.primaryarms.com/daniel-defense-ddm4v7-5-56-nato-16-mid-length-17-mfr-xs-15-0-02-128-02081-047', page: 'Primary Arms',
+  },
+  {
+    id: 'dd5-v4', side: 'rifles', kind: 'Semi-auto', brand: 'Daniel Defense', name: 'DD5 V4', about: 'The big brother of the DDM4 in 6.5 Creedmoor, with a longer receiver and four bolts holding the front on.',
+    files: ['dd5v4-body', 'dd5v4-forend', 'dd5v4-stock', 'dd5v4-grip'], marks: [{ text: 'DD5 V4', x: 0.2555, y: 0.001, w: 0.03, h: 0.0048, side: -1, on: ['riser'], ink: '#a9aaac' }],
+    sizeName: 'Barrel', shows: '18', sizes: [{ id: '18', name: '18 in', specs: [['Caliber', '6.5 Creedmoor'], ['Barrel', '18 in'], ['Twist', '1:8'], ['Overall', '35.38 to 39 in'], ['Weight', '8.6 lb']] }],
+    specs: [['Magazines', 'SR-25 pattern']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black', swatch: '#232427', paint: { ...ddm4('#5a5b5f', 0.55, '#505154'), hard: ['#55575a', 0.42, 0.65], steel: ['#5e5e5c', 0.42, 0.6], barrel: ['#5e5e5c', 0.42, 0.6], stainless: ['#b9b9b6', 0.28, 1], poly: ['#47494b', 0.66, 0] } },
+    ],
+    slots: DD5_SLOTS, start: 'dd5fh', kit: 'eagle.scout.axon.ngal.dd5fh.pmag20',
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.47, -0.055, 0], span: 1.04, yaw: -0.3, pitch: 0.16 },
+      { id: 'sight', name: 'Sight', at: [0.33, 0.07, 0], span: 0.32, yaw: 2.75, pitch: 0.2 },
+      { id: 'action', name: 'Receiver', at: [0.35, -0.025, 0], span: 0.34, yaw: -0.4, pitch: 0.2 },
+      { id: 'stock', name: 'Stock', at: [0.1, -0.045, 0], span: 0.3, yaw: 0.3, pitch: 0.12 },
+      { id: 'front', name: 'Front', at: [0.71, 0.015, 0], span: 0.36, yaw: -0.6, pitch: 0.3 },
+      { id: 'other', name: 'Left side', at: [0.47, -0.055, 0], span: 1.04, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.9, 0, 0], span: 0.18, yaw: 0.7, pitch: 0.2 },
+    ],
+    from: DD5, page: 'Sportsman\'s Warehouse',
   },
   {
     id: 'sr-15', side: 'rifles', kind: 'Semi-auto', brand: "Knight's Armament", name: 'SR-15 KS-4', about: 'A light 5.56 with controls on both sides and a slim M-LOK handguard.',
