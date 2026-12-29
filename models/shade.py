@@ -51,6 +51,7 @@ MORE = {"benellim4-body": ["benellim4-stock", "benellim4-forend", "benellim4-rai
         "p320full-body": ["p320full-front", "p320full-rear"], "p320full-front": ["p320full-body"], "p320full-rear": ["p320full-body"], "p320full-mag": ["p320full-body"], "p320full-plate": ["p320full-body"],
         "dd5v4-body": ["dd5v4-forend", "dd5v4-stock", "dd5v4-grip"], "dd5v4-forend": ["dd5v4-body"], "dd5v4-stock": ["dd5v4-body"], "dd5v4-grip": ["dd5v4-body"], "dd5v4-mag": ["dd5v4-body"], "dd5v4-muzzle": ["dd5v4-body"],
         "k2k11-body": ["k2k11-grip", "k2k11-front"], "k2k11-grip": ["k2k11-body", "k2k11-magwell"], "k2k11-magwell": ["k2k11-grip"], "k2k11-mag": ["k2k11-body", "k2k11-grip", "k2k11-magwell"], "k2k11-plate": ["k2k11-body"], "k2k11-rear": ["k2k11-body", "k2k11-plate"], "k2k11-deck": ["k2k11-body"], "k2k11-front": ["k2k11-body"],
+        "b1301-body": ["b1301-stock", "b1301-forend", "b1301-rail"], "b1301-stock": ["b1301-body"], "b1301-forend": ["b1301-body"], "b1301-rail": ["b1301-body"], "b1301-rear": ["b1301-body", "b1301-rail"], "b1301-front": ["b1301-body"], "b1301-clamp": ["b1301-body"],
         "dot507k": [], "tlr7x": [], "plate507k": [],
         "dot507": ["glock19-metal", "glock19-frame"],         "x22": ["ruger1022-metal"],
         "apex-sight": ["apex32"], "apex-bar": ["apex32"], "apex-rest": ["apex32"], "apex-quiver": ["apex32"], "title-bar": ["title36"], "atfex-sight": ["atfex"], "atfex-rod": ["atfex"]}

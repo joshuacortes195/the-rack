@@ -279,6 +279,19 @@ const smallSlots = (gun: string, dot: readonly [number, number], light: readonly
 ];
 const SFX = 'https://www.canik.com/products/mete-sfx', MC9 = 'https://www.canik.com/products/mete-mc9', G17 = 'https://us.glock.com/en/products/commercial-firearms/pistols/g17-gen6';
 const M4 = 'https://www.sportsmans.com/shooting-gear-gun-supplies/shotguns/benelli-m4-tactical-black-cerakote-12-gauge-3in-semi-automatic-shotgun-185in/p/1643423', M590 = 'https://www.sportsmans.com/shooting-gear-gun-supplies/shotguns/mossberg-590a1-tactical-pump-shotgun/p/p49046';
+const B1301 = 'https://www.sportsmans.com/shooting-gear-gun-supplies/shotguns/beretta-1301-tactical-mod-2-black-12-gauge-3in-semi-automatic-shotgun-185in/p/1864047';
+const B1301_SLOTS: readonly Slot[] = [
+  { id: 'optic', name: 'Optic', spot: [0.457, 0.03, 0], top: true, look: 'action', parts: [
+    { id: 'mrolow', name: 'Trijicon MRO HD', about: '1x red dot with a big front lens, on Trijicon\'s low mount', files: [{ file: 'mro-low', at: [0.081, 0.0242 - 0.0307, 0] }], from: 'https://www.trijicon.com/products/details/ac32067', specs: [['Sight', 'Trijicon MRO HD, 1x25, 4.6 oz']] },
+    { id: 'hs510c', name: 'Holosun HS510C', about: 'Wide open red dot with a solar cell, on a quick release mount', files: [{ file: 'hs510c', at: [0.09, 0.0242 - 0.0307, 0] }], from: 'https://www.holosun.com/products/hs510c', specs: [['Sight', 'Holosun HS510C, 1x, 4.94 oz']] },
+  ] },
+  { id: 'irons', name: 'Iron sights', spot: [0.388, 0.03, 0], top: true, look: 'action', parts: [
+    { id: 'ghost', name: 'Ghost ring sights', about: 'A big ring at the back and a post between two wings in front', files: [{ file: 'b1301-rear' }, { file: 'b1301-front' }], from: B1301, specs: [['Sights', 'Ghost ring rear, winged front post']] },
+  ] },
+  { id: 'clamp', name: 'Barrel clamp', spot: [0.89, -0.02, 0.018], look: 'muzzle', parts: [
+    { id: 'tubeclamp', name: 'Beretta barrel clamp', about: 'Ties the barrel to the tube, with a sling socket on each side', files: [{ file: 'b1301-clamp' }], from: B1301, specs: [['Clamp', 'Barrel clamp with sling sockets']] },
+  ] },
+];
 const M590_SLOTS: readonly Slot[] = [
   { id: 'stock', name: 'Stock', spot: [0.2, -0.05, 0], top: true, needs: true, look: 'stock', parts: [
     { id: 'six', name: '6 position stock', about: 'Slides on a tube to fit you, with a pistol grip', files: [{ file: 'mossberg590-stock' }], from: M590, specs: [['Stock', '6 position, adjustable']] },
@@ -1217,6 +1230,25 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.92, -0.01, 0], span: 0.2, yaw: 0.7, pitch: 0.2 },
     ],
     from: SXP, page: 'Winchester',
+  },
+  {
+    id: 'b1301', side: 'shotguns', kind: 'Semi-auto', brand: 'Beretta', name: '1301 Tactical Mod 2', about: 'A light and quick semi-auto 12 gauge with a pistol grip stock, a short rail and a full length tube.',
+    files: ['b1301-body', 'b1301-stock', 'b1301-forend', 'b1301-rail'],
+    sizeName: 'Barrel', shows: '185', sizes: [{ id: '185', name: '18.5 in', specs: [['Gauge', '12, 3 in'], ['Barrel', '18.5 in'], ['Overall', '37.8 in'], ['Weight', '6.7 lb'], ['Capacity', '7+1']] }],
+    specs: [['Length of pull', '13 in']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black', swatch: '#2a2b2d', paint: { receiver: ['#505155', 0.48, 0.5], barrel: ['#55565a', 0.42, 0.65], bolt: ['#5a5b5e', 0.32, 0.9], handle: ['#5c5d60', 0.32, 0.9], rail: ['#4c4d50', 0.46, 0.6], sights: ['#4c4d50', 0.46, 0.6], hard: ['#4c4d50', 0.46, 0.55], knobs: ['#5a5b5e', 0.42, 0.6], screws: ['#5a5b5e', 0.34, 0.85], studs: ['#5a5b5e', 0.34, 0.85], guard: ['#4a4b4e', 0.6, 0.05], poly: ['#4a4b4e', 0.68, 0], grip: ['#434447', 0.78, 0], rubber: ['#3c3d3f', 0.82, 0], trigger: ['#85868a', 0.36, 0.8], stainless: ['#b9b9b6', 0.28, 1], steel: ['#6a6b6e', 0.32, 0.9], bead: ['#f2f2ee', 0.3, 0] } },
+    ],
+    slots: B1301_SLOTS, start: 'ghost.tubeclamp', kit: 'mrolow.ghost.tubeclamp',
+    views: [
+      { id: 'whole', name: 'Whole shotgun', at: [0.48, -0.06, 0], span: 1.07, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Receiver', at: [0.43, -0.015, 0], span: 0.32, yaw: -0.4, pitch: 0.2 },
+      { id: 'stock', name: 'Stock', at: [0.16, -0.07, 0], span: 0.4, yaw: -0.35, pitch: 0.12 },
+      { id: 'fore', name: 'Fore end', at: [0.68, -0.02, 0], span: 0.38, yaw: -0.5, pitch: 0.2 },
+      { id: 'other', name: 'Left side', at: [0.48, -0.06, 0], span: 1.07, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.92, -0.005, 0], span: 0.2, yaw: 0.7, pitch: 0.2 },
+    ],
+    from: B1301, page: 'Sportsman\'s Warehouse',
   },
   {
     id: '590a1', side: 'shotguns', kind: 'Pump', brand: 'Mossberg', name: '590A1 Tactical', about: 'A heavy walled 12 gauge pump that holds nine, Parkerized all over.',
