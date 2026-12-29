@@ -5,7 +5,7 @@ import sys
 import numpy as np
 
 from plain import glue, mirror, skin, tube, write
-from solid import Block, Sheet, both, curve, cut, join, ramp, rod, rounded
+from solid import Block, Sheet, bevel, both, curve, cut, join, ramp, rod, rounded
 from stock import screw
 
 TOP = 30.7
@@ -152,10 +152,17 @@ def g45(out):
     f = join(f, box(b, (x0 - 3, x1), (EYE + 6, float(p.y(118))), (-15, 15), 1.5), 2)
     f = cut(f, np.maximum(r - 14.6, x1 - 5 - b.x), 0.4)
     m["hard"].append(skin(b, f, 24000))
-    b = Block((276, EYE + 17, -19), (326, EYE + 30, 19), 0.42)
-    f = box(b, (float(p.x(1305)), x1 + 0.4), (float(p.y(118)), float(p.y(57))), (-15.6, 15.6), 0.8)
-    f = cut(f, np.maximum(np.abs(b.z) - 9, float(p.y(74)) - b.y), 0.5)
-    m["hard"].append(skin(b, f, 9000))
+    # the flat plate it hangs from, with long pockets milled into the top
+    M = Photo(316, 360, EYE, 509, 0.0793)
+    b = Block((272, EYE + 16, -18), (328, EYE + 31, 24), 0.42)
+    f = bevel(np.maximum(float(M.x(875)) - b.x, b.x - float(M.x(270))), np.maximum(-15.6 - b.z, b.z - 21.6), 1.0)
+    f = bevel(f, np.maximum(float(M.y(242)) - b.y, b.y - float(M.y(140))), 0.9)
+    f = np.minimum(f, bevel(np.maximum(np.maximum(float(M.x(822)) - b.x, b.x - float(M.x(280))), np.abs(b.z) - 13), np.maximum(EYE + 14 - b.y, b.y - float(M.y(240))), 0.4))
+    for k in range(5):
+        pill = np.hypot(b.x - (282.5 + 8.7 * k), np.maximum(np.abs(b.z) - 6.4, 0)) - 2.5
+        f = cut(f, np.maximum(pill, float(M.y(140)) - 2.2 - b.y), 0.15)
+    f = cut(f, np.hypot(b.y - EYE, b.z) - 16.4)
+    m["hard"].append(skin(b, f, 16000))
     # the rubber covered body with long raised pads around it
     b = Block((232, EYE - 23, -23), (298, EYE + 23, 23), 0.44)
     q, a = np.hypot(b.y - EYE, b.z), np.arctan2(b.z, b.y - EYE)
@@ -191,26 +198,56 @@ def g45(out):
         f = cut(f, both(q - 6.4, 25.6 - t, 0.4), 0.3)
         f = np.minimum(f, both(np.minimum(np.abs(b.x - x + v), np.abs(b.x - x - v)) * 0.707 - 1.1, np.maximum(q - 6.6, np.abs(t - 25) - 1.6), 0.3))
         m["button"].append(skin(b, f, 9000, 0.3))
-    # legs, the open window between them and the link that lets it fold
-    legs = s.draw(leg((868, 345), (880, 326), (922, 326), (926, 392), (1140, 392), (1142, 440), (1120, 640), (1151, 690), (1151, 742), (1130, 770), (890, 770), (867, 745), (867, 690), (893, 640), (868, 440)), [1, 1, 1, 1, 1, 3, 6, 4, 1.4, 1.4, 1.4, 1.4, 4, 6, 3])
-    window = s.draw(leg((944, 520), (960, 478), (1066, 478), (1076, 520), (1076, 646), (944, 646)), 2)
-    b = Block((294, 17, -20), (338, 84, 20), 0.42)
-    az = np.abs(b.z)
-    wide = np.interp(b.y, [19, 30.7, 36, 44, 74, 84], [15.8, 15.8, 14, 11.4, 11.4, 11.4])
-    f = both(s.at(b, legs), az - wide, 1.0)
-    f = cut(f, s.at(b, window), 0.8)
-    f = cut(f, both(np.hypot(b.y - EYE, b.z) - 17.2, X(925) - 40 - b.x, 0.3), 0.3)
-    f = cut(f, seat(b), 0.2)
-    m["hard"].append(skin(b, f, 46000))
-    for a0, a1 in ((985, 1000), (1024, 1040)):
-        b = Block((X(a1) - 1, 34, -9), (X(a0) + 1, 66, 9), 0.4)
-        m["hard"].append(skin(b, box(b, (X(a1), X(a0)), (34.6, 64), (-8, 8), 0.5), 2400))
-    x, y = X(1010), 24.6
-    for w in (1, -1):
-        b = Block((x - 7, y - 7, 14 if w > 0 else -21), (x + 7, y + 7, 21 if w > 0 else -14), 0.3)
-        six = np.maximum.reduce([np.abs((b.x - x) * np.cos(t) + (b.y - y) * np.sin(t)) for t in (0.5, 0.5 + np.pi / 3, 0.5 + 2 * np.pi / 3)])
-        q = np.hypot(b.x - x, b.y - y)
-        m["screws"].append(skin(b, cut(both(six - 4.6, np.abs(b.z - w * 17) - 2, 0.7), np.maximum(q - 1.7, 0.6 - (b.z * w - 17.4)), 0.2), 3000, 0.3))
+    # ---- the mount, read off a side photo: a wide clamp, two legs that end in hinge ears, and an arm that swings over the far side ----
+    s2 = Slab((290, 12), (342, 92), 0.1)
+    d = lambda pts, r=0.8: s2.draw(M(*pts), r)
+    frame = d(((118, 1236), (118, 1200), (160, 1120), (160, 900), (116, 812), (116, 634), (146, 602), (205, 602), (217, 632), (217, 880), (500, 880), (500, 715), (590, 715), (590, 802), (554, 872), (554, 1120), (602, 1200), (602, 1236)), [0.4, 1, 5, 5, 1, 0.8, 0.8, 0.8, 0.8, 0.6, 0.6, 0.8, 0.8, 1, 5, 5, 1, 0.4])
+    window = d(((243, 865), (468, 865), (468, 1157), (243, 1157)), [3.6, 3.6, 2.8, 2.8])
+    b = Block((294, 26, -15), (338, 82, 17), 0.42)
+    # the legs lean in a little toward the top
+    wide = np.interp(b.y, [30, 40, 60, 84], [13.4, 11.2, 10.4, 10.4])
+    f = bevel(s2.at(b, frame), np.abs(b.z - 1) - wide, 0.8)
+    f = cut(f, s2.at(b, window))
+    # the window's rim is cut back at a slant
+    f = np.maximum(f, -(s2.at(b, window) - 1.3 + np.maximum(wide - np.abs(b.z - 1), 0) * 1.0))
+    f = cut(f, np.hypot(b.y - EYE, b.z) - 17.6)
+    f = cut(f, seat(b), 0.1)
+    m["hard"].append(skin(b, f, 30000))
+    # the link inside the window
+    for a0, a1, w in ((315, 392, 5.4), (268, 300, 7.4), (412, 444, 7.4)):
+        b = Block((float(M.x(a1)) - 1, 34, -w - 1), (float(M.x(a0)) + 1, 64, w + 1), 0.4)
+        f = bevel(np.maximum(float(M.x(a1)) - b.x, b.x - float(M.x(a0))), np.abs(b.z) - w, 0.5)
+        m["button"].append(skin(b, np.maximum(f, np.maximum(35.4 - b.y, b.y - float(M.y(880)))), 2000))
+    # the arm: a barrel between the ears, out to the right and up to the plate
+    b = Block((299, float(M.y(872)), -10), (330, float(M.y(236)), 23), 0.42)
+    y0, x0, x1 = float(M.y(778)), float(M.x(497)), float(M.x(220))
+    f = np.maximum(np.hypot(b.y - y0, b.z - 1) - 7.2, np.maximum(x0 - b.x, b.x - x1))
+    f = np.minimum(f, bevel(np.maximum(np.maximum(y0 - 6.4 - b.y, b.y - y0 - 7), np.maximum(1 - b.z, b.z - 21.6)), np.maximum(x0 - b.x, b.x - x1), 0.6))
+    arm = d(((220, 860), (206, 600), (206, 465), (244, 350), (271, 236), (480, 236), (497, 420), (497, 860)), [1, 1, 6, 6, 0.4, 0.4, 6, 1])
+    f = np.minimum(f, bevel(s2.at(b, arm), np.maximum(17.4 - b.z, b.z - 21.6), 0.8))
+    f = cut(f, np.hypot(b.y - EYE, b.z) - 17.3)
+    m["hard"].append(skin(b, f, 24000))
+    # the hinge pin, seen from the front and the back
+    for x, w in ((float(M.x(116)), 1), (float(M.x(590)), -1)):
+        b = Block((x - 3, y0 - 5, -4), (x + 3, y0 + 5, 6), 0.25)
+        r = np.hypot(b.y - y0, b.z - 1)
+        f = bevel(r - 3.6, (b.x - x) * w - 0.7, 0.3)
+        m["screws"].append(skin(b, cut(np.maximum(f, -2 - (b.x - x) * w), np.maximum(r - 1.7, 0.0 - (b.x - x) * w)), 2400))
+    # the clamp on each side of the rail: cut corners, a scoop in the middle and a big nut
+    plate = d(((115, 1250), (140, 1224), (582, 1224), (607, 1250), (607, 1332), (574, 1371), (150, 1371), (115, 1332)), 0.3)
+    b = Block((294, 17, 5), (338, 34, 20), 0.36)
+    scoop = 1.9 * ramp(9.6, 7.0, np.abs(b.x - 316))
+    f = bevel(s2.at(b, plate), np.maximum(b.z - 17.4 + scoop, 7 - b.z), 1.3)
+    m["hard"].append(pair(skin(b, cut(f, seat(b), 0.1), 12000)))
+    x, y = 316.0, float(M.y(1302))
+    b = Block((x - 7, y - 7, 13), (x + 7, y + 7, 21), 0.3)
+    six = np.maximum.reduce([np.abs((b.x - x) * np.cos(k) + (b.y - y) * np.sin(k)) for k in (np.pi / 6, np.pi / 2, 5 * np.pi / 6)])
+    r = np.hypot(b.x - x, b.y - y)
+    f = bevel(six - 5.0, np.maximum(b.z - 18.6, 14 - b.z), 0.6)
+    f = np.maximum(f, (r + b.z - 23.4) * 0.7071)
+    f = cut(f, np.maximum(np.maximum(r - 2.7, 2.2 - r), 17.6 - b.z))
+    f = cut(f, np.maximum(np.maximum.reduce([np.abs((b.x - x) * np.cos(k) + (b.y - y) * np.sin(k)) for k in (0, np.pi / 3, 2 * np.pi / 3)]) - 1.3, 16.4 - b.z))
+    m["screws"].append(pair(skin(b, f, 6000)))
     write(f"{out}/g45.glb", {k: glue(*v) for k, v in m.items() if v})
 
 

@@ -17,7 +17,7 @@ npm run dev
 
 ## the models
 
-Each one starts as a side view measured in millimetres off a picture, scaled with a number the maker publishes. The parts are carved out of a block of tiny cubes where every shape is a distance, so edges and fillets come out the way machined and cast parts look. Wood gets its grain and checkering baked into pictures. Everything else is a plain named part that the page paints, so finishes can change. A small shader gives each finish its own fine marks: belt lines on stainless, oil on blued steel, grain in rubber, twist in a string, and stamped letters.
+Each one starts as a side view measured in millimetres off a picture, scaled with a number the maker publishes. The parts are carved out of a block of tiny cubes where every shape is a distance, so edges and fillets come out the way machined and cast parts look. A cube grid chews up sharp corners, so `sharp.py` finds the flat faces again and pulls every edge back to a clean line. Wood gets its grain and checkering baked into pictures. Everything else is a plain named part that the page paints, so finishes can change. A small shader gives each finish its own fine marks: belt lines on stainless, oil on blued steel, grain in rubber, twist in a string, and stamped letters.
 
 ```
 cd models/carve

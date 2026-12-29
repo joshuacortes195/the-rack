@@ -6,16 +6,15 @@ import numpy as np
 from scipy import ndimage
 
 from bake import Slopes, shade, surface
+from sharp import split
 
 
 # the skin of a carved block. every corner keeps which way it faces and how much light reaches it
 def skin(block, field, count, blur=0.45):
-    field = ndimage.gaussian_filter(field.astype(np.float32), blur)
-    v, f = surface(block, field, count)
-    slopes = Slopes(block, field)
-    v = slopes.settle(v, field)
-    n, l = slopes(v)
-    n = n / np.maximum(l, 1e-6)
+    field = ndimage.gaussian_filter(field.astype(np.float32), min(blur, 0.3))
+    v, f = surface(block, field, count, crisp=True)
+    n, l = Slopes(block, field)(v)
+    v, n, f = split(v, f, n / np.maximum(l, 1e-6))
     return {"pos": v, "nor": n, "tri": f, "ao": shade(block, field, v, n)}
 
 
@@ -79,7 +78,7 @@ def write(path, parts):
         ao = np.round(np.clip(p["ao"], 0, 1) * 255).astype(np.uint8)
         idx = np.asarray(p["tri"]).astype(np.uint16 if len(q) < 65536 else np.uint32)
         at = {"POSITION": put(pad(q).tobytes(), "VEC3", 5122, len(q), True, 8, min=q.min(axis=0).tolist(), max=q.max(axis=0).tolist()),
-              "NORMAL": put(pad(np.round(n * 127).astype(np.int8)).tobytes(), "VEC3", 5120, len(q), True, 4),
+              "NORMAL": put(pad(np.round(n * 32767).astype(np.int16)).tobytes(), "VEC3", 5122, len(q), True, 8),
               "COLOR_0": put(np.column_stack([ao, ao, ao, np.full(len(ao), 255, np.uint8)]).tobytes(), "VEC4", 5121, len(q), True, 4)}
         tri = put(idx.tobytes(), "SCALAR", 5123 if idx.dtype == np.uint16 else 5125, idx.size, target=34963)
         mats.append({"name": name, "pbrMetallicRoughness": {}})

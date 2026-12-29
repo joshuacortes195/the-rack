@@ -10,13 +10,17 @@ from scipy import ndimage, sparse
 from scipy.sparse.csgraph import connected_components
 from skimage import measure
 
+from sharp import straighten
+
 AXES = [(1, 2), (0, 2), (0, 1)]
 
 
-def surface(block, field, count):
+def surface(block, field, count, crisp=False):
     # the skin of the solid, thinned out to about `count` triangles
     v, f, _, _ = measure.marching_cubes(field, 0.0)
     v, f = v.astype(np.float32), f.astype(np.int32)
+    if crisp:
+        v = straighten(v, f, 1.0)
     # gentle first, then harder until it's light enough. going hard right away leaves long splinters
     for push in (2, 3, 4, 5, 7):
         if len(f) > count * 1.02:

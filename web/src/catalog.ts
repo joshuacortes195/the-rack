@@ -13,7 +13,12 @@ export type Extra = { id: string; name: string; about: string; files: readonly {
 // a spot the camera can go to: where, how wide the view is in metres, and from which side. tall ones have to fit top to bottom
 export type View = { id: string; name: string; at: readonly [number, number, number]; span: number; yaw: number; pitch: number; tall?: true };
 // letters stamped in the metal, in metres: where the lower left corner is, how big, and which side (1 is the right). on says which parts can carry it
-export type Mark = { text: string; x: number; y: number; w: number; h: number; side: 1 | -1; ink?: string; font?: string; on?: readonly string[] };
+export type Mark = { text: string; x: number; y: number; w: number; h: number; side: 1 | -1; ink?: string; font?: string; on?: readonly string[]; art?: 'laser' };
+// what's written on the things you can add, by the file they're in
+export const WRITTEN: Record<string, readonly Mark[]> = {
+  exps3: [{ text: '', art: 'laser', x: 0.36175, y: 0.0637, w: 0.021, h: 0.009, side: -1, on: ['label'], ink: '#0c0b06' }, { text: 'NV', x: 0.3504, y: 0.066, w: 0.0042, h: 0.0029, side: -1, on: ['button'], ink: '#b4b6b9' }],
+  g45: [{ text: 'R', x: 0.2781, y: 0.0793, w: 0.0015, h: 0.002, side: -1, on: ['button'], ink: '#e8e8e4' }, { text: 'G45  5x', x: 0.243, y: 0.0851, w: 0.021, h: 0.0034, side: -1, on: ['armor'], ink: '#8d8f93' }],
+};
 export type Item = {
   id: string; side: 'guns' | 'bows'; kind: string; brand: string; name: string; about: string;
   files: readonly string[]; marks?: readonly Mark[];
@@ -94,7 +99,7 @@ export const ITEMS: readonly Item[] = [
     sizeName: 'Barrel', shows: '16', sizes: [{ id: '16', name: '16 in', specs: [['Caliber', '5.56 NATO'], ['Barrel', '16 in'], ['Handguard', '15 in, M-LOK slots'], ['Twist', '1:7']] }],
     specs: [['Stock', 'B5 Systems SOPMOD'], ['Barrel lining', 'Chrome'], ['Muzzle', 'Flash hider, 1/2 x 28']],
     finishName: 'Finish', finishes: [
-      { id: 'black', name: 'Black', swatch: '#232427', paint: superDuty('#5c5d61') },
+      { id: 'black', name: 'Black', swatch: '#232427', paint: superDuty('#434448') },
       { id: 'ddc', name: 'Desert Dirt (DDC)', swatch: '#8c7355', paint: superDuty('#958570', 0.3) },
       { id: 'green', name: 'Green', swatch: '#4c5140', paint: superDuty('#60645a', 0.35) },
       { id: 'gray', name: 'Gray', swatch: '#5d6064', paint: superDuty('#74787c') },

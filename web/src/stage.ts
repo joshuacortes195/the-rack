@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { PAINT, STUFF, partsOf, type Build, type Mark, type Paint, type View } from './catalog.ts';
+import { PAINT, STUFF, WRITTEN, partsOf, type Build, type Mark, type Paint, type View } from './catalog.ts';
 import { CLOSE, DONE, Range, TARGET, THROUGH } from './range.ts';
 import { Film } from './film.ts';
 import { openRoom } from './room.ts';
@@ -54,6 +54,9 @@ function metres(o: THREE.Mesh) {
   o.position.set(0, 0, 0); o.scale.set(1, 1, 1);
 }
 
+// how many pictures go into a view that holds still
+const STACK = 16;
+
 export class Stage {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
@@ -61,7 +64,7 @@ export class Stage {
   private readonly holder = new THREE.Group();
   private readonly room: Promise<THREE.Texture>;
   private readonly words = new Map<string, THREE.Texture>();
-  private wanted = '';
+  private wanted = ''; private made = 0;
   // where the camera is and where it's gliding to
   private readonly at = new THREE.Vector3();
   private readonly wantAt = new THREE.Vector3();
@@ -85,6 +88,8 @@ export class Stage {
   private readonly was = new THREE.Matrix4(); private readonly wasBack = new THREE.Matrix4(); private fresh = true;
   // how sharp to draw. it comes down by itself on a slow machine and goes back up when there's room
   private view = ''; private waited = 0;
+  // how many pictures of a view that holds still are in, and what it looked like
+  private held = 0; private pose = '';
   private rested = 0; private beat = 0;
   private quality = 1; private readonly steady = new URLSearchParams(location.search).has('steady'); private pace = 16; private settled = 0; private lit = 0;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -119,12 +124,13 @@ export class Stage {
       const box = new THREE.Box3();
       models.forEach((m, i) => {
         m.position.set(...(list[i].at ?? [0, 0, 0]));
-        m.traverse((o) => { if (o instanceof THREE.Mesh && !(o.material as THREE.MeshStandardMaterial).map) { paint(o, finish.paint[o.name] ?? PAINT[o.name]); if (i < item.files.length) this.stamp(o, item.id, item.marks ?? []); } });
+        m.traverse((o) => { if (o instanceof THREE.Mesh && !(o.material as THREE.MeshStandardMaterial).map) { paint(o, finish.paint[o.name] ?? PAINT[o.name]); const own = i < item.files.length; this.stamp(o, own ? item.id : list[i].file, own ? item.marks ?? [] : WRITTEN[list[i].file] ?? []); } });
         this.holder.add(m);
         box.expandByObject(m);
       });
       const size = box.getSize(new THREE.Vector3());
       this.widest = Math.max(size.x, size.y) * 1.25;
+      this.made++;
       this.box.copy(box); this.stand.under(box); this.stand.stale(); this.lit = NaN;
       return true;
     } catch { return false; }
@@ -199,6 +205,9 @@ export class Stage {
     });
   }
 
+  // how far the camera still has to go
+  private gap() { return Math.abs(this.wantYaw - this.yaw) + Math.abs(this.wantPitch - this.pitch) + Math.abs(this.wantSpan - this.span) / this.widest + this.at.distanceTo(this.wantAt); }
+
   private readonly tick = (now: number) => {
     this.frame = requestAnimationFrame(this.tick);
     const dt = Math.min(0.1, (now - this.last) / 1000);
@@ -206,14 +215,16 @@ export class Stage {
     const { canvas, camera, renderer } = this, w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     // keep it smooth: a slow machine gets fewer dots, not fewer frames
-    this.pace += (Math.min(100, dt * 1000) - this.pace) * 0.06;
-    if (!this.steady && now > this.settled && document.hasFocus()) {
-      if (this.pace > 27 && this.quality > 0.4) { this.quality = Math.max(0.4, this.quality - 0.15); this.settled = now + 700; }
+    const moved = now < this.rested;
+    if (moved) this.pace += (Math.min(100, dt * 1000) - this.pace) * 0.06;
+    if (!this.steady && moved && now > this.settled && document.hasFocus()) {
+      if (this.pace > 27 && this.quality > 0.55) { this.quality = Math.max(0.55, this.quality - 0.15); this.settled = now + 700; }
       else if (this.pace < 17.5 && this.quality < 1) { this.quality += 0.125; this.settled = now + 6000; }
     }
     const dots = Math.min(devicePixelRatio, 2);
     if (canvas.width !== Math.floor(w * dots) || canvas.height !== Math.floor(h * dots)) { renderer.setPixelRatio(dots); renderer.setSize(w, h, false); }
-    const k = this.still.matches ? 1 : 1 - Math.exp(-dt / 0.14);
+    // at rest it sits exactly where it was going
+    const k = this.still.matches || (this.way === null && now >= this.rested && this.gap() < 0.004) ? 1 : 1 - Math.exp(-dt / 0.14);
     this.at.lerp(this.wantAt, k);
     this.span += (this.wantSpan - this.span) * k;
     this.spill += (this.wantSpill - this.spill) * k;
@@ -254,10 +265,21 @@ export class Stage {
     if (this.alone) { renderer.setRenderTarget(null); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.2; renderer.clear(); renderer.render(this.scene, camera); return; }
     const { film, stand } = this, clock = this.still.matches ? 0 : now / 1000;
     // only so many dots per frame: fewer while things move, when nobody can tell, and more once they rest
-    const busy = this.way !== null || Math.abs(this.wantYaw - this.yaw) + Math.abs(this.wantPitch - this.pitch) + Math.abs(this.wantSpan - this.span) / this.widest + this.at.distanceTo(this.wantAt) > 0.004;
+    const busy = this.way !== null || this.gap() > 0.004;
     if (busy) this.rested = now + 250;
-    const most = (now < this.rested ? 1.0e6 : 2.2e6) * this.quality, small = this.steady ? 1 : Math.min(1, Math.sqrt(most / (canvas.width * canvas.height)));
+    // fewer dots while things move, when nobody can tell. once they rest every dot the screen has gets drawn,
+    // and a stack of pictures, each moved by part of a dot, melts into one with clean edges
+    const calm = now >= this.rested && this.way === null && !this.steady;
+    const small = this.steady ? 1 : Math.min(1, Math.sqrt((calm ? 6e6 : 1.0e6 * this.quality) / (canvas.width * canvas.height)));
     const W = Math.round(canvas.width * small), H = Math.round(canvas.height * small);
+    const pose = calm ? [W, H, this.wanted, this.made, ...this.wantAt.toArray(), this.wantYaw, this.wantPitch, this.wantSpan, right, bottom, top].join() : '';
+    if (pose !== this.pose) { this.pose = pose; this.held = 0; }
+    if (calm && this.held >= STACK) return;
+    if (calm) {
+      // the last bit of a glide is too small to see, but it would smear the stack
+      const i = this.held + 1, spot = (b: number) => { let f = 1, r = 0, k = i; while (k > 0) { f /= b; r += f * (k % b); k = Math.floor(k / b); } return r - 0.5; };
+      camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect + (spot(2) * 1000) / H, (bottom - top) * 500 + (spot(3) * 1000) / H, 1000 * aspect, 1000);
+    }
     film.fit(W, H);
     (stand.dust.material as THREE.ShaderMaterial).uniforms.clock.value = clock; (stand.dust.material as THREE.ShaderMaterial).uniforms.tall.value = H / 2;
     // the haze drifts slowly, so with a still camera the room only needs drawing every few frames
@@ -277,7 +299,7 @@ export class Stage {
     // a spot on the screen, pushed out to that distance
     const p = c.projectionMatrix.elements, z = (-p[10] * deep + p[14]) / deep;
     flat.set(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, z, 0, 0, 0, 1);
-    film.finish({ was: this.was.clone().multiply(now_.clone().invert()), back: this.wasBack.clone().multiply(back.clone().invert()).multiply(flat) }, this.still.matches ? 0 : 0.55 * Math.min(1, 16.7 / Math.max(1, dt * 1000)) , clock, 1.45);
+    film.finish({ was: this.was.clone().multiply(now_.clone().invert()), back: this.wasBack.clone().multiply(back.clone().invert()).multiply(flat) }, this.still.matches ? 0 : 0.55 * Math.min(1, 16.7 / Math.max(1, dt * 1000)) , clock, 1.6, calm ? this.held++ : -1);
     this.was.copy(now_); this.wasBack.copy(back);
   };
 

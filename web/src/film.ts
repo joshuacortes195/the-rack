@@ -15,6 +15,10 @@ export class Film {
   // the full picture in real light levels, and a small one for the soft room behind
   readonly shot = target({ depthBuffer: true, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
   readonly soft = target();
+  // the finished pictures of a view that holds still, averaged into one
+  private readonly sum = target();
+  private readonly blend = pass({ from: { value: null }, share: { value: 1 } }, 'uniform sampler2D from; uniform float share; varying vec2 u; void main() { gl_FragColor = vec4(texture2D(from, u).rgb, share); }', { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+  private readonly one = target();
   private readonly glow = Array.from({ length: LEVELS }, () => target());
   private readonly quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   private readonly eye = new THREE.Camera();
@@ -73,8 +77,8 @@ export class Film {
   // lays the soft room down first, everything else is drawn over it
   backdrop() { this.draw(this.copy, this.shot); }
 
-  // blur is how much of a frame the shutter stays open
-  finish(move: Move, blur: number, clock: number, light: number) {
+  // blur is how much of a frame the shutter stays open. still counts the frames of a view that isn't moving, -1 when it is
+  finish(move: Move, blur: number, clock: number, light: number, still = -1) {
     const { glow, down, up, last } = this;
     glow.forEach((g, i) => {
       const from = i ? glow[i - 1] : this.shot;
@@ -84,12 +88,17 @@ export class Film {
     for (let i = LEVELS - 1; i > 0; i--) { up.uniforms.from.value = glow[i].texture; up.uniforms.dot_.value.set(1 / glow[i].width, 1 / glow[i].height); this.draw(up, glow[i - 1]); }
     const u = last.uniforms;
     u.was.value.copy(move.was); u.back.value.copy(move.back); u.blur.value = blur; u.clock.value = clock % 64; u.light.value = light;
-    this.draw(last, null);
+    if (still < 0) { this.draw(last, null); return; }
+    // every new picture counts as much as each one before it
+    this.sum.setSize(this.shot.width, this.shot.height); this.one.setSize(this.shot.width, this.shot.height);
+    this.draw(last, this.one);
+    this.blend.uniforms.from.value = this.one.texture; this.blend.uniforms.share.value = 1 / (still + 1); this.draw(this.blend, this.sum);
+    this.copy.uniforms.from.value = this.sum.texture; this.draw(this.copy, null); this.copy.uniforms.from.value = this.soft.texture;
   }
 
   dispose() {
-    for (const t of [this.shot, this.soft, ...this.glow]) t.dispose();
-    for (const m of [this.copy, this.down, this.up, this.last]) m.dispose();
+    for (const t of [this.shot, this.soft, this.sum, this.one, ...this.glow]) t.dispose();
+    for (const m of [this.copy, this.blend, this.down, this.up, this.last]) m.dispose();
     this.quad.geometry.dispose();
   }
 }

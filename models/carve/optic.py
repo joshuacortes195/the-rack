@@ -179,14 +179,14 @@ def ep5(out):
         art.line([(at, 0.6), (at, 0.6 + (3.4 if k % 10 == 0 else 2.6 if k % 5 == 0 else 1.7))], 0.28)
     for k in range(10):
         art.words(str((k + 5) % 10), ((k - 5) * 36 * deg + 0.01, 7.6), 4.0, "Arial Bold.ttf")
-    parts["marks"].append(skin(b, wrapped(b, art, art.sheet(0.03), 17.68, 0.10, 20.6, "y"), 16000, 0.2))
+    parts["marks"].append(skin(b, wrapped(b, art, art.sheet(0.03), 17.68, 0.16, 20.6, "y"), 16000, 0.2))
     b = Block((-93.6, -24, -24), (-73, 24, 24), 0.28)
     art = Art((-72, 0), (72, 20), 16)
     deg = np.pi / 180 * 21.6
-    for word, at in (("5", -62), ("6", -46), ("8", -24), ("10", -4), ("12", 14), ("16", 40), ("20", 62), ("25", 84)):
+    for word, at in (("5", -62), ("6", -46), ("8", -24), ("10", -4), ("12", 14), ("16", 40), ("20", 62), ("25", 83)):
         art.line([(at * deg, 15.4), (at * deg, 18.6)], 0.4)
         art.words(word, (at * deg, 10.6), 4.2, "Arial Bold.ttf")
-    parts["marks"].append(skin(b, wrapped(b, art, art.sheet(0.04), 21.68, 0.10, -93.4), 9000, 0.2))
+    parts["marks"].append(skin(b, wrapped(b, art, art.sheet(0.04), 21.8, 0.28, -93.4), 9000, 0.2))
     # glass at both ends
     b = Block((180, -30, -30), (193, 30, 30), 0.55)
     front = both(np.sqrt((b.x - 40) ** 2 + b.y ** 2 + b.z ** 2) - 149, np.maximum(np.hypot(b.y, b.z) - 29.0, 181.6 - b.x), 0.2)

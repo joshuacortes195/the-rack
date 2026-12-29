@@ -54,8 +54,8 @@ const LOOK: Record<Stuff, string> = {
   matte: `
     float near = 1.0 - smoothstep(0.00005, 0.00022, px), cloud = grain(vP * 120.0) * 0.6 + grain(vP * 420.0) * 0.4;
     normal = bumped(normal, 0.000009 * grain(vP * 5200.0) * near, faceDirection);
-    roughnessFactor = clamp(roughnessFactor + (cloud - 0.5) * 0.2, 0.08, 1.0);
-    diffuseColor.rgb *= 0.86 + 0.28 * cloud;`,
+    roughnessFactor = clamp(roughnessFactor + (cloud - 0.5) * 0.07, 0.08, 1.0);
+    diffuseColor.rgb *= 0.95 + 0.1 * cloud;`,
   // a thin ceramic coat, the same color all over with a fine tooth to it
   sprayed: `
     float near = 1.0 - smoothstep(0.00005, 0.00024, px);
@@ -64,8 +64,8 @@ const LOOK: Record<Stuff, string> = {
   anodized: `
     float near = 1.0 - smoothstep(0.00006, 0.0003, px), cloud = grain(vP * 70.0) * 0.6 + grain(vP * 300.0) * 0.4;
     normal = bumped(normal, 0.000012 * grain(vP * 3800.0) * near, faceDirection);
-    roughnessFactor = clamp(roughnessFactor + (cloud - 0.5) * 0.16, 0.08, 1.0);
-    diffuseColor.rgb *= 0.92 + 0.16 * cloud;`,
+    roughnessFactor = clamp(roughnessFactor + (cloud - 0.5) * 0.04, 0.08, 1.0);
+    diffuseColor.rgb *= 0.98 + 0.04 * cloud;`,
   // glass fiber in resin: thin threads the length of the limb
   limb: `
     float near = 1.0 - smoothstep(0.0001, 0.0005, px), thread = grain(vec3(vP.x * 900.0, vP.y * 30.0, vP.z * 3400.0));
@@ -147,23 +147,50 @@ export function made(stuff: Stuff, extra: Extra): THREE.MeshPhysicalMaterial {
   return m;
 }
 
+const ROW = 256;
+
+// the warning label every laser sight has to carry, drawn around the middle of its row
+function laser(g: CanvasRenderingContext2D) {
+  // the row is much wider than the label, so everything gets stretched to come out right
+  g.scale(2048 / 560, 1);
+  g.fillStyle = '#fff'; g.strokeStyle = '#fff';
+  g.lineWidth = 9; g.strokeRect(4, -124, 552, 232);
+  g.lineWidth = 6; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(24, 78); g.lineTo(104, -62); g.lineTo(184, 78); g.closePath(); g.stroke();
+  // the burst in the triangle
+  for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, far = k % 2 ? 20 : 30; g.lineWidth = 3; g.beginPath(); g.moveTo(104, 34); g.lineTo(104 + Math.cos(a) * far, 34 + Math.sin(a) * far); g.stroke(); }
+  g.beginPath(); g.arc(104, 34, 9, 0, 7); g.fill();
+  const say = (text: string, x: number, y: number, size: number, wide: number, weight = 600) => { g.font = `${weight} ${size}px "Archivo Variable", sans-serif`; g.textAlign = 'center'; g.fillText(text, x, y, wide); };
+  say('CLASS 1 LASER PRODUCT', 306, -84, 36, 330, 800);
+  say('This product complies with', 316, -44, 30, 310);
+  say('21 CFR, Part 1040.10,', 330, -6, 30, 260);
+  say('1040.11 and', 330, 32, 30, 200);
+  say('IEC60825-1:2014', 330, 70, 30, 230);
+  // the arrow that points at where the light comes out
+  g.fillRect(494, -122, 6, 228);
+  g.beginPath(); g.moveTo(528, -112); g.lineTo(552, -66); g.lineTo(504, -66); g.closePath(); g.fill();
+  g.save(); g.translate(519, 24); g.rotate(-Math.PI / 2); say('LASER', 0, 0, 24, 120, 700); g.restore();
+  g.save(); g.translate(540, 24); g.rotate(-Math.PI / 2); say('APERTURE', 0, 0, 24, 130, 700); g.restore();
+}
+
 // writes every mark on its own row of one picture
 export function markPicture(marks: readonly Mark[]): THREE.Texture {
   const c = document.createElement('canvas');
-  c.width = 2048; c.height = 128 * MOST_MARKS;
+  c.width = 2048; c.height = ROW * MOST_MARKS;
   const g = c.getContext('2d')!;
   g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = '#fff'; g.textBaseline = 'middle';
   marks.forEach((m, i) => {
-    g.font = `${m.font ?? '500 96px "Archivo Variable", sans-serif'}`;
+    g.font = `${m.font ?? '500 192px "Archivo Variable", sans-serif'}`;
     g.save();
     // rows count up from the bottom, the way the shader reads them
-    g.translate(0, c.height - 128 * i - 60);
+    g.translate(0, c.height - ROW * i - 120);
+    if (m.art) { laser(g); g.restore(); return; }
     g.scale(2048 / Math.max(1, g.measureText(m.text).width + 8), 1);
     g.fillText(m.text, 4, 0);
     g.restore();
   });
   const t = new THREE.CanvasTexture(c);
-  t.anisotropy = 8;
+  t.anisotropy = 16;
   return t;
 }

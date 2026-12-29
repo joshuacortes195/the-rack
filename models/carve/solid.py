@@ -1,13 +1,22 @@
 # carves shapes out of a block of tiny cubes. every shape is a function that's negative inside and positive outside, in millimetres,
 # so parts can melt into each other with a real fillet the way forged and cast metal does
+import os
+
 import numpy as np
 from scipy import ndimage
+
+# how much finer than written every block gets carved. FINE=1 is a quick draft
+FINE = float(os.environ.get("FINE", 0.42))
+MOST = 26e6
 
 
 class Block:
     # the block of space a part gets carved from. low and high are its corners, step is how fine the cubes are
     def __init__(self, low, high, step):
-        self.low, self.step = np.asarray(low, np.float32), float(step)
+        # as fine as it can be without running out of memory
+        room = float(np.prod(np.asarray(high, float) - np.asarray(low, float)))
+        step = min(float(step), max(step * FINE, (room / MOST) ** (1 / 3)))
+        self.low, self.step = np.asarray(low, np.float32), step
         self.shape = tuple(int(np.ceil((b - a) / step)) + 1 for a, b in zip(low, high))
         self.line = [self.low[i] + np.arange(n, dtype=np.float32) * self.step for i, n in enumerate(self.shape)]
         self.x, self.y, self.z = (l.reshape([-1 if i == k else 1 for i in range(3)]) for k, l in enumerate(self.line))
@@ -101,6 +110,11 @@ def both(a, b, k=0.0):
 
 def cut(a, b, k=0.0):
     return both(a, -b, k)
+
+
+# two faces with the edge between them cut off flat, c wide, the way a mill does it
+def bevel(a, b, c):
+    return np.maximum(np.maximum(a, b), (a + b + c) * 0.70711)
 
 
 # a rod between two spots, it can taper
