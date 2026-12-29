@@ -4,8 +4,6 @@ import { DONE, THROUGH } from './range.ts';
 // the last hole to the piece at the booths. it's the real page the whole time, only with its controls put away
 
 const SEEN = 'rack-range';
-// how long the target may hang there waiting for the model, and when it's over no matter what
-const WAIT = 3200, LIMIT = WAIT + DONE * 1000 + 600;
 const SKIP_ON = ['pointerdown', 'wheel', 'keydown'] as const;
 
 type Shelf = Pick<Storage, 'getItem' | 'setItem'>;
@@ -31,21 +29,22 @@ export class WayIn {
 
   constructor() {
     this.page.classList.add('coming');
-    for (const e of SKIP_ON) addEventListener(e, this.end, { capture: true, passive: true });
-    this.timers.push(setTimeout(this.start, WAIT), setTimeout(this.end, LIMIT));
   }
 
   use(lane: Lane) { if (!this.over) { this.lane = lane; lane.hang(); } }
-  // the model is in place
-  ready() { this.start(); }
-
-  private readonly start = () => {
-    if (this.going || this.over) return;
+  get waiting() { return !this.going && !this.over; }
+  // everything is loaded and drawn once behind the loading screen, so nothing is left to stop it halfway
+  ready() {
+    if (!this.waiting) return;
+    if (!this.lane) return this.end();
     this.going = true;
-    this.lane?.fire();
+    this.lane.fire();
+    for (const e of SKIP_ON) addEventListener(e, this.end, { capture: true, passive: true });
     // the controls come in as you come out of the hole
     this.timers.push(setTimeout(() => this.page.classList.add('arriving'), THROUGH * 1000), setTimeout(this.end, DONE * 1000 + 300));
-  };
+  }
+  // something didn't load, so there's nothing to fly to
+  drop() { this.end(); }
 
   // done. also what any tap or key does, so nobody has to wait
   private readonly end = () => {

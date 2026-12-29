@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { PAINT, STUFF, WRITTEN, partsOf, type Build, type Mark, type Paint, type View } from './catalog.ts';
-import { CLOSE, DONE, Range, TARGET, THROUGH } from './range.ts';
+import { CLOSE, DONE, PUSH, Range, TARGET, THROUGH } from './range.ts';
 import { Film } from './film.ts';
+import { ended, frame, step } from './loading.ts';
 import { openRoom } from './room.ts';
 import { Stand } from './stand.ts';
 import { made, markPicture, noMarks, type Extra } from './surface.ts';
@@ -16,7 +17,9 @@ const files = new Map<string, Promise<THREE.Group>>();
 function load(name: string): Promise<THREE.Group> {
   let found = files.get(name);
   if (!found) {
-    found = loader.loadAsync(`./models/${name}.glb`).then(({ scene }) => {
+    step(name, 0);
+    found = loader.loadAsync(`./models/${name}.glb`, (e) => step(name, e.loaded, e.total)).then(({ scene }) => {
+      ended(name);
       scene.updateMatrixWorld(true);
       const parts: THREE.Mesh[] = [];
       scene.traverse((o) => { if (o instanceof THREE.Mesh) parts.push(o); });
@@ -33,7 +36,11 @@ function load(name: string): Promise<THREE.Group> {
         if (m.map) { for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8; continue; }
         const look = noMarks();
         o.userData.look = look;
-        o.material = made(STUFF[o.name] ?? 'matte', look);
+        // only parts with a carved texture use the last color channel
+        const tint = o.geometry.getAttribute('color') as THREE.BufferAttribute | undefined;
+        let bumpy = false;
+        if (tint?.itemSize === 4) for (let i = 0; i < tint.count && !bumpy; i++) bumpy = tint.getW(i) < 0.99;
+        o.material = made(STUFF[o.name] ?? 'matte', look, bumpy);
         metres(o);
       }
       return flat;
@@ -151,6 +158,18 @@ export class Stage {
 
   // the way in through the target: it hangs there, then the shots, then it's gone
   hang() { this.way = 0; this.firing = false; }
+  // draws one picture of every part of the page behind the loading screen, so the graphics card has it all ready.
+  // the first time something is drawn is always slow, and this way nobody sees it
+  async warm(film: boolean): Promise<void> {
+    const spots = film ? [0.3, PUSH, CLOSE + 0.05, THROUGH - 0.02, THROUGH + 0.02, (THROUGH + DONE) / 2, 0] : [];
+    step('warm', 0, 6e5);
+    const start = performance.now();
+    for (const [i, t] of spots.entries()) { this.way = t; await frame(); await frame(); step('warm', (4e5 * (i + 1)) / spots.length, 6e5); }
+    // then it waits for a few smooth frames in a row, but not forever
+    for (let good = 0, was = performance.now(); good < 5 && performance.now() - start < 6000;) { await frame(); const now = performance.now(); good = now - was < 60 ? good + 1 : 0; was = now; }
+    this.fresh = true;
+    ended('warm');
+  }
   fire() { this.firing = true; }
   over() { this.way = null; }
 
@@ -252,8 +271,8 @@ export class Stage {
     const shown = this.way === null || this.way > CLOSE;
     // the lamp hangs over your left shoulder, and its shadows only get drawn again when it moved
     const middle = this.box.getCenter(new THREE.Vector3()), reach = this.box.getSize(new THREE.Vector3()).length() * 0.62 || 1, { lamp } = this;
-    // while turning, the shadow and the mirror take turns, so no frame has to draw the piece three times
-    this.beat = (this.beat + 1) % 4;
+    // while turning, the shadow only gets redrawn every other frame
+    this.beat = (this.beat + 1) % 2;
     const turning = now < this.rested;
     if (shown && !(Math.abs(this.yaw - this.lit) < 0.002) && (!turning || this.beat === 1 || Number.isNaN(this.lit))) {
       this.lit = this.yaw;
@@ -287,7 +306,8 @@ export class Stage {
     const view = this.range.camera.matrixWorld.elements.map((n) => n.toFixed(4)).join() + W;
     if (view !== this.view || ++this.waited > 5) { this.view = view; this.waited = 0; renderer.setRenderTarget(film.soft); this.range.behind(renderer, clock); }
     camera.updateMatrixWorld(); camera.updateProjectionMatrix();
-    if (shown && (!turning || this.beat % 2 === 0)) stand.reflect(renderer, this.scene, camera, W, H, [stand.dust]);
+    // the mirror has to keep up with every frame, or the reflection lags and snaps back. it's drawn smaller while things move
+    if (shown) stand.reflect(renderer, this.scene, camera, W, H, [stand.dust], turning ? 3 : 2);
     renderer.setRenderTarget(film.shot); renderer.clear(); film.backdrop(); renderer.clearDepth();
     // the piece waits until the paper fills the view, or it would hang there beside the target
     if (shown) renderer.render(this.scene, camera);

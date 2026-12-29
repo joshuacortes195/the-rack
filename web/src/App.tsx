@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { extraIds, kindsOf, partsOf, readBuild, startBuild, writeBuild, type Build, type Item } from './catalog.ts';
+import { opened } from './loading.ts';
 import { Stage } from './stage.ts';
 import type { WayIn } from './wayin.ts';
 
@@ -17,7 +18,7 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
   const [said, setSaid] = useState('');
   // which half of the rack is open to pick from, or none while building
   const [picking, setPicking] = useState<Item['side'] | null>(null);
-  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), panel = useRef<HTMLElement>(null), nav = useRef<HTMLElement>(null), looks = useRef<HTMLDivElement>(null), scroll = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), panel = useRef<HTMLElement>(null), nav = useRef<HTMLElement>(null), looks = useRef<HTMLDivElement>(null), scroll = useRef<HTMLDivElement>(null), opening = useRef(false);
   const { item, size, finish, extras, specs } = partsOf(build);
 
   // starts the 3d room once, and tells it how much the panel covers
@@ -46,7 +47,12 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
     const ok = await stage.current?.show(b);
     clearTimeout(slow);
     setState(ok ? 'ready' : 'failed');
-    wayIn?.ready();
+    if (opening.current) return;
+    opening.current = true;
+    // the first time, everything gets drawn once behind the loading screen before the way in starts
+    if (ok) await stage.current?.warm(!!wayIn?.waiting);
+    opened();
+    if (ok) setTimeout(() => wayIn?.ready(), 250); else wayIn?.drop();
   }, [wayIn]);
   // the link in the address bar always matches what's on the stand
   useEffect(() => { void put(build); history.replaceState(null, '', writeBuild(build)); }, [build, put]);

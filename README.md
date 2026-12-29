@@ -45,6 +45,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 The last line follows rays of light around every model to work out its real shading.
 
+`models/far.py` runs once more over the grips and other rough parts. Carved bumps smaller than a dot on the screen turn into noise, so it stores what they look like on average and the page blends over to that from farther away.
+
 The light in the scene is a photo of a real studio, [Studio Small 08](https://polyhaven.com/a/studio_small_08) from Poly Haven (CC0). `models/room.py` packs it small for the page.
 
 This is about looks and catalog numbers only. Every number links to the page it came from. Brand names belong to their owners, and none of them have anything to do with this site.

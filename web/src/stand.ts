@@ -25,7 +25,8 @@ export class Stand {
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * (0.8 + 0.4 * gr(vD * 7.0) + 0.15 * gr(vD * 60.0));')
         .replace('#include <opaque_fragment>', `
           vec2 m = vM.xy / vM.w; vec4 sum = vec4(0.0); float turn = hs(gl_FragCoord.xy) * 6.283;
-          for (int i = 0; i < 12; i++) { float a = float(i) * 2.399963 + turn, r = sqrt((float(i) + 0.5) / 12.0) * (0.8 + 7.0 * roughnessFactor); sum += texture2D(seen, m + vec2(cos(a), sin(a)) * r * dot_); }
+          // one bad dot in the mirror would turn into a whole disc, so every sample is kept in range
+          for (int i = 0; i < 12; i++) { float a = float(i) * 2.399963 + turn, r = sqrt((float(i) + 0.5) / 12.0) * (0.8 + 7.0 * roughnessFactor); vec4 s = texture2D(seen, m + vec2(cos(a), sin(a)) * r * dot_); sum += clamp(s, vec4(0.0), vec4(vec3(3.0), 1.0)); }
           sum /= 12.0;
           float edge = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 5.0);
           // the piece covers up the room where its mirror image is
@@ -74,14 +75,14 @@ export class Stand {
   stale() { this.same = ''; }
 
   // draws the piece the way the polished top sees it
-  reflect(r: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, w: number, h: number, hide: THREE.Object3D[]) {
+  reflect(r: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, w: number, h: number, hide: THREE.Object3D[], less = 2) {
     const y = this.group.position.y;
     this.group.visible = camera.position.y > y + 0.002;
     if (!this.group.visible) return;
-    const now = [w, h, ...camera.matrixWorld.elements, ...camera.projectionMatrix.elements].map((n) => n.toFixed(4)).join();
+    const now = [w, h, less, ...camera.matrixWorld.elements, ...camera.projectionMatrix.elements].map((n) => n.toFixed(4)).join();
     if (now === this.same) return;
     this.same = now;
-    this.mirror.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); this.dot.value.set(2 / w, 2 / h);
+    this.mirror.setSize(Math.ceil(w / less), Math.ceil(h / less)); this.dot.value.set(2 / w, 2 / h);
     const { eye } = this, flip = new THREE.Matrix4().set(1, 0, 0, 0, 0, -1, 0, 2 * y, 0, 0, 1, 0, 0, 0, 0, 1), to = new THREE.Vector3(0, 0, -1).transformDirection(camera.matrixWorld);
     eye.position.copy(camera.position).applyMatrix4(flip);
     eye.up.set(0, -1, 0);

@@ -112,7 +112,8 @@ export const noMarks = (): Extra => {
 const DEEP: Partial<Record<Stuff, [number, number, number]>> = { rubber: [0.16, 0.14, 0.13], leather: [0.4, 0.2, 0.12], wood: [0.42, 0.24, 0.12], webbing: [0.22, 0.2, 0.2], limb: [0.2, 0.17, 0.14], string: [0.35, 0.3, 0.24] };
 
 // wood keeps its own pictures and only gets this shading when it has some
-export function made(stuff: Stuff, extra: Extra): THREE.MeshPhysicalMaterial {
+// bumpy parts carry the average of their bumps too, for when those are too small to see
+export function made(stuff: Stuff, extra: Extra, bumpy = false): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, extra);
@@ -121,7 +122,13 @@ export function made(stuff: Stuff, extra: Extra): THREE.MeshPhysicalMaterial {
     swap('#include <clearcoat_pars_fragment>', `#include <clearcoat_pars_fragment>\n${TOOLS}`);
     // the baked shading blocks light, it isn't a color
     swap('#include <color_fragment>', '');
-    swap('#include <clearcoat_normal_fragment_maps>', `float px = max(length(dFdx(vP)), length(dFdy(vP)));\n{${LOOK[stuff]}}
+    swap('#include <clearcoat_normal_fragment_maps>', `float px = max(length(dFdx(vP)), length(dFdy(vP)));
+      ${bumpy ? `
+      // from further back the carved texture turns into its own average, or it would crawl like static
+      float back_ = smoothstep(0.00018, 0.00045, px); vec2 lean = vColor.ba * 2.0 - 1.0;
+      vec3 calm = (viewMatrix * vec4(lean, sign(vN.z) * sqrt(max(0.0, 1.0 - dot(lean, lean))), 0.0)).xyz * faceDirection;
+      calm = mix(normal, calm, back_); normal = calm / max(length(calm), 0.05); nonPerturbedNormal = normal;` : ''}
+      {${LOOK[stuff]}}
       // letters stamped into the flat of a side. each one says which side it's on
       for (int i = 0; i < ${MOST_MARKS}; i++) {
         vec4 at = spots[i]; float side = rows[i].y;
@@ -134,7 +141,7 @@ export function made(stuff: Stuff, extra: Extra): THREE.MeshPhysicalMaterial {
         normal = bumped(normal, -0.00004 * ink, faceDirection);
       }`);
     swap('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-      float open_ = vColor.r, facing = saturate(dot(geometryNormal, geometryViewDir));
+      float open_ = ${bumpy ? 'mix(vColor.r, vColor.g, back_)' : 'vColor.r'}, facing = saturate(dot(geometryNormal, geometryViewDir));
       irradiance *= open_;${DEEP[stuff] ? `
       // light from the far side and around the corner, softened on its way through
       irradiance += (getIBLIrradiance(-geometryNormal) * 0.5 + getIBLIrradiance(normalize(geometryNormal + geometryViewDir)) * 0.5) * vec3(${DEEP[stuff]!.map((v) => v.toFixed(3)).join(', ')}) * (0.4 + 0.6 * open_);` : ''}
@@ -143,7 +150,7 @@ export function made(stuff: Stuff, extra: Extra): THREE.MeshPhysicalMaterial {
         clearcoatRadiance *= open_;
       #endif`);
   };
-  m.customProgramCacheKey = () => stuff;
+  m.customProgramCacheKey = () => stuff + bumpy;
   return m;
 }
 

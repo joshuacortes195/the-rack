@@ -7,9 +7,39 @@
     <meta name="theme-color" content="#131415" />
     <title>The Rack</title>
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <!-- the loading screen, in here so it's up right away -->
+    <style>
+      #loading { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 18px; background: #131415; color: #f1efeb; font: 500 15px/1.4 'Archivo Variable', system-ui, sans-serif; transition: opacity 420ms ease-out; }
+      #loading.leaving { opacity: 0; pointer-events: none; }
+      #loading b { font-size: 34px; font-weight: 800; font-stretch: 118%; letter-spacing: -0.02em; }
+      #loading p { margin: 0; color: #aba8a2; }
+      /* the bar fills as files arrive. the light running over it keeps moving while the machine is busy */
+      #loading i { position: relative; display: block; width: min(260px, 60vw); height: 4px; border-radius: 2px; overflow: hidden; background: #2c2e31; }
+      #loading i::before { content: ''; position: absolute; inset: 0; background: #ff6a13; transform-origin: left; transform: scaleX(var(--done, 0)); transition: transform 300ms ease-out; }
+      #loading i::after { content: ''; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent); animation: run 1.3s linear infinite; }
+      #loading.stuck :is(i, small) { display: none; }
+      /* only shows up when it takes really long */
+      #loading small { font-size: 14px; color: #aba8a2; opacity: 0; animation: late 400ms 25s forwards; }
+      @keyframes run { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+      @keyframes late { to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { #loading i::after { animation-duration: 4s; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="loading" role="status"><b>The Rack</b><i></i><p>Loading</p><small>Slow connection. If the bar is stuck, refresh the page.</small></div>
+    <script>
+      // if the code never gets here or breaks before the page is up, say so instead of loading forever
+      ['error', 'unhandledrejection'].forEach(function (name) {
+        addEventListener(name, function (e) {
+          var cover = document.getElementById('loading');
+          if (!cover || (e.target !== window && e.target.tagName !== 'SCRIPT')) return;
+          cover.classList.add('stuck');
+          cover.querySelector('p').textContent = "That didn't load. Refresh the page to try again.";
+        }, true);
+      });
+    </script>
+    <noscript><style>#loading { display: none !important; }</style></noscript>
+    <div id="root" inert></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

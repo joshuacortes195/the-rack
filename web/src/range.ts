@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ended, step } from './loading.ts';
 
 // the place: an indoor range, seen from down the lane toward the booths. it's one photo folded into a real room, so the camera can
 // move through it. the same room is there from the first bullet hole to the last click
@@ -152,7 +153,9 @@ export class Range {
   }
 
   async load(): Promise<void> {
+    step('range', 0);
     this.photo = await new THREE.TextureLoader().loadAsync('./range.webp');
+    ended('range');
     // past the photo's edge it folds back, close to the camera there's a bit of floor it never saw
     this.photo.wrapS = this.photo.wrapT = THREE.MirroredRepeatWrapping;
     this.photo.generateMipmaps = true;
