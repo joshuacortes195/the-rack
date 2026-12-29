@@ -168,6 +168,11 @@ const moved = (slot: Slot, [x, y, z]: readonly [number, number, number]): Slot =
   const add = (p: Placed): Placed => ({ ...p, at: [(p.at?.[0] ?? 0) + x, (p.at?.[1] ?? 0) + y, (p.at?.[2] ?? 0) + z] });
   return { ...slot, spot: [slot.spot[0] + x, slot.spot[1] + y, slot.spot[2] + z], parts: slot.parts.map((e) => ({ ...e, files: e.files.map(add), ...(e.with && { with: { ...e.with, files: e.with.files.map(add) } }) })) };
 };
+// a gun that skips some ar parts shouldn't still list them as things that get in the way
+const tidy = (slots: readonly Slot[]): readonly Slot[] => {
+  const here = new Set(slots.flatMap((k) => k.parts.map((p) => p.id)));
+  return slots.map((k) => ({ ...k, parts: k.parts.map((p) => p.not ? { ...p, not: p.not.filter((id) => here.has(id)) } : p) }));
+};
 const arSlot = (id: string) => AR_SLOTS.find((s) => s.id === id)!;
 // the sr-15 keeps its own handguard, and brings its own muzzle and flip up sights
 const SR15_SLOTS: readonly Slot[] = [
@@ -343,6 +348,32 @@ const SIC_SLOTS: readonly Slot[] = [
     { id: 'box', name: 'Box magazine', about: 'The big square one it comes with', files: [{ file: 'sic-mag' }], from: SIC, specs: [['Magazine', 'Detachable box']] },
   ] },
   { id: 'bipod', name: 'Bipod', spot: [0.9, -0.0334, 0], look: 'whole', parts: [bipod([0.9, -0.0334, 0])] },
+];
+const SCAR = 'https://fnamerica.com/products/rifles/fn-scar-16s/', TRG = 'https://www.sako.global/rifle/sako-trg-2242-a1';
+// the scar's rail sits 17 mm higher than an ar's and stops at its front sight
+const SCAR_SLOTS: readonly Slot[] = tidy([
+  ...['sight', 'magnifier'].map((id) => moved(arSlot(id), [0, 0.0174, 0])),
+  { ...arSlot('backup'), spot: [0.755, 0.075, 0], parts: [
+    { id: 'fnsights', name: 'FN flip up sights', about: 'The folding front and rear it comes with', files: [{ file: 'scar16-sight-rear' }, { file: 'scar16-sight-front' }], not: ['eagle', 'acog', 'g45', 'g33'], from: SCAR, specs: [['Backup sights', 'FN, folding']] },
+  ] },
+  moved(arSlot('laser'), [-0.078, 0.0174, 0]), moved(arSlot('switch'), [-0.09, 0.0174, 0]), moved(arSlot('light'), [-0.075, 0.0174, 0]), moved(arSlot('foregrip'), [-0.004, -0.0054, 0]),
+  { ...arSlot('bipod'), spot: [0.716, -0.03, 0], parts: [bipod([0.716, -0.0252, 0])] },
+  { id: 'muzzle', name: 'Muzzle', spot: [0.9, 0, 0], needs: true, look: 'muzzle', parts: [
+    { id: 'fnbrake', name: 'FN muzzle brake', about: 'Two ports on each side', files: [{ file: 'scar16-muzzle' }], from: SCAR, specs: [['Muzzle', 'Two port brake']] },
+  ] },
+  { id: 'magazine', name: 'Magazine', spot: [0.417, -0.08, 0], look: 'action', parts: [
+    { id: 'fnmag', name: '30 round magazine', about: 'The curved steel one it comes with, 5.56', files: [{ file: 'scar16-mag' }], from: SCAR, specs: [['Magazine', '30 rounds']] },
+  ] },
+]);
+const TRG_SLOTS: readonly Slot[] = [
+  matchScopes([0.45, 0.0649, 0]),
+  { id: 'muzzle', name: 'Muzzle', spot: [1.015, 0, 0], look: 'muzzle', parts: [
+    { id: 'cap', name: 'Thread protector', about: 'A cap over the bare threads', files: [{ file: 'trg22-protector' }], from: TRG, specs: [['Muzzle', 'Thread protector, M18x1']] },
+  ] },
+  { id: 'magazine', name: 'Magazine', spot: [0.447, -0.075, 0], look: 'action', parts: [
+    { id: 'box', name: 'Box magazine', about: 'The flush steel one it comes with', files: [{ file: 'trg22-mag' }], from: TRG, specs: [['Magazine', 'Detachable box']] },
+  ] },
+  { id: 'bipod', name: 'Bipod', spot: [0.846, -0.0268, 0], look: 'whole', parts: [bipod([0.846, -0.0268, 0])] },
 ];
 // a rifle built from parts: bare stainless action and barrel, everything else black
 const build = (color: string): Record<string, Paint> => ({
@@ -689,6 +720,48 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.87, 0, 0], span: 0.24, yaw: 0.6, pitch: 0.2 },
     ],
     from: SPEAR, page: 'Primary Arms',
+  },
+  {
+    id: 'scar-16s', side: 'rifles', kind: 'Semi-auto', brand: 'FN', name: 'SCAR 16S', about: 'A piston 5.56 with a one piece rail, a folding stock and M-LOK all the way around.',
+    files: ['scar16-body', 'scar16-stock', 'scar16-grip', 'scar16-sling-socket'],
+    sizeName: 'Barrel', shows: '16', sizes: [{ id: '16', name: '16.25 in', specs: [['Caliber', '5.56x45 mm'], ['Barrel', '16.25 in'], ['Overall', '34.75 to 37.25 in'], ['Weight', '8.7 lb']] }],
+    specs: [['System', 'Short stroke piston'], ['Stock', 'Folding, 6 positions']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black', swatch: '#2b2c2f', paint: { riser: ['#525356', 0.48, 0.55], poly: ['#4c4d50', 0.64, 0], grip: ['#4a4b4d', 0.76, 0], hard: ['#4a4b4e', 0.46, 0.6], rubber: ['#434447', 0.82, 0], magazine: ['#47484b', 0.44, 0.5], barrel: ['#55565a', 0.4, 0.7], bolt: ['#5f5850', 0.36, 0.8], action: ['#3c3d40', 0.44, 0.6], steel: ['#b4b0a8', 0.3, 0.95], knobs: ['#55565a', 0.42, 0.6], studs: ['#5a5b5f', 0.32, 0.85], screws: ['#66676b', 0.34, 0.85], trigger: ['#505154', 0.36, 0.8], sights: ['#4a4b4e', 0.46, 0.6] } },
+      { id: 'fde', name: 'FDE', swatch: '#9a8261', paint: { riser: ['#9a8261', 0.48, 0.25], poly: ['#95815f', 0.64, 0], grip: ['#8b7757', 0.76, 0], hard: ['#4a4b4e', 0.46, 0.6], rubber: ['#434447', 0.82, 0], magazine: ['#47484b', 0.44, 0.5], barrel: ['#55565a', 0.4, 0.7], bolt: ['#5f5850', 0.36, 0.8], action: ['#3c3d40', 0.44, 0.6], steel: ['#b4b0a8', 0.3, 0.95], knobs: ['#55565a', 0.42, 0.6], studs: ['#5a5b5f', 0.32, 0.85], screws: ['#66676b', 0.34, 0.85], trigger: ['#505154', 0.36, 0.8], sights: ['#4a4b4e', 0.46, 0.6] } },
+    ],
+    slots: SCAR_SLOTS, start: 'fnsights.fnbrake', kit: 'exps3.fnsights.ngal.scout.axon.claw.fnbrake.fnmag',
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.464, -0.05, 0], span: 1.05, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Receiver', at: [0.37, -0.02, 0], span: 0.36, yaw: -0.4, pitch: 0.2 },
+      { id: 'front', name: 'Front', at: [0.68, 0.01, 0], span: 0.38, yaw: -0.6, pitch: 0.3 },
+      { id: 'stock', name: 'Stock', at: [0.12, -0.03, 0], span: 0.34, yaw: 0.3, pitch: 0.12 },
+      { id: 'sight', name: 'Sight', at: [0.36, 0.085, 0], span: 0.32, yaw: 2.75, pitch: 0.2 },
+      { id: 'other', name: 'Left side', at: [0.464, -0.05, 0], span: 1.05, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.88, 0, 0], span: 0.22, yaw: 0.6, pitch: 0.2 },
+    ],
+    from: SCAR, page: 'FN',
+  },
+  {
+    id: 'trg-42', side: 'rifles', kind: 'Bolt action', brand: 'Sako', name: 'TRG 42 A1', about: 'A Finnish precision rifle in .338, with a chassis, a folding stock and a long M-LOK front.',
+    files: ['trg22-body', 'trg22-forend', 'trg22-stock'],
+    sizeName: 'Barrel', shows: '20', sizes: [{ id: '20', name: '20 in', specs: [['Caliber', '.338 Lapua Magnum'], ['Barrel', '20 in (508 mm), cold hammer forged'], ['Overall', '40.2 in (1020 mm)'], ['Weight', '12.1 lb (5.5 kg)']] }],
+    specs: [['Trigger', 'Two stage'], ['Muzzle thread', 'M18x1'], ['Metal', 'Phosphated']],
+    finishName: 'Stock', finishes: [
+      { id: 'black', name: 'Black', swatch: '#33353a', paint: { coated: ['#54575c', 0.5, 0.12], receiver: ['#4f5257', 0.42, 0.65], barrel: ['#45474b', 0.42, 0.65], steel: ['#45474b', 0.42, 0.65], stainless: ['#c9cbce', 0.28, 1], shroud: ['#5a5d61', 0.4, 0.7], handle: ['#5a5d61', 0.38, 0.75], knobs: ['#46484c', 0.42, 0.6], hard: ['#46484c', 0.46, 0.6], screws: ['#5a5c60', 0.34, 0.85], guard: ['#46484c', 0.46, 0.3], trigger: ['#46484c', 0.36, 0.8], grip: ['#484b50', 0.76, 0], poly: ['#484b50', 0.68, 0], pad: ['#4d5055', 0.66, 0], rubber: ['#3b3c3f', 0.82, 0], magazine: ['#4c4f53', 0.44, 0.5] } },
+      { id: 'olive', name: 'Olive Drab Green', swatch: '#5b5a4b', paint: { coated: ['#625f4c', 0.5, 0.12], receiver: ['#4f5257', 0.42, 0.65], barrel: ['#45474b', 0.42, 0.65], steel: ['#45474b', 0.42, 0.65], stainless: ['#55565a', 0.28, 1], shroud: ['#5a5d61', 0.4, 0.7], handle: ['#5a5d61', 0.38, 0.75], knobs: ['#46484c', 0.42, 0.6], hard: ['#46484c', 0.46, 0.6], screws: ['#5a5c60', 0.34, 0.85], guard: ['#46484c', 0.46, 0.3], trigger: ['#46484c', 0.36, 0.8], grip: ['#484b50', 0.76, 0], poly: ['#484b50', 0.68, 0], pad: ['#4d5055', 0.66, 0], rubber: ['#3b3c3f', 0.82, 0], magazine: ['#4c4f53', 0.44, 0.5] } },
+      { id: 'field', name: 'Field Drab', swatch: '#8f7350', paint: { coated: ['#8f7350', 0.5, 0.12], receiver: ['#4f5257', 0.42, 0.65], barrel: ['#45474b', 0.42, 0.65], steel: ['#45474b', 0.42, 0.65], stainless: ['#55565a', 0.28, 1], shroud: ['#5a5d61', 0.4, 0.7], handle: ['#5a5d61', 0.38, 0.75], knobs: ['#46484c', 0.42, 0.6], hard: ['#46484c', 0.46, 0.6], screws: ['#5a5c60', 0.34, 0.85], guard: ['#8f7350', 0.46, 0.3], trigger: ['#46484c', 0.36, 0.8], grip: ['#94795a', 0.76, 0], poly: ['#94795a', 0.68, 0], pad: ['#8a6d4e', 0.66, 0], rubber: ['#3b3c3f', 0.82, 0], magazine: ['#4c4f53', 0.44, 0.5] } },
+    ],
+    slots: TRG_SLOTS, start: 'cap', kit: 'zco.cap.box.bipod',
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.51, -0.05, 0], span: 1.14, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Action', at: [0.44, -0.02, 0], span: 0.36, yaw: -0.45, pitch: 0.22 },
+      { id: 'stock', name: 'Stock', at: [0.13, -0.06, 0], span: 0.38, yaw: -0.35, pitch: 0.12 },
+      { id: 'front', name: 'Front', at: [0.76, 0, 0], span: 0.4, yaw: -0.5, pitch: 0.25 },
+      { id: 'other', name: 'Left side', at: [0.51, -0.05, 0], span: 1.14, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.97, 0, 0], span: 0.22, yaw: 0.7, pitch: 0.2 },
+    ],
+    from: TRG, page: 'Sako',
   },
   {
     id: 'sic', side: 'rifles', kind: 'Bolt action', brand: 'Seekins Precision', name: 'SIC', about: 'A magnum bolt gun that swaps calibers, with a carbon wrapped barrel and a folding stock.',
