@@ -32,6 +32,10 @@ MORE = {"benellim4-body": ["benellim4-stock", "benellim4-forend", "benellim4-rai
         "glock17-body": ["glock17-front", "glock17-rear"], "glock17-front": ["glock17-body"], "glock17-rear": ["glock17-body"], "glock17-mag": ["glock17-body"], "glock17-plate": ["glock17-body"],
         "sic-body": ["sic-stock", "sic-grip"], "sic-stock": ["sic-body"], "sic-grip": ["sic-body"], "sic-mag": ["sic-body"], "sic-protector": ["sic-body"], "sic-suppressor": ["sic-body"],
         "henry-body": ["henry-stock", "henry-forend"], "henry-stock": ["henry-body"], "henry-forend": ["henry-body"], "henry-sights": ["henry-body"], "rail-henry": ["henry-body"],
+        "czshadow2-body": ["czshadow2-grips", "czshadow2-front", "czshadow2-rear"], "czshadow2-grips": ["czshadow2-body"], "czshadow2-front": ["czshadow2-body"], "czshadow2-rear": ["czshadow2-body"], "czshadow2-mag": ["czshadow2-body", "czshadow2-grips"],
+        "prodigy-body": ["prodigy-grip", "prodigy-front"], "prodigy-grip": ["prodigy-body", "prodigy-magwell"], "prodigy-magwell": ["prodigy-grip"], "prodigy-mag": ["prodigy-body", "prodigy-grip", "prodigy-magwell"], "prodigy-plate": ["prodigy-body"], "prodigy-rear": ["prodigy-body", "prodigy-plate"], "prodigy-deck": ["prodigy-body"], "prodigy-front": ["prodigy-body"],
+        "hellcatpro-body": ["hellcatpro-front", "hellcatpro-rear"], "hellcatpro-front": ["hellcatpro-body"], "hellcatpro-rear": ["hellcatpro-body"], "hellcatpro-mag": ["hellcatpro-body"], "hellcatpro-plate": ["hellcatpro-body"],
+        "dot507k": [], "tlr7x": [], "plate507k": [],
         "dot507": ["glock19-metal", "glock19-frame"], "python-rubber": ["python-metal"], "python-pau": ["python-metal"], "sga870": ["remington870-metal", "remington870-fore"], "moe870": ["remington870-metal", "remington870-butt"],
         "elg1895": ["marlin1895-metal", "marlin1895-fore", "marlin1895-cap"], "elghand1895": ["marlin1895-metal", "marlin1895-butt"], "x22": ["ruger1022-metal"],
         "apex-sight": ["apex32"], "apex-bar": ["apex32"], "apex-rest": ["apex32"], "apex-quiver": ["apex32"], "title-bar": ["title36"], "atfex-sight": ["atfex"], "atfex-rod": ["atfex"]}

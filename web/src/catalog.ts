@@ -79,6 +79,9 @@ export const OWN: Record<string, Record<string, Paint>> = {
   x300: { hard: ['#4b4c4f', 0.44, 0.65], poly: ['#3f4042', 0.66, 0], screws: ['#77787b', 0.3, 0.9], steel: ['#6d6e71', 0.32, 0.9], polished: ['#d9dadc', 0.08, 1] },
   acog: { hard: ['#4c4d50', 0.56, 0.5], screws: ['#3c3d3f', 0.4, 0.7], orange: ['#e0262f', 0.3, 0], window: ['#e9e4e4', 0.05, 0], lens: ['#17322a', 0.03, 0.35] },
   hs510c: { hard: ['#4e4f52', 0.5, 0.6], screws: ['#5b5c5f', 0.36, 0.8], button: ['#48494b', 0.66, 0], steel: ['#8b8c8f', 0.3, 0.9], glass: ['#39405c', 0.05, 0.2], window: ['#b8762a', 0.03, 0.1] },
+  dot507k: { hard: ['#4a4b4e', 0.5, 0.6], button: ['#3b3c3f', 0.6, 0.1], window: ['#a8652f', 0.03, 0.1], screws: ['#5b5c5f', 0.34, 0.85] },
+  plate507k: { hard: ['#4a4b4e', 0.5, 0.6] },
+  tlr7x: { hard: ['#4b4c4f', 0.48, 0.6], poly: ['#434447', 0.64, 0], steel: ['#5f6064', 0.34, 0.9], screws: ['#5a5b5f', 0.32, 0.9], polished: ['#d9dadc', 0.08, 1] },
   dot507: { hard: ['#4a4b4e', 0.5, 0.6], button: ['#343538', 0.66, 0], glass: ['#1b1236', 0.03, 0.2], window: ['#7a4632', 0.03, 0.1], screws: ['#101113', 0.3, 0.8] },
   t2: { hard: ['#48494c', 0.56, 0.5], button: ['#3d3e40', 0.6, 0.2], screws: ['#6a6b6e', 0.34, 0.85], ruby: ['#8a4a14', 0.04, 0.4] },
   mvg: { poly: ['#4a4b4d', 0.68, 0], screws: ['#55565a', 0.34, 0.85] },
@@ -220,6 +223,20 @@ const coverSlots = (gun: string, x: number, dot: readonly [number, number] | nul
     { id: 'cover', name: 'Cover plate', about: 'How it ships, with nothing on top of the slide', files: [{ file: `${gun}-plate` }], from, specs: [] },
     { id: 'h507c', name: 'Holosun 507C X2', about: 'Open red dot with a solar cell, set down into the slide', files: [{ file: 'dot507', at: [dot[0], dot[1], 0] as const }], from: 'https://www.holosun.com/products/hs507c-x2', specs: [['Red dot', 'Holosun HS507C-X2, 1.78 x 1.15 x 1.15 in, 1.5 oz'] as const] },
   ] }] : []),
+  { id: 'magazine', name: 'Magazine', spot: [mag[0], mag[1], 0], look: 'grip', parts: [
+    { id: 'mag', name: `${rounds} round magazine`, about: 'The one it ships with', files: [{ file: `${gun}-mag` }], from, specs: [['Magazine', `${rounds} rounds`]] },
+  ] },
+];
+// the short dot and light for small guns. the plate only goes under it on slides cut for another pattern
+const HELLCAT = 'https://www.springfield-armory.com/hellcat-series-handguns/hellcat-pro-handguns/hellcat-pro-osp-9mm-handgun-15-round/', PRODIGY = 'https://www.springfield-armory.com/1911-ds-series-handguns/1911-ds-prodigy-handguns/1911-ds-prodigy-4-25-aos-9mm-handgun/';
+const SHADOW = 'https://www.czfirearms.com/en-us/products/pistols/cz-shadow-2-series/cz-shadow-2';
+const tlr7x = (x: number, y: number): Extra => ({ id: 'tlr7x', name: 'Streamlight TLR-7 X sub', about: '725 lumens in a light made short for small guns, with a paddle on each side', files: [{ file: 'tlr7x', at: [x, y, 0] }], from: 'https://www.streamlight.com/products/detail/tlr-7-sub', specs: [['Light', 'Streamlight TLR-7 X sub, 725 lumens, 2.51 in']] });
+const smallSlots = (gun: string, dot: readonly [number, number], light: readonly [number, number], mag: readonly [number, number], rounds: string, from: string, plate = false): readonly Slot[] => [
+  { id: 'light', name: 'Light', spot: [light[0], light[1], 0], look: 'muzzle', parts: [tlr7x(light[0], light[1])] },
+  { id: 'optic', name: 'Optic', spot: [dot[0] + 0.021, 0.012, 0], top: true, needs: true, look: 'sights', parts: [
+    { id: 'cover', name: 'Cover plate', about: 'How it ships, with nothing on top of the slide', files: [{ file: `${gun}-plate` }], from, specs: [] },
+    { id: 'h507k', name: 'Holosun 507K X2', about: plate ? 'The slim red dot for carry guns, on a thin adapter plate' : 'The slim red dot for carry guns, set down into the slide', files: [{ file: 'dot507k', at: [dot[0], dot[1] + (plate ? 0.0012 : 0), 0] }, ...(plate ? [{ file: 'plate507k', at: [dot[0], dot[1], 0] as const }] : [])], from: 'https://www.holosun.com/products/hs507k-x2', specs: [['Red dot', 'Holosun HS507K-X2, 1.6 x 0.98 x 0.95 in, 1 oz'], ...(plate ? [['Plate', 'Night Fision 507K/407K plate'] as const] : [])] },
+  ] },
   { id: 'magazine', name: 'Magazine', spot: [mag[0], mag[1], 0], look: 'grip', parts: [
     { id: 'mag', name: `${rounds} round magazine`, about: 'The one it ships with', files: [{ file: `${gun}-mag` }], from, specs: [['Magazine', `${rounds} rounds`]] },
   ] },
@@ -460,7 +477,7 @@ export const ITEMS: readonly Item[] = [
   },
   {
     id: 'canik-mc9', side: 'pistols', kind: 'Compact', brand: 'Canik', name: 'METE MC9', about: 'The little one for carrying, with a rail, a slide cut for a dot and three backstraps.',
-    files: ['canikmc9-body', 'canikmc9-backstrap', 'canikmc9-plate', 'canikmc9-front', 'canikmc9-rear'], marks: [{ text: 'METE MC9', x: 0.084, y: -0.0005, w: 0.019, h: 0.0032, side: -1, on: ['receiver'], ink: '#85868a' }],
+    files: ['canikmc9-body', 'canikmc9-backstrap', 'canikmc9-front', 'canikmc9-rear'], marks: [{ text: 'METE MC9', x: 0.084, y: -0.0005, w: 0.019, h: 0.0032, side: -1, on: ['receiver'], ink: '#85868a' }],
     sizeName: 'Barrel', shows: '319', sizes: [{ id: '319', name: '3.19 in', specs: [['Caliber', '9x19 mm'], ['Barrel', '3.19 in'], ['Overall', '6.1 in'], ['Height', '4.52 in'], ['Width', '1.16 in'], ['Weight', '21.27 oz']] }],
     specs: [['Frame', 'Polymer'], ['Optics', 'Slide cut under a cover plate']],
     finishName: 'Finish', finishes: [
@@ -468,7 +485,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'fde', name: 'FDE', swatch: '#8d7a60', paint: striker('#93805f', '#93805f', '#857456', '#b8373b') },
       { id: 'two', name: 'Two-Tone', swatch: 'linear-gradient(#2b2c2f 50%, #8d7a60 50%)', paint: striker('#505358', '#93805f', '#857456', '#b8373b') },
     ],
-    slots: coverSlots('canikmc9', 0.036, null, [0.03, -0.098], '12', MC9), start: '', kit: 'mag',
+    slots: smallSlots('canikmc9', [0.0156, 0.0054], [0.1415, -0.0287], [0.03, -0.098], '12', MC9), start: 'cover', kit: 'tlr7x.h507k.mag',
     views: [
       { id: 'whole', name: 'Whole pistol', at: [0.0775, -0.044, 0], span: 0.21, yaw: -0.3, pitch: 0.16 },
       { id: 'left', name: 'Left side', at: [0.0775, -0.044, 0], span: 0.21, yaw: 2.85, pitch: 0.14 },
@@ -477,6 +494,46 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.135, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
     ],
     from: MC9, page: 'Canik',
+  },
+  {
+    id: 'shadow-2', side: 'pistols', kind: 'Full size', brand: 'CZ', name: 'Shadow 2', about: 'An all steel competition gun with checkered straps and blue aluminum grips.',
+    files: ['czshadow2-body', 'czshadow2-grips', 'czshadow2-front', 'czshadow2-rear'], marks: [{ text: 'CZ SHADOW 2   9x19', x: 0.112, y: 0.002, w: 0.062, h: 0.0042, side: -1, on: ['receiver'], ink: '#9a9b9f' }],
+    sizeName: 'Barrel', shows: '47', sizes: [{ id: '47', name: '4.7 in', specs: [['Caliber', '9x19 mm'], ['Barrel', '4.7 in'], ['Overall', '8.5 in'], ['Height', '6.2 in'], ['Width', '1.3 in'], ['Weight', '46.5 oz']] }],
+    specs: [['Frame', 'Steel'], ['Grips', 'Duralumin'], ['Trigger', 'SA/DA, 3.4 lb single, 10.3 lb double']],
+    finishName: 'Finish', finishes: [
+      { id: 'blue', name: 'Black and blue', swatch: 'linear-gradient(#2b2c2f 50%, #2f93b4 50%)', paint: { receiver: ['#5a5c60', 0.44, 0.65], barrel: ['#55565a', 0.26, 0.9], hard: ['#4e4f52', 0.42, 0.65], grip: ['#1f86ab', 0.42, 0.6], polished: ['#e2e3e4', 0.36, 1], steel: ['#a9abad', 0.26, 1], screws: ['#6a6b6e', 0.32, 0.85], sights: ['#4a4b4e', 0.46, 0.6], magazine: ['#47484b', 0.46, 0.5], button: ['#e0201c', 0.4, 0], orange: ['#e8261c', 0.22, 0] } },
+    ],
+    slots: [
+      { id: 'magazine', name: 'Magazine', spot: [0.03, -0.122, 0], look: 'grip', parts: [
+        { id: 'mag', name: 'Magazine with a +2 pad', about: "The long one in the maker's photos", files: [{ file: 'czshadow2-mag' }], from: SHADOW, specs: [] },
+      ] },
+    ], start: '', kit: 'mag',
+    views: [
+      { id: 'whole', name: 'Whole pistol', at: [0.108, -0.058, 0], span: 0.28, yaw: -0.3, pitch: 0.16 },
+      { id: 'left', name: 'Left side', at: [0.108, -0.058, 0], span: 0.28, yaw: 2.85, pitch: 0.14 },
+      { id: 'grip', name: 'Grip', at: [0.045, -0.075, 0], span: 0.13, yaw: -0.45, pitch: 0.08 },
+      { id: 'sights', name: 'Sights', at: [0.043, 0.006, 0], span: 0.13, yaw: -1.1, pitch: 0.5 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.2, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
+    ],
+    from: SHADOW, page: 'CZ',
+  },
+  {
+    id: 'hellcat-pro', side: 'pistols', kind: 'Compact', brand: 'Springfield Armory', name: 'Hellcat Pro OSP', about: 'A slim 9 mm for carrying that still holds 15, with rough texture all over the grip.',
+    files: ['hellcatpro-body', 'hellcatpro-front', 'hellcatpro-rear'], marks: [{ text: 'HELLCAT PRO', x: 0.094, y: 0, w: 0.026, h: 0.0034, side: -1, on: ['receiver'], ink: '#85868a' }],
+    sizeName: 'Barrel', shows: '37', sizes: [{ id: '37', name: '3.7 in', specs: [['Caliber', '9 mm'], ['Barrel', '3.7 in hammer forged, Melonite'], ['Overall', '6.6 in'], ['Height', '4.8 in'], ['Width', '1.0 in'], ['Weight', '21 oz']] }],
+    specs: [['Slide', 'Billet, Melonite, optic ready'], ['Frame', 'Black polymer, Adaptive Grip Texture']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black', swatch: '#26272a', paint: { receiver: ['#55565a', 0.44, 0.65], coated: ['#4c4d50', 0.66, 0], grip: ['#434447', 0.8, 0], trigger: ['#4a4b4e', 0.5, 0.2], screws: ['#6a6c70', 0.34, 0.85], sights: ['#46474a', 0.5, 0.4], magazine: ['#47484b', 0.6, 0.05], hard: ['#4e4f52', 0.44, 0.65], steel: ['#6d6e71', 0.3, 0.9], studs: ['#b9babc', 0.26, 1], bead: ['#e9efd8', 0.3, 0], fiber: ['#b8e08a', 0.25, 0] } },
+    ],
+    slots: smallSlots('hellcatpro', [0.0193, 0.0034], [0.1465, -0.0287], [0.0264, -0.107], '15', HELLCAT, true), start: 'cover', kit: 'tlr7x.h507k.mag',
+    views: [
+      { id: 'whole', name: 'Whole pistol', at: [0.084, -0.048, 0], span: 0.225, yaw: -0.3, pitch: 0.16 },
+      { id: 'left', name: 'Left side', at: [0.084, -0.048, 0], span: 0.225, yaw: 2.85, pitch: 0.14 },
+      { id: 'grip', name: 'Grip', at: [0.045, -0.075, 0], span: 0.13, yaw: -0.45, pitch: 0.08 },
+      { id: 'sights', name: 'Sights', at: [0.036, 0.006, 0], span: 0.13, yaw: -1.1, pitch: 0.5 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.155, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
+    ],
+    from: HELLCAT, page: 'Springfield',
   },
   {
     id: 'staccato-p', side: 'pistols', kind: '2011', brand: 'Staccato', name: 'P', about: 'The duty size 2011, with a steel frame, a heavy bull barrel and a flared magwell.',
@@ -506,7 +563,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'stainless', name: 'Stainless', swatch: '#c9ccd0', paint: race('#c4c8ca', '#e4e8e9', '#7a7c7c') },
       { id: 'dlc', name: 'Black DLC', swatch: '#2b2c2f', paint: race('#55565a', '#5d5e62', '#7a7c7c') },
     ],
-    slots: pistolSlots('staccatocs', 0.0625, [0.0182, -0.0022], [0.039, -0.122], '15', [0.164, -0.0285], STACCATO_CS), start: 'irons', kit: 'x300.h507c.mag',
+    slots: pistolSlots('staccatocs', 0.0625, [0.0182, -0.0022], [0.039, -0.122], '15', [0.164, -0.0285], STACCATO_CS).map((k) => k.id === 'light' ? { ...k, parts: [...k.parts, tlr7x(0.1495, -0.0286)] } : k), start: 'irons', kit: 'tlr7x.h507c.mag',
     views: [
       { id: 'whole', name: 'Whole pistol', at: [0.09, -0.055, 0], span: 0.25, yaw: -0.3, pitch: 0.16 },
       { id: 'left', name: 'Left side', at: [0.09, -0.055, 0], span: 0.25, yaw: 2.85, pitch: 0.14 },
@@ -515,6 +572,24 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.155, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
     ],
     from: STACCATO_CS, page: 'Staccato',
+  },
+  {
+    id: 'prodigy', side: 'pistols', kind: '2011', brand: 'Springfield Armory', name: '1911 DS Prodigy', about: 'A double stack 1911 with a bull barrel, a flared magwell and a slide cut for a dot.',
+    files: ['prodigy-body', 'prodigy-grip', 'prodigy-magwell', 'prodigy-front'], marks: [{ text: 'PRODIGY', x: 0.1215, y: -0.005, w: 0.019, h: 0.0026, side: -1, on: ['receiver'], ink: '#85868a' }],
+    sizeName: 'Barrel', shows: '425', sizes: [{ id: '425', name: '4.25 in', specs: [['Caliber', '9 mm'], ['Barrel', '4.25 in stainless bull'], ['Overall', '7.8 in'], ['Height', '5.5 in'], ['Weight', '32.5 oz']] }],
+    specs: [['Slide and frame', 'Forged carbon steel, black Cerakote'], ['Grip', 'Polymer'], ['Guide rod', 'Two piece, full length']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black Cerakote', swatch: '#2b2c2f', paint: { ...race('#d3d4d5', '', '#6b6c6f'), receiver: ['#58595c', 0.5, 0.45], steel: ['#8f9194', 0.28, 1], fiber: ['#6fd08a', 0.22, 0] } },
+    ],
+    slots: pistolSlots('prodigy', 0.062, [0.0132, -0.0026], [0.033, -0.118], '17', [0.1662, -0.0284], PRODIGY).map((k) => k.id === 'optic' ? { ...k, parts: k.parts.map((p) => p.id === 'irons' ? { ...p, files: [...p.files, { file: 'prodigy-rear' }] } : p) } : k), start: 'irons', kit: 'x300.h507c.mag',
+    views: [
+      { id: 'whole', name: 'Whole pistol', at: [0.1, -0.054, 0], span: 0.26, yaw: -0.3, pitch: 0.16 },
+      { id: 'left', name: 'Left side', at: [0.1, -0.054, 0], span: 0.26, yaw: 2.85, pitch: 0.14 },
+      { id: 'grip', name: 'Grip', at: [0.045, -0.075, 0], span: 0.13, yaw: -0.45, pitch: 0.08 },
+      { id: 'sights', name: 'Sights', at: [0.055, 0.006, 0], span: 0.13, yaw: -1.1, pitch: 0.5 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.18, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
+    ],
+    from: PRODIGY, page: 'Springfield',
   },
   {
     id: 'operator', side: 'pistols', kind: '1911', brand: 'Springfield Armory', name: '1911 Operator AOS', about: 'A full size .45 with a light rail, a slide cut for a red dot and rough G10 grips.',

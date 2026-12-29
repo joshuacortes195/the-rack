@@ -5,6 +5,7 @@ import sys
 import numpy as np
 
 import operator1911 as op
+import prodigy as pro
 import staccatop as p
 from plain import glue, skin, write
 from solid import Block, both
@@ -24,6 +25,7 @@ PLATES = {
     "staccatop": lambda: deck(p.crown, p.SIDE, 0, (43.2, 88.6, 5.4, 7.1), (33.4, 42.9, 7.1, 12.6)),
     "staccatocs": lambda: deck(p.crown, p.SIDE, -3.7, (43.2, 88.6, 5.4, 7.1), (33.4, 42.9, 7.1, 12.6)),
     "operator1911": lambda: deck(op.crown, op.SIDE, 0, (33.2, 84.8, 3.9, 6.4), (28.6, 32.9, 6.3, 12.6), (79.4, 84.8, 6.0, 12.6)),
+    "prodigy": lambda: deck(pro.crown, pro.SIDE, 0, (34.5, 86.7, 4.2, 6.7), (29.8, 34.2, 6.6, 12.6), (80.9, 86.7, 6.3, 12.6)),
 }
 
 if __name__ == "__main__":
