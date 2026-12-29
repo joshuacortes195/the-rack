@@ -3,10 +3,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { PAINT, STUFF, WRITTEN, partsOf, type Build, type Mark, type Paint, type View } from './catalog.ts';
 import { CLOSE, DONE, PUSH, Range, TARGET, THROUGH } from './range.ts';
+import { Dust } from './dust.ts';
 import { Film } from './film.ts';
 import { ended, frame, step } from './loading.ts';
 import { openRoom } from './room.ts';
-import { Stand } from './stand.ts';
 import { made, markPicture, noMarks, type Extra } from './surface.ts';
 
 // the range: one item in front of the booths, in the light of that same room, and a camera that glides between spots
@@ -61,7 +61,7 @@ function metres(o: THREE.Mesh) {
   o.position.set(0, 0, 0); o.scale.set(1, 1, 1);
 }
 
-// how steep the camera looks down at the table. it never changes
+// how steep the camera looks down. it never changes
 const LOOK = 0.16;
 // how many pictures go into a view that holds still
 const STACK = 16;
@@ -89,9 +89,9 @@ export class Stage {
   // leaves the room out, for taking pictures of just the piece
   private readonly alone = new URLSearchParams(location.search).has('alone');
   private last = 0; private frame = 0;
-  // the lamp that casts the shadows, the stand under the piece, and the film everything ends up on
+  // the lamp that casts the shadows, the dust in the air, and the film everything ends up on
   private readonly lamp = new THREE.DirectionalLight('#fff1dd', 4.2);
-  private readonly stand = new Stand(); private readonly film: Film;
+  private readonly dust = new Dust(); private readonly film: Film;
   private readonly box = new THREE.Box3();
   // what the camera saw last frame, for motion blur
   private readonly was = new THREE.Matrix4(); private readonly wasBack = new THREE.Matrix4(); private fresh = true;
@@ -99,7 +99,7 @@ export class Stage {
   private view = ''; private waited = 0;
   // how many pictures of a view that holds still are in, and what it looked like
   private held = 0; private pose = '';
-  private rested = 0; private lift = 0;
+  private rested = 0;
   private quality = 1; private readonly steady = new URLSearchParams(location.search).has('steady'); private pace = 16; private settled = 0; private lit = '';
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly tidy: (() => void)[] = [];
@@ -116,12 +116,12 @@ export class Stage {
     const { lamp } = this;
     lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.radius = 3; lamp.shadow.normalBias = 0.0006; lamp.shadow.bias = -0.0004;
     this.scene.add(this.holder, lamp, lamp.target);
-    if (!this.alone) this.scene.add(this.stand.group, this.stand.dust);
+    if (!this.alone) this.scene.add(this.dust.points);
     this.listen();
     this.frame = requestAnimationFrame(this.tick);
   }
 
-  // puts a build on the stand. says false when a model couldn't load
+  // puts a build on show. says false when a model couldn't load
   async show(build: Build): Promise<boolean> {
     const { item, finish, extras } = partsOf(build);
     const key = this.wanted = JSON.stringify([build.item, build.finish, build.extra]);
@@ -141,7 +141,7 @@ export class Stage {
       const size = box.getSize(new THREE.Vector3());
       this.widest = Math.max(size.x, size.y) * 1.25;
       this.made++;
-      this.box.copy(box); this.stand.under(box); this.stand.stale(); this.lit = '';
+      this.box.copy(box); this.dust.around(box); this.lit = '';
       return true;
     } catch { return false; }
   }
@@ -229,16 +229,11 @@ export class Stage {
 
   // turns the piece the way you'd turn it in your hands, and says where its middle ends up
   private hold(): THREE.Vector3 {
-    const { at, box, holder, stand } = this;
+    const { at, box, holder } = this;
     holder.quaternion.setFromEuler(new THREE.Euler(this.pitch - LOOK, 0, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw));
     const put = (v: THREE.Vector3) => v.sub(at).applyQuaternion(holder.quaternion).add(at);
-    // the lowest corner stays above the table
-    let low = Infinity;
-    if (!box.isEmpty()) for (let i = 0; i < 8; i++) low = Math.min(low, put(new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z)).y);
-    this.lift = Number.isFinite(low) ? Math.max(0, stand.group.position.y + Math.min(0.012, box.min.y - stand.group.position.y) - low) : 0;
-    holder.position.copy(put(new THREE.Vector3())); holder.position.y += this.lift;
-    const middle = put(box.getCenter(new THREE.Vector3())); middle.y += this.lift;
-    return middle;
+    holder.position.copy(put(new THREE.Vector3()));
+    return put(box.getCenter(new THREE.Vector3()));
   }
 
   // how far the camera still has to go
@@ -270,13 +265,10 @@ export class Stage {
     // stand far enough back that the view fits the part of the screen nothing covers
     const wide = aspect * (1 - right), high = 1 - bottom - top;
     const d = this.span / 2 / Math.tan((camera.fov * Math.PI) / 360) / Math.min(wide, high * this.spill);
-    // the room, the table and the camera stay where they are. the piece turns by itself, around the spot you're looking at
+    // the room and the camera stay where they are. the piece turns by itself, around the spot you're looking at
     const { at, holder } = this, middle = this.hold();
-    // tipped far enough an end would go through the table, so the piece rises. from farther back the camera lets it, up close it goes along
-    const near = Math.min(1, Math.max(0, (0.95 - this.span / this.widest) / 0.35)), up = this.lift * near + Math.max(0, this.lift - 0.22 * this.span) * (1 - near);
-    camera.position.set(at.x, at.y + up + Math.sin(LOOK) * d, at.z + Math.cos(LOOK) * d);
-    camera.lookAt(at.x, at.y + up, at.z);
-    this.stand.group.position.x = at.x; this.stand.group.position.z = at.z;
+    camera.position.set(at.x, at.y + Math.sin(LOOK) * d, at.z + Math.cos(LOOK) * d);
+    camera.lookAt(at);
     camera.aspect = aspect;
     camera.near = Math.max(0.01, d * 0.05);
     camera.far = d * 4 + 3;
@@ -291,9 +283,8 @@ export class Stage {
     const shown = this.way === null || this.way > CLOSE;
     // the lamp hangs over your left shoulder, and its shadows only get drawn again when the piece moved
     const reach = this.box.getSize(new THREE.Vector3()).length() * 0.62 || 1, { lamp } = this;
-    const turning = now < this.rested, spot = [...holder.quaternion.toArray(), ...holder.position.toArray(), this.made].map((n) => n.toFixed(4)).join();
+    const spot = [...holder.quaternion.toArray(), ...holder.position.toArray(), this.made].map((n) => n.toFixed(4)).join();
     if (shown && spot !== this.lit) {
-      this.stand.stale();
       this.lit = spot;
       const a = -0.7;
       lamp.target.position.copy(middle); lamp.position.set(middle.x + Math.sin(a) * reach * 1.6, middle.y + reach * 2.4, middle.z + Math.cos(a) * reach * 1.6);
@@ -301,7 +292,7 @@ export class Stage {
       renderer.shadowMap.needsUpdate = true;
     }
     if (this.alone) { renderer.setRenderTarget(null); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.2; renderer.clear(); renderer.render(this.scene, camera); return; }
-    const { film, stand } = this, clock = this.still.matches ? 0 : now / 1000;
+    const { film } = this, clock = this.still.matches ? 0 : now / 1000;
     // only so many dots per frame: fewer while things move, when nobody can tell, and more once they rest
     const busy = this.way !== null || this.gap() > 0.004;
     if (busy) this.rested = now + 250;
@@ -319,14 +310,12 @@ export class Stage {
       camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect + (spot(2) * 1000) / H, (bottom - top) * 500 + (spot(3) * 1000) / H, 1000 * aspect, 1000);
     }
     film.fit(W, H);
-    (stand.dust.material as THREE.ShaderMaterial).uniforms.clock.value = clock; (stand.dust.material as THREE.ShaderMaterial).uniforms.tall.value = H / 2;
+    const air = this.dust.points.material.uniforms; air.clock.value = clock; air.tall.value = H / 2;
     // the haze drifts slowly, so with a still camera the room only needs drawing every few frames
     this.range.camera.updateMatrixWorld();
     const view = this.range.camera.matrixWorld.elements.map((n) => n.toFixed(4)).join() + W;
     if (view !== this.view || ++this.waited > 5) { this.view = view; this.waited = 0; renderer.setRenderTarget(film.soft); this.range.behind(renderer, clock); }
     camera.updateMatrixWorld(); camera.updateProjectionMatrix();
-    // the mirror has to keep up with every frame, or the reflection lags and snaps back. it's drawn smaller while things move
-    if (shown) stand.reflect(renderer, this.scene, camera, W, H, [stand.dust], turning ? 3 : 2);
     renderer.setRenderTarget(film.shot); renderer.clear(); film.backdrop(); renderer.clearDepth();
     // the piece waits until the paper fills the view, or it would hang there beside the target
     if (shown) renderer.render(this.scene, camera);
@@ -347,7 +336,7 @@ export class Stage {
     for (const f of this.tidy) f();
     void this.room.then((t) => t.dispose(), () => {});
     for (const t of this.words.values()) t.dispose();
-    this.range.dispose(); this.film.dispose(); this.stand.dispose(); this.lamp.dispose();
+    this.range.dispose(); this.film.dispose(); this.dust.dispose(); this.lamp.dispose();
     this.renderer.dispose();
   }
 }

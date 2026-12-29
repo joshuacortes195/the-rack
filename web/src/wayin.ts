@@ -14,11 +14,10 @@ type Shelf = Pick<Storage, 'getItem' | 'setItem'>;
 // what the 3d view does for it: hang the target up, start shooting, or be done with it
 export type Lane = { hang(): void; fire(): void; over(): void };
 
-// only on the first visit of a session, on the plain address, to someone who's looking and didn't ask for less motion.
-// a browser that can't remember it was shown never shows it
-// the page writes its own build into the address, so the plain one also counts when it's spelled out
-export function wantsWayIn(o: { hash: string; plain: string; still: boolean; hidden: boolean; shelf: () => Shelf }): boolean {
-  if (o.still || o.hidden || (o.hash.length > 1 && o.hash !== o.plain)) return false;
+// on the first visit in a tab, whatever the address says, unless someone asked for less motion. a tab opened in the background
+// waits behind its loading screen until it's looked at. a browser that can't remember it was shown never shows it
+export function wantsWayIn(o: { still: boolean; shelf: () => Shelf }): boolean {
+  if (o.still) return false;
   try {
     if (o.shelf().getItem(SEEN) !== null) return false;
     o.shelf().setItem(TRY, '1');

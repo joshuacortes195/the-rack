@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// the light: a photo of a real photo studio with its soft boxes on, wrapped around whatever is on the stand
+// the light: a photo of a real photo studio with its soft boxes on, wrapped around whatever is on show
 export async function openRoom(renderer: THREE.WebGLRenderer, turn = 0.2): Promise<THREE.Texture> {
   const photo = await new THREE.TextureLoader().loadAsync('./room.jpg');
   photo.wrapS = THREE.RepeatWrapping;

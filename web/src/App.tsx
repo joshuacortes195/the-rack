@@ -54,7 +54,7 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
     opened();
     if (ok) setTimeout(() => wayIn?.ready(), 250); else wayIn?.drop();
   }, [wayIn]);
-  // the link in the address bar always matches what's on the stand
+  // the link in the address bar always matches what's on show
   useEffect(() => { void put(build); history.replaceState(null, '', writeBuild(build)); }, [build, put]);
   // a new item opens on its first view
   useEffect(() => { stage.current?.look(item.views[0], true); }, [item]);
