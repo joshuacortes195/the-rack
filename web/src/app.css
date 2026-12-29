@@ -1,4 +1,4 @@
-/* colors: the dark of an indoor range, warm white letters, and hunter orange for the one main button */
+/* colors: the dark of a gun room, warm white letters, and hunter orange for the one main button */
 :root {
   --room: #131415; --card: rgba(22, 23, 25, 0.93); --lift: #2c2e31; --ink: #f1efeb; --soft: #aba8a2; --line: rgba(241, 239, 235, 0.17); --orange: #ff6a13;
   --card-w: 384px;
@@ -12,26 +12,43 @@ a { color: inherit; text-underline-offset: 3px; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-/* the 3d view fills the screen, with the range behind it */
+/* the 3d view fills the screen, with the gun wall behind it */
 .stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .stage:active { cursor: grabbing; }
 .stage:focus-visible { outline-offset: -6px; }
 
-/* on the way in the controls are put away, and come in once you're through the target */
+/* on the way in the controls are put away, and come in once the piece comes off the wall */
 .coming .wait { opacity: 0; }
 /* not fully gone, so the browser has them painted by the time they fade in */
-.coming :is(.panel, .views, nav, h1) { opacity: 0.002; will-change: opacity; }
+.coming :is(.panel, .callouts, nav, h1) { opacity: 0.002; will-change: opacity; }
 /* a tap can't press a button nobody sees yet */
-.coming :is(.panel, .views, nav) { pointer-events: none; }
-.arriving :is(.panel, .views, nav, h1) { opacity: 1; transition: opacity 700ms cubic-bezier(0.3, 0, 0.3, 1); }
+.coming :is(.panel, .callouts, .callouts button, nav) { pointer-events: none; }
+.arriving :is(.panel, .callouts, nav, h1) { opacity: 1; transition: opacity 700ms cubic-bezier(0.3, 0, 0.3, 1); }
 
-/* title and the two halves of the rack */
+/* title and the doors to the rack */
 header { position: absolute; top: max(18px, env(safe-area-inset-top)); left: var(--left); display: flex; align-items: center; gap: 22px; }
 h1 { font-size: 24px; font-weight: 800; font-stretch: 118%; letter-spacing: -0.02em; }
-nav, .views { display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: rgba(28, 29, 31, 0.82); backdrop-filter: blur(10px); }
-nav button, .views button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; font-weight: 600; color: #c3c0ba; cursor: pointer; white-space: nowrap; }
-nav button[aria-pressed='true'], .views button[aria-pressed='true'] { color: var(--ink); background: #45474b; }
-.views { position: absolute; left: var(--left); bottom: var(--bottom); max-width: calc(100% - var(--card-w) - var(--left) - 32px); overflow-x: auto; scrollbar-width: none; }
+nav { display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: rgba(28, 29, 31, 0.82); backdrop-filter: blur(10px); }
+nav button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; font-weight: 600; color: #c3c0ba; cursor: pointer; white-space: nowrap; }
+nav button[aria-pressed='true'] { color: var(--ink); background: #45474b; }
+
+/* the labels around the piece, and the lines to where each one goes */
+.callouts { position: absolute; inset: 0; pointer-events: none; }
+.callouts svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.callouts path { fill: none; stroke: rgba(241, 239, 235, 0.62); stroke-width: 1.25; }
+.callouts circle { fill: var(--ink); stroke: rgba(12, 12, 14, 0.75); stroke-width: 2; }
+.callouts g { transition: opacity 160ms; }
+.focused g:not(.on) { opacity: 0.25; }
+.callouts .on path { stroke: var(--orange); stroke-width: 2; }
+.callouts .on circle { fill: var(--orange); }
+.callouts button { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: auto; display: flex; flex-direction: column; justify-content: center; padding: 4px 11px; border: 0; border-bottom: 2px solid rgba(241, 239, 235, 0.24); border-radius: 5px 5px 0 0; background: rgba(24, 25, 27, 0.88); text-align: left; line-height: 1.22; cursor: pointer; transition: background-color 140ms, border-color 140ms, transform 260ms cubic-bezier(0.3, 0, 0.2, 1); }
+.callouts :is(b, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.callouts b { font-size: 15px; font-weight: 660; }
+.callouts span { font-size: 13px; color: var(--soft); }
+/* something is on it */
+.callouts .full { border-color: var(--orange); }
+.callouts button[aria-expanded='true'] { background: var(--ink); color: #17181a; }
+.callouts button[aria-expanded='true'] span { color: #4b4a47; }
 
 /* the card with everything you can change */
 .panel { position: absolute; top: 18px; right: 18px; bottom: 18px; width: var(--card-w); background: var(--card); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4); backdrop-filter: blur(18px); }
@@ -48,15 +65,8 @@ fieldset button[aria-pressed='true'] { border-color: var(--ink); background: var
 fieldset .swatch { padding: 0; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
 .swatch i { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(241, 239, 235, 0.35); }
 
-/* the spots you can change. each one opens into its parts */
-.slots { border-bottom: 1px solid var(--line); }
-h3 { margin: 0 0 8px; font-size: 15px; font-weight: 640; }
-.spot { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; cursor: pointer; }
-.spot span { flex: none; color: var(--soft); }
-.spot b { flex: 1; font-weight: 600; text-align: right; line-height: 1.25; }
-.spot::after { content: ''; flex: none; width: 7px; height: 7px; margin: -4px 3px 0 0; border: solid var(--soft); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate 160ms; }
-.shown .spot::after { rotate: 225deg; margin-top: 4px; }
-.picks { display: grid; gap: 6px; padding: 2px 0 14px; }
+/* the parts for one spot */
+.picks { display: grid; gap: 6px; }
 .picks button { min-height: 48px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 9px; background: transparent; text-align: left; line-height: 1.3; cursor: pointer; transition: border-color 140ms, background-color 140ms; }
 .picks button[aria-pressed='true'] { border-color: var(--ink); background: var(--lift); box-shadow: inset 0 0 0 1px var(--ink); }
 .picks b { display: block; font-weight: 640; }
@@ -65,15 +75,23 @@ h3 { margin: 0 0 8px; font-size: 15px; font-weight: 640; }
 .picks em { display: block; font-style: normal; color: var(--ink); }
 
 /* the list to pick from, one shelf per kind */
-.shelf { display: grid; gap: 8px; }
-.shelf h2 { font-size: 19px; }
-.shelf button { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 11px; background: transparent; text-align: left; cursor: pointer; transition: border-color 140ms, background-color 140ms; }
+.shelf { border-bottom: 1px solid var(--line); margin-top: -18px; }
+.shelf summary { display: flex; align-items: center; gap: 10px; min-height: 56px; font-size: 18px; font-weight: 680; list-style: none; cursor: pointer; }
+.shelf summary::-webkit-details-marker { display: none; }
+.shelf summary span { font-weight: 400; font-size: 15px; }
+.shelf summary::after { content: ''; margin: -4px 4px 0 auto; width: 8px; height: 8px; border: solid var(--soft); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate 160ms; }
+.shelf[open] summary::after { rotate: 225deg; margin-top: 4px; }
+.shelf[open] { padding-bottom: 14px; }
+.shelf button { width: 100%; margin-bottom: 8px; display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 11px; background: transparent; text-align: left; cursor: pointer; transition: border-color 140ms, background-color 140ms; }
 .shelf button[aria-current] { background: var(--lift); border-color: var(--ink); }
 /* dark guns need something lighter behind them */
 .shelf img { flex: none; object-fit: contain; padding: 4px; border-radius: 7px; background: radial-gradient(ellipse at 50% 45%, #b9b5ae, #85827c); }
 .shelf span { color: var(--soft); font-size: 14px; }
 .shelf b { display: block; color: var(--ink); font-size: 16px; line-height: 1.2; font-weight: 680; }
 .back { align-self: start; min-height: 44px; margin: -12px 0 -14px; padding: 0; border: 0; background: none; font-weight: 640; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+/* puts everything on at once, or takes it all off */
+.kit { min-height: 48px; border: 1px solid var(--ink); border-radius: 10px; background: transparent; font-weight: 660; cursor: pointer; }
 
 /* the numbers */
 dl { font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--line); }
@@ -88,7 +106,9 @@ dd { font-weight: 600; text-align: right; }
 .wait { position: absolute; left: calc((100% - var(--card-w) - 18px) / 2); top: 50%; transform: translate(-50%, -50%); padding: 12px 18px; border-radius: 10px; background: var(--lift); font-weight: 560; }
 .wait button { border: 0; background: none; font-weight: 700; text-decoration: underline; cursor: pointer; min-height: 32px; }
 @media (hover: hover) {
-  nav button:hover, .views button:hover { color: var(--ink); }
+  nav button:hover { color: var(--ink); }
+  .callouts button:not([aria-expanded='true']):hover { background: #3a3c40; }
+  .kit:hover { background: var(--lift); }
   fieldset button:hover, .shelf button:hover, .picks button:hover { border-color: var(--ink); }
   .main:hover { background: #ff7d30; }
 }
@@ -99,16 +119,18 @@ dd { font-weight: 600; text-align: right; }
   header::before { content: ''; position: absolute; inset: -12px -16px -34px; z-index: -1; pointer-events: none; background: linear-gradient(rgba(10, 10, 12, 0.72), rgba(10, 10, 12, 0.35) 60%, transparent); }
   header { isolation: isolate; left: 16px; right: 16px; top: max(10px, env(safe-area-inset-top)); justify-content: space-between; }
   h1 { font-size: 20px; }
-  .panel { left: 0; right: 0; top: 47dvh; bottom: 0; width: auto; border-radius: 18px 18px 0 0; }
-  .views { left: 8px; right: 8px; max-width: none; bottom: auto; top: calc(47dvh - 58px); overflow-x: auto; scrollbar-width: none; }
-  .views button { padding: 0 11px; font-size: 14px; flex: 1 0 auto; }
+  .panel { left: 0; right: 0; top: 56dvh; bottom: 0; width: auto; border-radius: 18px 18px 0 0; }
+  nav button { padding: 0 9px; font-size: 14px; }
   .scroll { padding: 20px 18px; gap: 16px; }
   h2 { font-size: 25px; }
   .foot { padding: 10px 18px max(12px, env(safe-area-inset-bottom)); }
-  .wait { left: 50%; top: 25dvh; }
+  .wait { left: 50%; top: 32dvh; }
+  .callouts button { padding: 2px 8px; }
+  .callouts b { font-size: 13px; }
+  .callouts span { font-size: 12px; }
 }
-/* the smallest phones: every view still fits in one row */
-@media (max-width: 360px) and (orientation: portrait) { .views button { padding: 0 6px; font-size: 13px; } }
+/* the smallest phones: the title makes room for the four doors */
+@media (max-width: 360px) and (orientation: portrait) { h1 { font-size: 16px; } nav button { padding: 0 7px; font-size: 13px; } }
 /* a phone on its side: a slimmer card, and less around the edges */
 @media (max-height: 520px) and (orientation: landscape) {
   :root { --card-w: min(340px, 45vw); --left: max(12px, env(safe-area-inset-left)); --bottom: max(10px, env(safe-area-inset-bottom)); }
@@ -117,7 +139,9 @@ dd { font-weight: 600; text-align: right; }
   .panel { top: 8px; right: max(8px, env(safe-area-inset-right)); bottom: 8px; border-radius: 13px; }
   .scroll { padding: 16px 16px 14px; gap: 14px; }
   h2 { font-size: 22px; }
-  .views button { padding: 0 9px; font-size: 14px; }
+  .callouts button { padding: 2px 8px; }
+  .callouts b { font-size: 13px; }
+  .callouts span { font-size: 12px; }
   .foot { padding: 8px 16px; }
   .main { min-height: 44px; }
 }

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { clash, extraIds, kindsOf, partsOf, readBuild, startBuild, writeBuild, type Build, type Extra, type Item, type Slot } from './catalog.ts';
+import { Callouts, roomFor, type Area } from './callouts.tsx';
+import { beside, clash, extraIds, ITEMS, kindName, kindsOf, partsOf, readBuild, startBuild, SIDES, writeBuild, type Build, type Extra, type Item, type Slot } from './catalog.ts';
 import { opened } from './loading.ts';
 import { Stage } from './stage.ts';
 import type { WayIn } from './wayin.ts';
 
-const SIDES = [['guns', 'Guns'], ['bows', 'Bows']] as const;
+// a door with nothing behind it yet stays out
+const DOORS = SIDES.filter((d) => ITEMS.some((i) => i.side === d.id));
 
 // the card sits under the picture on anything held upright, and beside it everywhere else
 const UPRIGHT = matchMedia('(max-width: 900px) and (orientation: portrait)');
@@ -16,9 +18,11 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [view, setView] = useState('whole');
   const [said, setSaid] = useState('');
-  // which half of the rack is open to pick from, or none while building
+  // which door of the rack is open to pick from, or none while building
   const [picking, setPicking] = useState<Item['side'] | null>(null);
-  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), panel = useRef<HTMLElement>(null), nav = useRef<HTMLElement>(null), looks = useRef<HTMLDivElement>(null), scroll = useRef<HTMLDivElement>(null), opening = useRef(false);
+  const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), panel = useRef<HTMLElement>(null), nav = useRef<HTMLElement>(null), scroll = useRef<HTMLDivElement>(null), opening = useRef(false);
+  // the 3d room once it's there, and the part of the screen the labels can use
+  const [ready3d, setReady3d] = useState<Stage | null>(null), [area, setArea] = useState<Area>({ left: 0, right: 1, top: 0, bottom: 1 });
   // the spot whose parts are listed right now
   const [slotOpen, setSlotOpen] = useState('');
   const { item, size, finish, extras, specs } = partsOf(build);
@@ -31,12 +35,11 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
     const s = stage.current = new Stage(canvas.current!);
     if (import.meta.env.DEV) Object.assign(window, { stage: s });
     wayIn?.use(s);
+    setReady3d(s);
     const measure = () => {
-      const box = panel.current!.getBoundingClientRect(), side = !UPRIGHT.matches, under = 1 - looks.current!.getBoundingClientRect().top / innerHeight;
-      // a short screen has no room behind the buttons, so tall bows stay between them
-      const short = side && innerHeight <= 520;
-      // the buttons above and below take the same room next to the card, so there it's centered already
-      s.setCovered(side ? 1 - box.left / innerWidth : 0, side && !short ? 0 : under, side && !short ? 0 : nav.current!.getBoundingClientRect().bottom / innerHeight);
+      const card = panel.current!.getBoundingClientRect(), top = nav.current!.getBoundingClientRect().bottom, side = !UPRIGHT.matches, edge = side ? 20 : 8;
+      const next = { left: edge, right: (side ? card.left : innerWidth) - edge, top: top + (side && innerHeight > 520 ? 16 : 8), bottom: side ? innerHeight - (innerHeight > 520 ? 20 : 8) : card.top - 8 };
+      setArea((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
     };
     measure();
     const watch = new ResizeObserver(measure);
@@ -45,8 +48,14 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
     // a pasted link changes the build without a reload
     const hash = () => { setBuild(readBuild(location.hash)); setView('whole'); };
     addEventListener('hashchange', hash);
-    return () => { watch.disconnect(); removeEventListener('resize', measure); removeEventListener('hashchange', hash); s.dispose(); stage.current = null; };
+    return () => { watch.disconnect(); removeEventListener('resize', measure); removeEventListener('hashchange', hash); s.dispose(); stage.current = null; setReady3d(null); };
   }, [wayIn]);
+
+  // the piece stays between the labels, right in the middle of what's free
+  useEffect(() => {
+    const r = roomFor(item, area);
+    stage.current?.setCovered(1 - (area.right + area.left) / innerWidth, 1 - (area.bottom - r.bottom) / innerHeight, (area.top + r.top) / innerHeight, (r.x * 2) / innerWidth);
+  }, [item, area]);
 
   const put = useCallback(async (b: Build) => {
     const slow = setTimeout(() => setState('loading'), 150);
@@ -63,7 +72,7 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
   // the link in the address bar always matches what's on show
   useEffect(() => { void put(build); history.replaceState(null, '', writeBuild(build)); }, [build, put]);
   // a new item opens on its first view
-  useEffect(() => { stage.current?.look(item.views[0], true); }, [item]);
+  useEffect(() => { stage.current?.look(item.views[0], true, item.views[0]); }, [item]);
 
   const go = (id: string) => { const v = item.views.find((x) => x.id === id); if (v) { stage.current?.look(v); setView(id); } };
   const change = (next: Partial<Build>) => { setBuild({ ...build, ...next }); setSaid(''); };
@@ -73,9 +82,16 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
     if (slot.look && slot.look !== view) go(slot.look);
   };
   // every item starts on the whole thing
-  const open = (i: Item) => { if (i.id !== item.id) { change(startBuild(i)); setView('whole'); setSlotOpen(''); } browse(null); };
+  const open = (i: Item) => { if (i.id !== item.id) { change(startBuild(i)); setView('whole'); } browse(null); };
   // swaps the card between the list and the build, starting at its top
-  const browse = (side: Item['side'] | null) => { setPicking(side); scroll.current?.scrollTo(0, 0); };
+  const browse = (side: Item['side'] | null) => { setPicking(side); setSlotOpen(''); scroll.current?.scrollTo(0, 0); };
+  // opens the parts for a spot and goes there. the same one again goes back
+  const pick = (s: Slot) => {
+    const shut = slotOpen === s.id && !picking;
+    setPicking(null); setSlotOpen(shut ? '' : s.id); scroll.current?.scrollTo(0, 0);
+    go(shut ? item.views[0].id : s.look ?? item.views[0].id);
+  };
+  const slot = item.slots.find((s) => s.id === slotOpen), on = slot?.parts.find((x) => extras.includes(x)), bare = startBuild(item).extra;
   const share = async () => {
     // phones have their own share menu. closing it is not a problem to report
     if (PHONE) { await navigator.share({ title: `${item.brand} ${item.name}`, url: location.href }).catch(() => {}); return; }
@@ -88,14 +104,12 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
       <header>
         <h1>The Rack</h1>
         <nav ref={nav} aria-label="What's on the rack">
-          {SIDES.map(([side, name]) => (
+          {DOORS.map(({ id: side, name }) => (
             <button key={side} type="button" aria-pressed={(picking ?? item.side) === side} onClick={() => browse(side)}>{name}</button>
           ))}
         </nav>
       </header>
-      <div className="views" ref={looks} role="group" aria-label="Where to look">
-        {item.views.map((v) => <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => go(v.id)}>{v.name}</button>)}
-      </div>
+      <Callouts item={item} extras={extras} open={slotOpen} stage={ready3d} area={area} pick={pick} />
       {state !== 'ready' && (
         <div className="wait" role="status">
           {state === 'loading' ? 'Setting it up' : <>That didn't load. <button type="button" onClick={() => void put(build)}>Try again</button></>}
@@ -103,19 +117,32 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
       )}
       <section className="panel" ref={panel} aria-label="Your build">
         <div className="scroll" ref={scroll}>
-          {picking ? kindsOf(picking).map(([kind, items]) => (
-            <section key={kind} className="shelf">
-              <h2>{kind}</h2>
+          {picking ? kindsOf(picking).map(([kind, items], n, all) => (
+            // the kind you're on is open, or the first one
+            <details key={`${picking} ${kind}`} className="shelf" open={items.includes(item) || (n === 0 && !all.some(([, x]) => x.includes(item)))}>
+              <summary>{kind}<span>{items.length}</span></summary>
               {items.map((i) => (
                 <button key={i.id} type="button" aria-current={i.id === item.id || undefined} onClick={() => open(i)}>
-                  <img src={`./pictures/${i.id}.webp`} alt="" width={i.views[0].tall ? 64 : 150} height={i.views[0].tall ? 96 : i.side === 'bows' ? 74 : 50} loading="lazy" />
+                  <img src={`./pictures/${i.id}.webp`} alt="" width={i.views[0].tall ? 64 : 150} height={i.views[0].tall ? 96 : i.side === 'bows' ? 74 : i.side === 'pistols' ? 90 : 50} loading="lazy" />
                   <span>{i.brand}<b>{i.name}</b></span>
                 </button>
               ))}
-            </section>
-          )) : <>
+            </details>
+          )) : slot ? <>
+          <button type="button" className="back" onClick={() => pick(slot)}>All parts</button>
+          <h2>{slot.name}</h2>
+          <div className="picks" role="group" aria-label={slot.name}>
+            {slot.parts.map((x) => {
+              // what has to come off to make room for this one
+              const off = extras.filter((e) => e !== on && clash(e, x));
+              return <button key={x.id} type="button" aria-pressed={x === on} onClick={() => fit(slot, x)}><b>{x.name}</b><span>{x.about}{off.length > 0 && <em>Takes off the {off.map((e) => e.name).join(' and the ')}</em>}</span></button>;
+            })}
+            {!slot.needs && <button type="button" aria-pressed={!on} onClick={() => fit(slot, null)}><b>None</b></button>}
+          </div>
+          {on && <dl>{beside(on, extras).specs.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>}
+          </> : <>
           <button type="button" className="back" onClick={() => browse(item.side)}>All {item.side}</button>
-          <p className="kind">{item.kind}</p>
+          <p className="kind">{kindName(item)}</p>
           <h2>{item.brand} {item.name}</h2>
           <p className="about">{item.about}</p>
           {item.sizes.length > 1 && (
@@ -131,30 +158,13 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
               ))}
             </Choice>
           )}
-          {item.slots.length > 0 && (
-            <section className="slots" aria-label="Parts">
-              <h3>Parts</h3>
-              {item.slots.map((s) => {
-                const on = s.parts.find((x) => extras.includes(x)), shown = slotOpen === s.id;
-                return (
-                  <div key={s.id} className={shown ? 'slot shown' : 'slot'}>
-                    <button type="button" className="spot" aria-expanded={shown} onClick={() => { setSlotOpen(shown ? '' : s.id); if (!shown && s.look) go(s.look); }}><span>{s.name}</span><b>{on?.name ?? 'None'}</b></button>
-                    {shown && (
-                      <div className="picks" role="group" aria-label={s.name}>
-                        {s.parts.map((x) => {
-                          // what has to come off to make room for this one
-                          const off = extras.filter((e) => e !== on && clash(e, x));
-                          return <button key={x.id} type="button" aria-pressed={x === on} onClick={() => fit(s, x)}><b>{x.name}</b><span>{x.about}{off.length > 0 && <em>Takes off the {off.map((e) => e.name).join(' and the ')}</em>}</span></button>;
-                        })}
-                        {!s.needs && <button type="button" aria-pressed={!on} onClick={() => fit(s, null)}><b>None</b></button>}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </section>
-          )}
-          <dl>{specs.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+          {item.kit && (build.extra === item.kit
+            ? <button type="button" className="kit" onClick={() => change({ extra: bare })}>Strip it back to bare</button>
+            : <button type="button" className="kit" onClick={() => change({ extra: item.kit! })}>Put the full kit on</button>)}
+          <Choice name="Look closer">
+            {item.views.map((v) => <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => go(v.id)}>{v.name}</button>)}
+          </Choice>
+          <dl>{specs.map(([name, value], i) => <div key={`${i} ${name}`}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
           <p className="note">
             Numbers are from <a href={item.from} target="_blank" rel="noreferrer">{item.page ?? item.brand}</a>{pages.map((e, i) => <span key={e.id}>{i === pages.length - 1 ? ' and ' : ', '}<a href={e.from} target="_blank" rel="noreferrer">{e.name.split(' ')[0]}</a></span>)}. I modeled everything from pictures, so small details differ. Names belong to their owners, and none of them are part of this site.
           </p>

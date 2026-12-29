@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { beside, PAINT, STUFF, WRITTEN, partsOf, type Build, type Hook, type Mark, type Paint, type View } from './catalog.ts';
-import { CLOSE, DONE, PUSH, Range, TARGET, THROUGH } from './range.ts';
+import { DONE, moment, Wall } from './wall.ts';
 import { Dust } from './dust.ts';
 import { Film } from './film.ts';
 import { ended, frame, step } from './loading.ts';
 import { openRoom } from './room.ts';
 import { made, markPicture, noMarks, type Extra } from './surface.ts';
 
-// the range: one item in front of the booths, in the light of that same room, and a camera that glides between spots
+// one item in front of the gun wall, in the light of that same room, and a camera that glides between spots
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const files = new Map<string, Promise<THREE.Group>>();
@@ -100,10 +100,15 @@ function hang(sling: THREE.Group, hooks: readonly Hook[]) {
   }
 }
 
+// how strong the lamp over the piece is
+const LAMP = 4.2;
 // how steep the camera looks down. it never changes
 const LOOK = 0.16;
 // how many pictures go into a view that holds still
 const STACK = 16;
+
+// see turns a spot on the piece into a spot on the screen, facing is above 0 while it points right
+export type Follower = (see: (at: readonly [number, number, number]) => readonly [number, number], facing: number, half: number) => void;
 
 export class Stage {
   private readonly renderer: THREE.WebGLRenderer;
@@ -122,22 +127,26 @@ export class Stage {
   private widest = 1.2;
   // how much a view may spill past the top and bottom. 1 is not at all
   private spill = 1.6; private wantSpill = 1.6;
-  private covered: [number, number, number] = [0, 0, 0];
+  private covered: [number, number, number] = [0, 0, 0]; private aside = 0;
   // the outline of what's on show, the view being shown, and if it still picks its own size. snap goes there without a glide
-  private edge: THREE.Vector3[] = []; private seen: View | null = null; private sized = true; private snap = false; private piece = '';
-  // the room around it, and the way in: seconds since the first shot, or null when there isn't one
-  private readonly range = new Range(); private way: number | null = null; private firing = false;
+  private edge: THREE.Vector3[] = []; private seen: View | null = null; private whole: View = { id: 'whole', name: '', at: [0, 0, 0], span: 1.4, yaw: -0.3, pitch: 0.16 }; private sized = true; private snap = false; private piece = '';
+  // the wall behind it, and the way in: seconds since the first lamp, or null when there isn't one
+  private readonly wall = new Wall(); private way: number | null = null; private firing = false;
   // leaves the room out, for taking pictures of just the piece
   private readonly alone = new URLSearchParams(location.search).has('alone');
   private last = 0; private frame = 0;
   // the lamp that casts the shadows, the dust in the air, and the film everything ends up on
-  private readonly lamp = new THREE.DirectionalLight('#fff1dd', 4.2);
+  private readonly lamp = new THREE.DirectionalLight('#fff1dd', LAMP);
   private readonly dust = new Dust(); private readonly film: Film;
   private readonly box = new THREE.Box3();
+  // the one spot it turns around, how far out you can zoom, and how far it reaches up and down on the screen
+  private readonly pivot = new THREE.Vector3(); private full = 1.4; private reach = 0;
+  // whoever draws labels on top hears where every spot is on the screen
+  private follower: Follower | null = null;
   // what the camera saw last frame, for motion blur
   private readonly was = new THREE.Matrix4(); private readonly wasBack = new THREE.Matrix4(); private fresh = true;
   // how sharp to draw. it comes down by itself on a slow machine and goes back up when there's room
-  private view = ''; private waited = 0;
+  private view = '';
   // how many pictures of a view that holds still are in, and what it looked like
   private held = 0; private pose = '';
   private rested = 0;
@@ -151,8 +160,8 @@ export class Stage {
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.film = new Film(this.renderer);
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.shadowMap.autoUpdate = false;
-    // list pictures are taken in plain studio light, everything else in the light of the range
-    this.room = (this.alone ? openRoom(this.renderer) : this.range.load().then(() => this.range.light(this.renderer))).then((t) => { this.scene.environment = t; return t; });
+    // list pictures are taken in plain studio light, everything else in the light of the gun wall
+    this.room = (this.alone ? openRoom(this.renderer) : this.wall.load().then(() => this.wall.light(this.renderer))).then((t) => { this.scene.environment = t; return t; });
     this.room.catch(() => {});
     const { lamp } = this;
     lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.radius = 3; lamp.shadow.normalBias = 0.0006; lamp.shadow.bias = -0.0004;
@@ -166,19 +175,23 @@ export class Stage {
   async show(build: Build): Promise<boolean> {
     const { item, finish, extras } = partsOf(build);
     const key = this.wanted = JSON.stringify([build.item, build.finish, build.extra]);
-    const list = [...item.files.map((file) => ({ file, at: undefined as readonly [number, number, number] | undefined })), ...extras.flatMap((e) => beside(e, extras).files)];
+    // core is the piece without its add ons
+    const core = item.files.length + extras.filter((e) => item.slots.some((s) => s.needs && s.parts.includes(e))).flatMap((e) => beside(e, extras).files).length;
+    const order = [...extras].sort((a, b) => Number(item.slots.some((s) => s.needs && s.parts.includes(b))) - Number(item.slots.some((s) => s.needs && s.parts.includes(a))));
+    const list = [...item.files.map((file) => ({ file, at: undefined as readonly [number, number, number] | undefined })), ...order.flatMap((e) => beside(e, extras).files)];
     try {
       const [models] = await Promise.all([Promise.all(list.map((f) => load(f.file))), this.room]);
       if (this.wanted !== key) return true;
       this.holder.clear();
       const hooks = extras.flatMap((e) => e.hook ?? []), slings = extras.filter((e) => e.hangs).flatMap((e) => e.files.map((f) => f.file));
-      const box = new THREE.Box3();
+      const box = new THREE.Box3(), bare = new THREE.Box3();
       models.forEach((m, i) => {
         m.position.set(...(list[i].at ?? [0, 0, 0]));
         if (slings.includes(list[i].file)) hang(m, hooks);
         m.traverse((o) => { if (o instanceof THREE.Mesh && !(o.material as THREE.MeshStandardMaterial).map) { paint(o, finish.paint[o.name] ?? PAINT[o.name]); const own = i < item.files.length; this.stamp(o, own ? item.id : list[i].file, own ? item.marks ?? [] : WRITTEN[list[i].file] ?? []); } });
         // measured before it goes in, the holder may be turned
         box.expandByObject(m);
+        if (i < core) bare.expandByObject(m);
         this.holder.add(m);
       });
       const size = box.getSize(new THREE.Vector3());
@@ -186,6 +199,8 @@ export class Stage {
       this.edge = corners(models);
       if (this.piece !== item.id) { this.piece = item.id; this.snap = true; }
       this.made++;
+      // adding a part never moves it. bows are the exception, a long stabilizer changes where their middle is
+      (item.views[0].tall ? box : bare).getCenter(this.pivot);
       this.box.copy(box); this.dust.around(box); this.lit = '';
       return true;
     } catch { return false; }
@@ -204,12 +219,12 @@ export class Stage {
     });
   }
 
-  // the way in through the target: it hangs there, then the shots, then it's gone
+  // the way in: the piece hangs on the wall in the dark, then the lamps come on and it comes off its hooks
   hang() { this.way = 0; this.firing = false; }
   // draws one picture of every part of the page behind the loading screen, so the graphics card has it all ready.
   // the first time something is drawn is always slow, and this way nobody sees it
   async warm(film: boolean): Promise<void> {
-    const spots = film ? [0.3, PUSH, CLOSE + 0.05, THROUGH - 0.02, THROUGH + 0.02, (THROUGH + DONE) / 2, 0] : [];
+    const spots = film ? [0.8, 2, 2.6, 3.2, 0] : [];
     step('warm', 0, 6e5);
     const start = performance.now();
     for (const [i, t] of spots.entries()) { this.way = t; await frame(); await frame(); step('warm', (4e5 * (i + 1)) / spots.length, 6e5); }
@@ -218,11 +233,12 @@ export class Stage {
     this.fresh = true;
     ended('warm');
   }
-  fire() { this.firing = true; }
+  go() { this.firing = true; }
   over() { this.way = null; }
 
   // glides to a spot. jump goes there right away
-  look(v: View, jump = false) {
+  look(v: View, jump = false, whole = this.whole) {
+    this.whole = whole;
     this.wantAt.set(...v.at);
     this.seen = v; this.sized = true;
     if (jump) this.snap = true;
@@ -235,14 +251,14 @@ export class Stage {
     if (jump || this.still.matches) { this.at.copy(this.wantAt); this.span = this.wantSpan * (jump && !this.still.matches ? 1.2 : 1); this.yaw = this.wantYaw; this.pitch = this.wantPitch; this.spill = this.wantSpill; }
   }
   turn(dx: number, dy: number) {
-    // the size holds still while it turns, or it would grow and shrink on the way around
-    this.sized = false;
     this.wantYaw -= dx * 0.007;
     this.wantPitch = Math.min(1.45, Math.max(-1.2, this.wantPitch + dy * 0.006));
   }
-  zoom(k: number) { this.sized = false; this.wantSpan = Math.min(this.widest * 1.3, Math.max(0.07, this.wantSpan * k)); }
+  zoom(k: number) { this.sized = false; this.wantSpan = Math.min(this.full, Math.max(0.07, this.wantSpan * k)); }
+  follow(f: Follower | null) { this.follower = f; }
   // how much of the right side, the bottom and the top the controls cover, as shares of the screen
-  setCovered(right: number, bottom: number, top: number) { this.covered = [right, bottom, top]; }
+  // aside is how much of the free width labels take on both sides together
+  setCovered(right: number, bottom: number, top: number, aside = 0) { this.covered = [right, bottom, top]; this.aside = aside; }
 
   private listen() {
     const { canvas } = this;
@@ -276,39 +292,38 @@ export class Stage {
     });
   }
 
-  // turns the piece the way you'd turn it in your hands, and says where its middle ends up
-  private hold(): THREE.Vector3 {
+  // turns the piece the way you'd turn it in your hands, and says where its middle ends up. turned is 0 while it hangs flat on the wall
+  private hold(turned = 1): THREE.Vector3 {
     const { at, box, holder } = this;
-    holder.quaternion.setFromEuler(new THREE.Euler(this.pitch - LOOK, 0, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw));
+    holder.quaternion.setFromEuler(new THREE.Euler(this.pitch * turned - LOOK, 0, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw * turned));
     const put = (v: THREE.Vector3) => v.sub(at).applyQuaternion(holder.quaternion).add(at);
     holder.position.copy(put(new THREE.Vector3()));
     return put(box.getCenter(new THREE.Vector3()));
   }
 
-  // views of the whole piece find its middle by themselves, so it stays centered with any parts on and from any side.
-  // aims at the middle of the outline, and stands back until all of it fits
+  // views of the whole piece turn around one fixed spot, its middle, and stand back until all of it fits.
+  // measured from the side it opens on, so turning never changes the size
   private center(wide: number, high: number) {
-    const { edge, seen, box } = this;
+    const { edge, seen, box, pivot } = this;
     if (!seen || !edge.length) return;
-    const size = box.getSize(new THREE.Vector3());
-    if (seen.span < Math.max(size.x, size.y) * 0.98) return;
-    const lens = Math.tan((this.camera.fov * Math.PI) / 360);
-    const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.wantPitch, 0, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.wantYaw)), back = turn.clone().invert();
-    const at = box.getCenter(new THREE.Vector3()), v = new THREE.Vector3();
-    let span = this.sized ? seen.span : this.wantSpan;
+    const size = box.getSize(new THREE.Vector3()), lens = Math.tan((this.camera.fov * Math.PI) / 360);
+    const first = this.whole, turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(first.pitch, 0, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -first.yaw)), v = new THREE.Vector3();
+    let span = first.span, x1 = 0, y1 = 0;
     for (let i = 0; i < 6; i++) {
-      const d = span / 2 / lens / Math.min(wide, high * this.wantSpill);
-      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      const d = span / 2 / lens / Math.min(wide, high * (first.tall ? 1 : 1.6));
+      x1 = y1 = 0;
       for (const p of edge) {
-        v.copy(p).sub(at).applyQuaternion(turn);
-        const away = Math.max(d - v.z, d * 0.1), x = v.x / away, y = v.y / away;
-        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        v.copy(p).sub(pivot).applyQuaternion(turn);
+        const away = Math.max(d - v.z, d * 0.1);
+        x1 = Math.max(x1, Math.abs(v.x) / away); y1 = Math.max(y1, Math.abs(v.y) / away);
       }
-      at.add(v.set(((x0 + x1) / 2) * d, ((y0 + y1) / 2) * d, 0).applyQuaternion(back));
-      if (this.sized) span *= Math.max((x1 - x0) / 2 / (wide * lens * 0.86), (y1 - y0) / 2 / (high * lens * 0.79));
+      span *= Math.max(x1 / (wide * lens * 0.86), y1 / (high * lens * 0.84));
     }
-    this.wantAt.copy(at);
-    this.wantSpan = span;
+    // all the way out is where it starts
+    this.full = span; this.reach = y1 / lens / 2;
+    if (seen.span < Math.max(size.x, size.y) * 0.98) return;
+    this.wantAt.copy(pivot);
+    if (this.sized) this.wantSpan = span;
   }
 
   // how far the camera still has to go
@@ -333,7 +348,7 @@ export class Stage {
     const k = this.still.matches || (this.way === null && now >= this.rested && this.gap() < 0.004) ? 1 : 1 - Math.exp(-dt / 0.14);
     const [right, bottom, top] = this.covered, aspect = w / h;
     // stand far enough back that the view fits the part of the screen nothing covers
-    const wide = aspect * (1 - right), high = 1 - bottom - top;
+    const wide = aspect * (1 - right - this.aside), high = 1 - bottom - top;
     this.center(wide, high);
     this.at.lerp(this.wantAt, this.snap ? 1 : k);
     if (this.snap && this.edge.length) this.snap = false;
@@ -341,27 +356,30 @@ export class Stage {
     this.spill += (this.wantSpill - this.spill) * k;
     this.yaw += (this.wantYaw - this.yaw) * k;
     this.pitch += (this.wantPitch - this.pitch) * k;
-    const d = this.span / 2 / Math.tan((camera.fov * Math.PI) / 360) / Math.min(wide, high * this.spill);
-    // the room and the camera stay where they are. the piece turns by itself, around the spot you're looking at
-    const { at, holder } = this, middle = this.hold();
+    if (this.way !== null && this.firing) { this.way += dt; if (this.way > DONE) this.way = null; }
+    const rest = this.span / 2 / Math.tan((camera.fov * Math.PI) / 360) / Math.min(wide, high * this.spill);
+    // on the way in it starts up close on the wall, and backs up from there
+    const now_way = this.way === null ? null : moment(this.way, rest), d = now_way?.away ?? rest;
+    // the wall and the camera stay where they are. the piece turns by itself, around the spot you're looking at
+    const { at, holder } = this, middle = this.hold(now_way?.turned);
     camera.position.set(at.x, at.y + Math.sin(LOOK) * d, at.z + Math.cos(LOOK) * d);
     camera.lookAt(at);
     camera.aspect = aspect;
     camera.near = Math.max(0.01, d * 0.05);
     camera.far = d * 4 + 3;
     camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect, (bottom - top) * 500, 1000 * aspect, 1000);
-    if (this.way !== null && this.firing) {
-      this.way += dt;
-      // the piece comes closer as you come down the lane toward it
-      if (this.way < THROUGH) this.span = this.wantSpan * 1.35;
-      if (this.way > DONE) this.way = null;
+    if (this.follower) {
+      holder.updateMatrixWorld(); camera.updateMatrixWorld();
+      const v = new THREE.Vector3();
+      this.follower((p) => { v.set(...p).applyMatrix4(holder.matrixWorld).project(camera); return [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h]; }, Math.cos(this.yaw), this.reach * h);
     }
-    this.range.place(this.way, 0, 0, Math.max(0, 1 - this.span / this.widest), aspect, [right * 500 * aspect, (bottom - top) * 500], h * dots);
-    const shown = this.way === null || this.way > CLOSE;
+    const slide = [right * 500 * aspect, (bottom - top) * 500] as const;
+    this.wall.place(this.way, d, Math.max(0, 1 - this.span / this.full), aspect, slide);
+    this.scene.environmentIntensity = this.lamp.intensity = now_way?.lit ?? 1; this.lamp.intensity *= LAMP;
     // the lamp hangs over your left shoulder, and its shadows only get drawn again when the piece moved
     const reach = this.box.getSize(new THREE.Vector3()).length() * 0.62 || 1, { lamp } = this;
     const spot = [...holder.quaternion.toArray(), ...holder.position.toArray(), this.made].map((n) => n.toFixed(4)).join();
-    if (shown && spot !== this.lit) {
+    if (spot !== this.lit) {
       this.lit = spot;
       const a = -0.7;
       lamp.target.position.copy(middle); lamp.position.set(middle.x + Math.sin(a) * reach * 1.6, middle.y + reach * 2.4, middle.z + Math.cos(a) * reach * 1.6);
@@ -388,19 +406,16 @@ export class Stage {
     }
     film.fit(W, H);
     const air = this.dust.points.material.uniforms; air.clock.value = clock; air.tall.value = H / 2;
-    // the haze drifts slowly, so with a still camera the room only needs drawing every few frames
-    this.range.camera.updateMatrixWorld();
-    const view = this.range.camera.matrixWorld.elements.map((n) => n.toFixed(4)).join() + W;
-    if (view !== this.view || ++this.waited > 5) { this.view = view; this.waited = 0; renderer.setRenderTarget(film.soft); this.range.behind(renderer, clock); }
+    // the wall only needs drawing again when something about it changed
+    const view = this.wall.look + W + aspect;
+    if (view !== this.view) { this.view = view; renderer.setRenderTarget(film.soft); this.wall.behind(renderer); }
     camera.updateMatrixWorld(); camera.updateProjectionMatrix();
     renderer.setRenderTarget(film.shot); renderer.clear(); film.backdrop(); renderer.clearDepth();
-    // the piece waits until the paper fills the view, or it would hang there beside the target
-    if (shown) renderer.render(this.scene, camera);
-    this.range.before(renderer, this.way);
-    // where every spot was one frame ago. the room is one flat distance away, which is all its blur needs
-    const now_ = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse), c = this.range.camera, back = c.projectionMatrix.clone().multiply(c.matrixWorldInverse);
+    renderer.render(this.scene, camera);
+    // where every spot was one frame ago. the wall is one flat distance away, which is all its blur needs
+    const now_ = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse), c = this.wall.camera, back = c.projectionMatrix.clone().multiply(c.matrixWorldInverse);
     if (this.fresh) { this.was.copy(now_); this.wasBack.copy(back); this.fresh = false; }
-    const deep = this.way !== null && this.way < THROUGH ? Math.max(0.002, c.position.z - TARGET) : 12, flat = new THREE.Matrix4();
+    const deep = c.position.z, flat = new THREE.Matrix4();
     // a spot on the screen, pushed out to that distance
     const p = c.projectionMatrix.elements, z = (-p[10] * deep + p[14]) / deep;
     flat.set(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, z, 0, 0, 0, 1);
@@ -413,7 +428,7 @@ export class Stage {
     for (const f of this.tidy) f();
     void this.room.then((t) => t.dispose(), () => {});
     for (const t of this.words.values()) t.dispose();
-    this.range.dispose(); this.film.dispose(); this.dust.dispose(); this.lamp.dispose();
+    this.wall.dispose(); this.film.dispose(); this.dust.dispose(); this.lamp.dispose();
     this.renderer.dispose();
   }
 }

@@ -15,7 +15,8 @@ export type Placed = { file: string; at?: readonly [number, number, number] };
 // not lists the parts that need the same room, so they come off. with is how it looks next to certain other parts, like a taller mount
 export type Extra = { hook?: Hook; hangs?: true; id: string; name: string; about: string; files: readonly Placed[]; specs: readonly Spec[]; from: string; not?: readonly string[]; with?: { ids: readonly string[]; files: readonly Placed[]; specs: readonly Spec[] } };
 // a spot on it that takes one of these parts. needs means it can't be left empty, look is the view that shows it best
-export type Slot = { id: string; name: string; parts: readonly Extra[]; needs?: true; look?: string };
+// spot is where its line points to on the piece, in metres. top ones get their label above it, the rest below
+export type Slot = { id: string; name: string; spot: readonly [number, number, number]; top?: true; parts: readonly Extra[]; needs?: true; look?: string };
 // a spot the camera can go to: where, how wide the view is in metres, and from which side. tall ones have to fit top to bottom
 export type View = { id: string; name: string; at: readonly [number, number, number]; span: number; yaw: number; pitch: number; tall?: true };
 // letters stamped in the metal, in metres: where the lower left corner is, how big, and which side (1 is the right). on says which parts can carry it
@@ -25,15 +26,24 @@ export const WRITTEN: Record<string, readonly Mark[]> = {
   exps3: [{ text: '', art: 'laser', x: 0.36175, y: 0.0637, w: 0.021, h: 0.009, side: -1, on: ['label'], ink: '#0c0b06' }, { text: 'NV', x: 0.3504, y: 0.066, w: 0.0042, h: 0.0029, side: -1, on: ['button'], ink: '#b4b6b9' }],
   g45: [{ text: 'R', x: 0.2781, y: 0.0793, w: 0.0015, h: 0.002, side: -1, on: ['button'], ink: '#e8e8e4' }, { text: 'G45  5x', x: 0.243, y: 0.0851, w: 0.021, h: 0.0034, side: -1, on: ['armor'], ink: '#8d8f93' }],
 };
+// the four doors into the rack. each one opens into its own kinds, in this order
+export const SIDES = [
+  { id: 'rifles', name: 'Rifles', one: 'rifle', kinds: ['Bolt action', 'Semi-auto', 'Lever action', 'Rimfire'] },
+  { id: 'shotguns', name: 'Shotguns', one: 'shotgun', kinds: ['Pump', 'Semi-auto'] },
+  { id: 'pistols', name: 'Pistols', one: 'pistol', kinds: ['Compact', 'Full size', '1911', '2011'] },
+  { id: 'bows', name: 'Bows', one: '', kinds: [] },
+] as const;
+export type Side = (typeof SIDES)[number]['id'];
 export type Item = {
-  id: string; side: 'guns' | 'bows'; kind: string; brand: string; name: string; about: string;
+  id: string; side: Side; kind: string; brand: string; name: string; about: string;
   files: readonly string[]; marks?: readonly Mark[];
   // what the size buttons are called, and which one the model shows
   sizeName: string; shows: string; sizes: readonly Size[];
   specs: readonly Spec[];
   finishName: string; finishes: readonly Finish[];
-  // the spots you can change, and what's on them to begin with, by id. left out, it's the first part of every spot
-  slots: readonly Slot[]; start?: string;
+  // the spots you can change. it starts bare, with only what it can't go without: what start names, or the first one.
+  // kit is everything that goes on with one tap
+  slots: readonly Slot[]; start?: string; kit?: string;
   views: readonly View[];
   // the page the numbers come from, and whose it is when it isn't the maker's
   from: string; page?: string;
@@ -70,107 +80,77 @@ const bipod = (at: readonly [number, number, number]): Extra => ({
 });
 // what goes on an ar style rifle. they all share one receiver, so every part fits every one of them
 const AR_SLOTS: readonly Slot[] = [
-  { id: 'stock', name: 'Stock', needs: true, look: 'stock', parts: [
+  { id: 'stock', name: 'Stock', spot: [0.1, -0.02, 0], top: true, needs: true, look: 'stock', parts: [
     { id: 'sopmod', name: 'B5 Systems SOPMOD', about: 'Wide cheek piece with a storage tube on each side', files: [{ file: 'stock-sopmod' }], hook: { at: [0.0486, -0.0624, -0.009] }, from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', specs: [['Stock', 'B5 Systems SOPMOD']] },
     { id: 'moe', name: 'Magpul MOE Carbine Stock', about: 'Light open frame with a rubber pad and a shielded lever', files: [{ file: 'stock-moe' }], hook: { at: [0.044, -0.106, 0.004], slot: true }, from: 'https://magpul.com/moe-carbine-stock-mil-spec.html', specs: [['Stock', 'Magpul MOE Carbine, Mil-Spec, 8.4 oz']] },
     { id: 'ddstock', name: 'Daniel Defense Buttstock', about: 'Open frame with rubber tread molded on', files: [{ file: 'stock-dd' }], hook: { at: [0.0516, -0.0394, -0.0094] }, from: 'https://www.primaryarms.com/daniel-defense-ddm4v7-5-56-nato-16-mid-length-17-mfr-xs-15-0-02-128-02081-047', specs: [['Stock', 'Daniel Defense, rubber overmolding']] },
   ] },
-  { id: 'grip', name: 'Grip', needs: true, look: 'action', parts: [
+  { id: 'grip', name: 'Grip', spot: [0.25, -0.1, 0], needs: true, look: 'action', parts: [
     { id: 'gsg', name: 'Geissele pistol grip', about: 'Rough panels, fine ribs front and back', files: [{ file: 'grip-geissele' }], from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', specs: [['Grip', 'Geissele']] },
     { id: 'k2', name: 'Magpul MOE-K2', about: 'Stands up straighter, 17 degrees', files: [{ file: 'grip-k2' }], from: 'https://magpul.com/moe-k2grip-ar15-m4.html', specs: [['Grip', 'Magpul MOE-K2, 17°, 2.9 oz']] },
     { id: 'ddgrip', name: 'Daniel Defense Pistol Grip', about: 'Hard top, rubber tread below', files: [{ file: 'grip-dd' }], from: 'https://www.primaryarms.com/daniel-defense-ddm4v7-5-56-nato-16-mid-length-17-mfr-xs-15-0-02-128-02081-047', specs: [['Grip', 'Daniel Defense, rubber overmolding']] },
   ] },
-  { id: 'rail', name: 'Handguard', needs: true, look: 'front', parts: [
+  { id: 'rail', name: 'Handguard', spot: [0.53, 0.002, 0.018], needs: true, look: 'front', parts: [
     { id: 'mk16', name: 'Geissele MK16', about: '15 in, flat faces, locks onto the receiver', files: [{ file: 'rail-mk16' }], hook: { at: [0.4924, 0.017, -0.016] }, from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', specs: [['Handguard', 'Geissele, 15 in, M-LOK slots']] },
     { id: 'mfr', name: 'Daniel Defense MFR XS 15.0', about: '15 in, slim with a slanted nose', files: [{ file: 'rail-mfr' }], hook: { at: [0.478, 0.0146, -0.0167] }, from: 'https://www.primaryarms.com/daniel-defense-ddm4v7-5-56-nato-16-mid-length-17-mfr-xs-15-0-02-128-02081-047', specs: [['Handguard', 'Daniel Defense MFR XS 15.0, M-LOK slots']] },
   ] },
-  { id: 'muzzle', name: 'Muzzle', needs: true, look: 'muzzle', parts: [
+  { id: 'muzzle', name: 'Muzzle', spot: [0.835, 0, 0], needs: true, look: 'muzzle', parts: [
     { id: 'fluted', name: 'Geissele flash hider', about: 'Four slots that twist around it', files: [{ file: 'muzzle-geissele' }], from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', specs: [['Muzzle', 'Flash hider, 1/2 x 28']] },
     { id: 'ddfh', name: 'Daniel Defense flash suppressor', about: 'Six long slots, closed at the bottom', files: [{ file: 'muzzle-dd' }], from: 'https://www.primaryarms.com/daniel-defense-ddm4v7-5-56-nato-16-mid-length-17-mfr-xs-15-0-02-128-02081-047', specs: [['Muzzle', 'Flash suppressor, 1/2 x 28']] },
     { id: 'flow', name: 'HUXWRX FLOW 556k', about: 'Flow through suppressor over a HUXWRX Muzzle Brake-QD 556', files: [{ file: 'flow556k' }], from: 'https://www.silencercentral.com/products/huxwrx-flow-556k', specs: [['Suppressor', 'HUXWRX FLOW 556k, 5.5 x 1.6 in, 12.9 oz'], ['Under it', 'HUXWRX Muzzle Brake-QD 556']] },
   ] },
-  { id: 'magazine', name: 'Magazine', look: 'action', parts: [
+  { id: 'magazine', name: 'Magazine', spot: [0.39, -0.05, 0], look: 'action', parts: [
     { id: 'pmag', name: 'Magpul PMAG 30 GEN M2 MOE', about: '30 round polymer magazine, 5.56', files: [{ file: 'pmag30' }], from: 'https://magpul.com/pmag30ar-m4genm2moe.html', specs: [['Magazine', 'Magpul PMAG 30 GEN M2 MOE, 5 oz']] },
   ] },
-  { id: 'sight', name: 'Sight', look: 'sight', parts: [
+  { id: 'sight', name: 'Optic', spot: [0.385, 0.04, 0], top: true, look: 'sight', parts: [
     { id: 'exps3', name: 'EOTech EXPS3', about: 'Holographic sight on a Unity FAST riser, black', files: [{ file: 'exps3' }], from: 'https://www.eotechinc.com/products/eotech-hws-exps3hd', specs: [['Sight', 'EOTech EXPS3, 1x, on a Unity FAST riser'], ['Sight height', '2.26 in over the rail']] },
     { id: 'mro', name: 'Trijicon MRO HD', about: '1x red dot with a big front lens, on the full co-witness mount', files: [{ file: 'mro' }], from: 'https://www.trijicon.com/products/details/mro-c-2200050', specs: [['Sight', 'Trijicon MRO HD, 1x25, 2 MOA dot in a 68 MOA circle, 4.6 oz'], ['Sight height', '1.538 in over the rail']] },
     { id: 'eagle', name: 'Vortex Strike Eagle 1-8x24', about: 'Scope that zooms from 1x to 8x, in a Warne 8551M mount', files: [{ file: 'eagle' }], not: ['g45', 'g33'], from: EAGLE, specs: [['Scope', 'Vortex Strike Eagle 1-8x24 AR-BDC3, 10 in, 17.4 oz'], ['Scope mount', 'Warne 8551M HyperLite, 30 mm, 4.2 oz']] },
   ] },
-  { id: 'magnifier', name: 'Magnifier', look: 'sight', parts: [
+  { id: 'magnifier', name: 'Magnifier', spot: [0.285, 0.035, 0], top: true, look: 'sight', parts: [
     { id: 'g45', name: 'EOTech G45 5x', about: '5x, on the mount that lines up with your sight', files: [{ file: 'g45' }], not: ['eagle', 'mbus'], from: 'https://www.eotechinc.com/eotech-magnifier-g45', specs: [['Magnifier', 'EOTech G45, 5x, on a Unity FAST OMNI mount']],
       with: { ids: ['mro'], files: [{ file: 'g45-sts' }], specs: [['Magnifier', 'EOTech G45, 5x, on EOTech\'s STS mount, 12.8 oz']] } },
     { id: 'g33', name: 'EOTech G33 3x', about: '3x and lighter, on the mount that lines up with your sight', files: [{ file: 'g33' }], not: ['eagle', 'mbus'], from: 'https://www.eotechinc.com/eotech-magnifier-g33', specs: [['Magnifier', 'EOTech G33, 3x, on a Unity FAST OMNI mount']],
       with: { ids: ['mro'], files: [{ file: 'g33-sts' }], specs: [['Magnifier', 'EOTech G33, 3x, on EOTech\'s STS mount, 10.6 oz']] } },
   ] },
-  { id: 'backup', name: 'Backup sights', look: 'sight', parts: [
+  { id: 'backup', name: 'Backup sights', spot: [0.32, 0.03, 0], top: true, look: 'sight', parts: [
     { id: 'mbus', name: 'Magpul MBUS Pro', about: 'Steel front and rear sights. They fold down under a sight or scope', files: [{ file: 'mbus' }], not: ['g45', 'g33', 'ngal'], from: 'https://magpul.com/mbus-pro-sight-rear.html', specs: [['Backup sights', 'Magpul MBUS Pro, rear 1.8 oz, front 1.5 oz']],
       with: { ids: ['exps3', 'mro', 'eagle'], files: [{ file: 'mbus-down' }], specs: [['Backup sights', 'Magpul MBUS Pro, folded, rear 1.8 oz, front 1.5 oz']] } },
   ] },
-  { id: 'laser', name: 'Laser', look: 'front', parts: [
+  { id: 'laser', name: 'Laser', spot: [0.76, 0.03, 0], top: true, look: 'front', parts: [
     { id: 'ngal', name: 'L3Harris NGAL', about: 'Aiming laser at the end of the rail, black', files: [{ file: 'ngal' }], not: ['mbus'], from: 'https://www.l3harris.com/sites/default/files/2021-01/cs-ivs-next-generation-aiming-laser-ngal-sell-sheet.pdf', specs: [['Laser', 'L3Harris NGAL, 3.6 in long']] },
   ] },
-  { id: 'light', name: 'Light', look: 'front', parts: [
+  { id: 'light', name: 'Light', spot: [0.71, 0.02, 0.025], top: true, look: 'front', parts: [
     { id: 'scout', name: 'SureFire M640DF', about: 'Scout Light Pro, 45 degrees off the top on the right', files: [{ file: 'scout' }], from: 'https://www.adorama.com/sfm640dfbkp.html', specs: [['Light', 'SureFire M640DF Scout Light Pro, right side at 45°']] },
   ] },
-  { id: 'switch', name: 'Switch', look: 'front', parts: [
+  { id: 'switch', name: 'Switch', spot: [0.665, 0.03, 0], top: true, look: 'front', parts: [
     { id: 'axon', name: 'Unity AXON SYNC', about: 'One switch for the light and the laser', files: [{ file: 'axon' }], from: 'https://www.brownells.com/gear/tactical-gear/flashlights-accessories/unity-tactical-axon-switch-sync-wsurefirengal-laser-leads', specs: [['Switch', 'Unity Tactical AXON SYNC, light and laser']] },
   ] },
-  { id: 'foregrip', name: 'Foregrip', look: 'front', parts: [
+  { id: 'foregrip', name: 'Foregrip', spot: [0.64, -0.025, 0], look: 'front', parts: [
     { id: 'claw', name: 'DFCO Tiger Claw', about: 'Angled M-LOK grip from Die Free Co, black', files: [{ file: 'tigerclaw' }], from: 'https://www.primaryarms.com/TC-MLOK-BLK', specs: [['Grip', 'Die Free Co Tiger Claw, M-LOK']] },
   ] },
-  { id: 'bipod', name: 'Bipod', look: 'whole', parts: [bipod([0.735, -0.02, 0])] },
-  { id: 'sling', name: 'Sling', look: 'whole', parts: [
+  { id: 'bipod', name: 'Bipod', spot: [0.735, -0.025, 0], look: 'whole', parts: [bipod([0.735, -0.02, 0])] },
+  { id: 'sling', name: 'Sling', spot: [0.05, -0.06, 0], look: 'whole', parts: [
     { id: 'vickers', name: 'BFG Vickers sling', about: 'Blue Force Gear padded two point sling, black', files: [{ file: 'vickers' }], hangs: true, from: 'https://www.blueforcegear.com/vickers-sling', specs: [['Sling', 'Blue Force Gear Vickers, padded, 57 to 67 in']] },
   ] },
 ];
 
-const COLT = 'https://www.sportsmansguide.com/product/index/colt-python-revolver-357-magnum-425-barrel-6-rounds?a=2270159';
-const REMINGTON = 'https://www.sportsmans.com/shooting-gear-gun-supplies/shotguns/remington-870-fieldmaster-12-gauge-3in-pump-shotgun-28in/p/1728923';
-// what goes on the revolver, the shotgun and the pistol
-const PYTHON_SLOTS: readonly Slot[] = [
-  { id: 'grip', name: 'Grip', needs: true, look: 'grip', parts: [
-    { id: 'colt', name: 'Colt walnut', about: 'What it comes with, checkered with a medallion', files: [{ file: 'python-grip' }, { file: 'python-medals' }], from: COLT, specs: [['Grips', 'Checkered walnut']] },
-    { id: 'pau', name: 'Hogue Pau Ferro', about: 'Checkered hardwood with finger grooves', files: [{ file: 'python-pau' }], from: 'https://www.hogueinc.com/colt-python-checkered-hardwood-grip-with-finger-grooves-pau-ferro', specs: [['Grips', 'Hogue Pau Ferro, checkered, finger grooves']] },
-    { id: 'rubber', name: 'Hogue Monogrip', about: 'One piece of black rubber with finger grooves', files: [{ file: 'python-rubber' }], from: 'https://www.hogueinc.com/colt-python-overmolded-rubber-monogrip-black', specs: [['Grips', 'Hogue OverMolded rubber Monogrip']] },
-  ] },
-];
-const PUMP_SLOTS: readonly Slot[] = [
-  { id: 'stock', name: 'Stock', needs: true, look: 'stock', parts: [
-    { id: 'walnut', name: 'Remington walnut', about: 'What it comes with, checkered with a rubber pad', files: [{ file: 'remington870-butt' }, { file: 'remington870-stud' }], from: REMINGTON, specs: [['Stock', 'American walnut']] },
-    { id: 'sga', name: 'Magpul SGA', about: 'Black polymer, with spacers to make it longer or shorter', files: [{ file: 'sga870' }], from: 'https://magpul.com/sga-stock-remington-870.html', specs: [['Stock', 'Magpul SGA, 1.5 lb'], ['Length of pull', '12.3 to 14.3 in']] },
-  ] },
-  { id: 'fore', name: 'Fore end', needs: true, look: 'fore', parts: [
-    { id: 'walnutfore', name: 'Remington walnut', about: 'What it comes with, checkered with a finger groove', files: [{ file: 'remington870-fore' }], from: REMINGTON, specs: [['Fore end', 'American walnut']] },
-    { id: 'moefore', name: 'Magpul MOE M-LOK', about: 'Black polymer with three M-LOK slots on each side', files: [{ file: 'moe870' }], from: 'https://magpul.com/moe-m-lok-forend-remington-870.html', specs: [['Fore end', 'Magpul MOE M-LOK']] },
-  ] },
-];
+// what goes on the pistol
 const GLOCK_SLOTS: readonly Slot[] = [
-  { id: 'dot', name: 'Red dot', look: 'sights', parts: [
+  { id: 'dot', name: 'Optic', spot: [0.045, 0.014, 0], top: true, look: 'sights', parts: [
     { id: 'h507c', name: 'Holosun 507C X2', about: 'Open red dot with a solar cell, on a C&H plate made for the Gen6', files: [{ file: 'dot507' }], from: 'https://www.holosun.com/products/hs507c-x2', specs: [['Red dot', 'Holosun HS507C-X2, 1.78 x 1.15 x 1.15 in, 1.5 oz'], ['Plate', 'C&H Precision G6-RSH']] },
   ] },
 ];
 // a red dot and a scope for rifles with a rail. dial is where the scope's top dial sits, dot moves the red dot along, top is how high the rail is
 const onRail = (dial: number, dot: number, top: number, rail: readonly Placed[] = [], under: readonly Spec[] = []): Slot => ({
-  id: 'sight', name: 'Sight', look: 'action', parts: [
+  id: 'sight', name: 'Optic', spot: [dot, top + 0.012, 0], top: true, look: 'action', parts: [
     { id: 'mrolow', name: 'Trijicon MRO HD', about: '1x red dot with a big front lens, on Trijicon\'s low mount', files: [...rail, { file: 'mro-low', at: [dot, top - 0.0307, 0] }], from: 'https://www.trijicon.com/products/details/ac32067', specs: [['Sight', 'Trijicon MRO HD, 1x25, 4.6 oz'], ['Sight height', '0.985 in over the rail'], ...under] },
     { id: 'eaglerings', name: 'Vortex Strike Eagle 1-8x24', about: 'Scope that zooms from 1x to 8x, in two 30 mm rings', files: [...rail, { file: 'eagle-scope', at: [dial - 0.375, top + 0.029, 0] }, { file: 'rings-low', at: [dial, top, 0] }], from: EAGLE, specs: [['Scope', 'Vortex Strike Eagle 1-8x24, 10 in, 17.4 oz'], ['Tube', '30 mm'], ...under] },
   ],
 });
-const MARLIN = 'https://www.marlinfirearms.com/s/model_70478/', RUGER22 = 'https://ruger.com/products/1022/specSheets/1103.html';
-const LEVER_SLOTS: readonly Slot[] = [
-  { id: 'stock', name: 'Stock', needs: true, look: 'stock', parts: [
-    { id: 'laminate', name: 'Marlin gray laminate', about: 'What it comes with, checkered with a rubber pad', files: [{ file: 'marlin1895-butt' }, { file: 'marlin1895-stud' }], from: MARLIN, specs: [['Stock', 'Gray laminate'], ['Length of pull', '13.38 in']] },
-    { id: 'elg', name: 'Magpul ELG M-LOK', about: 'Black polymer with a cheek rest you can raise and storage inside', files: [{ file: 'elg1895' }], from: 'https://magpul.com/elg-m-lok-stock-marlin-1895-1894-336.html', specs: [['Stock', 'Magpul ELG M-LOK'], ['Length of pull', '12.5 to 14 in']] },
-  ] },
-  { id: 'fore', name: 'Fore end', needs: true, look: 'fore', parts: [
-    { id: 'laminatefore', name: 'Marlin gray laminate', about: 'What it comes with, checkered with a stainless cap', files: [{ file: 'marlin1895-fore' }, { file: 'marlin1895-cap' }], from: MARLIN, specs: [['Fore end', 'Gray laminate']] },
-    { id: 'elgfore', name: 'Magpul ELG M-LOK', about: 'Black polymer with 18 M-LOK slots, six on each side and six below', files: [{ file: 'elghand1895' }], from: 'https://magpul.com/elg-m-lok-hand-guard-marlin.html', specs: [['Fore end', 'Magpul ELG M-LOK']] },
-  ] },
-  onRail(0.53, 0.07, 0.016),
-];
+const RUGER22 = 'https://ruger.com/products/1022/specSheets/1103.html';
 const RIMFIRE_SLOTS: readonly Slot[] = [
-  { id: 'stock', name: 'Stock', needs: true, look: 'whole', parts: [
+  { id: 'stock', name: 'Stock', spot: [0.13, -0.07, 0], needs: true, look: 'whole', parts: [
     { id: 'carbine', name: 'Ruger hardwood', about: 'What it comes with, held at the front by a barrel band', files: [{ file: 'ruger1022-stock' }, { file: 'ruger1022-band' }], from: RUGER22, specs: [['Stock', 'Hardwood'], ['Length of pull', '13 1/2 in']] },
     { id: 'x22', name: 'Magpul Hunter X-22', about: 'Black polymer, with spacers to make it longer or shorter', files: [{ file: 'x22' }], from: 'https://magpul.com/hunterx-22stock-ruger10-22.html', specs: [['Stock', 'Magpul Hunter X-22, 2.45 lb'], ['Length of pull', '12.5 to 14.5 in']] },
   ] },
@@ -179,34 +159,34 @@ const RIMFIRE_SLOTS: readonly Slot[] = [
 
 // what goes on the bows
 const APEX_SLOTS: readonly Slot[] = [
-  { id: 'sight', name: 'Sight', look: 'sight', parts: [
+  { id: 'sight', name: 'Sight', spot: [-0.13, 0.1, 0], top: true, look: 'sight', parts: [
     { id: 'fivepin', name: 'Mathews Bridge-Lock 5-Pin', about: 'Five pins you can move one at a time, on a bar that slides through the riser', files: [{ file: 'apex-sight' }], from: 'https://mathewsinc.com/products/bridge-lock%e2%84%a2fixed-5-pin-sight', specs: [['Sight', 'Mathews Bridge-Lock Fixed 5-Pin']] },
   ] },
-  { id: 'rest', name: 'Arrow rest', look: 'grip', parts: [
+  { id: 'rest', name: 'Arrow rest', spot: [-0.045, 0.0, 0], look: 'grip', parts: [
     { id: 'mx2', name: 'Mathews UltraRest Integrate MX2', about: 'A drop away rest made with QAD. A cord pulls it out of the way', files: [{ file: 'apex-rest' }], from: 'https://mathewsinc.com/products/ultrarest-integrate-mx2%e2%84%a2', specs: [['Rest', 'UltraRest Integrate MX2']] },
   ] },
-  { id: 'stabilizer', name: 'Stabilizer', look: 'whole', parts: [
+  { id: 'stabilizer', name: 'Stabilizer', spot: [-0.15, -0.163, 0], top: true, look: 'whole', parts: [
     { id: 'blbar', name: 'Mathews Bridge-Lock Stabilizer', about: '10 in, slides into the riser, with a damper in its nose', files: [{ file: 'apex-bar' }], from: 'https://mathewsinc.com/products/bridge-lock-stabilizer', specs: [['Stabilizer', 'Mathews Bridge-Lock, 10 in']] },
   ] },
-  { id: 'quiver', name: 'Quiver', look: 'whole', parts: [
+  { id: 'quiver', name: 'Quiver', spot: [-0.08, 0.2, -0.03], look: 'whole', parts: [
     { id: 'lowpro', name: 'Mathews LowPro Slim', about: 'Sits close to the riser on carbon rods and comes off by hand', files: [{ file: 'apex-quiver' }], from: 'https://mathewsinc.com/products/lowpro%e2%84%a2-slim-detachable-quiver', specs: [['Quiver', 'Mathews LowPro Slim Detachable, 5 arrows']] },
   ] },
 ];
 const TITLE_SLOTS: readonly Slot[] = [
-  { id: 'stabilizer', name: 'Stabilizer', look: 'whole', parts: [
+  { id: 'stabilizer', name: 'Stabilizer', spot: [-0.16, -0.164, 0], top: true, look: 'whole', parts: [
     { id: 'target', name: 'Mathews Bridge-Lock Carbon Target Bar', about: '30 in of machined carbon with brass weights, slides into the riser', files: [{ file: 'title-bar' }], from: 'https://mathewsinc.com/products/bridge-lock%e2%84%a2-carbon-target-bar', specs: [['Stabilizer', 'Mathews Bridge-Lock Carbon Target Bar, 30 in']] },
   ] },
 ];
 const ATF_SLOTS: readonly Slot[] = [
-  { id: 'sight', name: 'Sight', look: 'sight', parts: [
+  { id: 'sight', name: 'Sight', spot: [-0.23, 0.05, 0], top: true, look: 'sight', parts: [
     { id: 'ultima', name: 'Shibuya Ultima RC Pro G2 520', about: 'A target sight on a carbon bar, moved by dials that click', files: [{ file: 'atfex-sight' }], from: 'https://lancasterarchery.com/products/shibuya-ultima-rc-pro-g2-520-recurve-target-sight', specs: [['Sight', 'Shibuya Ultima RC Pro G2 520']] },
   ] },
-  { id: 'stabilizer', name: 'Stabilizer', look: 'whole', parts: [
+  { id: 'stabilizer', name: 'Stabilizer', spot: [-0.26, -0.108, 0], top: true, look: 'whole', parts: [
     { id: 'acslx', name: 'WIAWIS ACS-LX', about: '30 in long rod in tapered carbon, with weights on the end', files: [{ file: 'atfex-rod' }], from: 'https://lancasterarchery.com/products/win-win-wiawis-acs-lx-graphene-carbon-long-rod-stabilizer', specs: [['Stabilizer', 'WIAWIS ACS-LX, 30 in, 171 g']] },
   ] },
 ];
 // bear's quiver clips onto the limbs of any recurve or longbow. x is where the limbs are, 280 mm from the middle
-const kodiak = (x: number, end = ''): readonly Slot[] => [{ id: 'quiver', name: 'Quiver', look: 'whole', parts: [
+const kodiak = (x: number, end = ''): readonly Slot[] => [{ id: 'quiver', name: 'Quiver', spot: [x, 0.27, -0.03], look: 'whole', parts: [
   { id: 'kodiak', name: 'Bear Kodiak', about: 'A nylon hood and a row of grippers for five arrows, clipped onto the limbs', files: [{ file: `kodiak-hood${end}`, at: [x, 0.28, 0] }, { file: `kodiak-grip${end}`, at: [x, -0.28, 0] }], from: 'https://www.beararchery.com/products/bear-archery-kodiak-quick-disconnect-quiver', specs: [['Quiver', 'Bear Kodiak Quick Disconnect, 5 arrows']] },
 ] }];
 
@@ -234,7 +214,7 @@ const zco = ([x, y, z]: readonly [number, number, number]): Extra => ({
   id: 'zco', name: 'Zero Compromise ZC527 5-27x56', about: 'A top shelf match scope on a 36 mm tube, with wide slanted dials', from: 'https://www.optics-trade.eu/uk/zero-compromise-optic-5-27x56-ffp.html', files: [{ file: 'zco527', at: [x, y + 0.0016, z] }],
   specs: [['Scope', 'Zero Compromise ZC527 5-27x56'], ['Scope length', '15.2 in'], ['Tube', '36 mm']],
 });
-const matchScopes = (at: readonly [number, number, number]): Slot => ({ id: 'scope', name: 'Scope', look: 'action', parts: [ep5(at), zco(at)] });
+const matchScopes = (at: readonly [number, number, number]): Slot => ({ id: 'scope', name: 'Optic', spot: [at[0], at[1] - 0.03, 0], top: true, look: 'action', parts: [ep5(at), zco(at)] });
 // a rifle built from parts: bare stainless action and barrel, everything else black
 const build = (color: string): Record<string, Paint> => ({
   coated: [color, 0.5, 0.08], stainless: ['#c3c3c1', 0.3, 0.95], steel: ['#b4b5b6', 0.24, 1], guard: ['#4d4e52', 0.36, 0.7], shroud: ['#4a4b4f', 0.42, 0.6], rail: ['#505155', 0.46, 0.55], knobs: ['#515256', 0.42, 0.6], studs: ['#7a7b7f', 0.32, 0.85],
@@ -255,7 +235,7 @@ const ddm4 = (color: string, metal: number, plastic = color): Record<string, Pai
 
 export const ITEMS: readonly Item[] = [
   {
-    id: 'super-duty', side: 'guns', kind: 'Semi-auto rifle', brand: 'Geissele', name: 'Super Duty MOD1', about: 'A top shelf AR in 5.56, with a long rail that locks onto the receiver and a fluted muzzle.',
+    id: 'super-duty', side: 'rifles', kind: 'Semi-auto', brand: 'Geissele', name: 'Super Duty MOD1', about: 'A top shelf AR in 5.56, with a long rail that locks onto the receiver and a fluted muzzle.',
     files: ['ar-body'],
     sizeName: 'Barrel', shows: '16', sizes: [{ id: '16', name: '16 in', specs: [['Caliber', '5.56 NATO'], ['Barrel', '16 in'], ['Twist', '1:7']] }],
     specs: [['Barrel lining', 'Chrome']],
@@ -265,7 +245,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'green', name: 'Green', swatch: '#4c5140', paint: superDuty('#60645a', 0.35) },
       { id: 'gray', name: 'Gray', swatch: '#5d6064', paint: superDuty('#74787c') },
     ],
-    slots: AR_SLOTS, start: 'sopmod.gsg.mk16.fluted.pmag.exps3.g45.ngal.scout.axon.claw.vickers',
+    slots: AR_SLOTS, start: 'sopmod.gsg.mk16.fluted', kit: 'sopmod.gsg.mk16.fluted.pmag.exps3.g45.ngal.scout.axon.claw.vickers',
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.478, -0.055, 0], span: 1.08, yaw: -0.3, pitch: 0.16 },
       { id: 'sight', name: 'Sight', at: [0.32, 0.075, 0], span: 0.3, yaw: 2.75, pitch: 0.2 },
@@ -278,57 +258,7 @@ export const ITEMS: readonly Item[] = [
     from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', page: 'Primary Arms',
   },
   {
-    id: 'model-70', side: 'guns', kind: 'Bolt action rifle', brand: 'Winchester', name: 'Model 70 Super Grade', about: 'A classic hunting rifle in high grade walnut and polished blued steel.',
-    files: ['model70-stock', 'model70-metal'],
-    marks: [{ text: 'MODEL 70  SUPER GRADE', x: 0.56, y: 0.0005, w: 0.052, h: 0.0032, side: -1, on: ['barrel'], ink: '#c9c9c6' }, { text: '300 WSM', x: 0.62, y: 0.0005, w: 0.018, h: 0.003, side: 1, on: ['barrel'], ink: '#c9c9c6' }],
-    sizeName: 'Caliber', shows: 'wsm',
-    sizes: [
-      rifle('308', '243, 7mm-08, 308 Win', '22 in', '42 1/4 in', '7 lb 12 oz', '5'),
-      rifle('65', '6.5 Creedmoor', '22 in', '42 1/4 in', '7 lb 12 oz', '4'),
-      rifle('wsm', '6.8 Western, 270 and 300 WSM', '24 in', '44 1/4 in', '8 lb', '3'),
-      rifle('3006', '270 Win, 280 Rem, 30-06', '24 in', '44 3/4 in', '8 lb 4 oz', '5'),
-      rifle('mag', '264, 7mm Rem, 300 and 338 Win Mag', '26 in', '46 3/4 in', '8 lb 8 oz', '3'),
-    ],
-    specs: [['Length of pull', '13 3/4 in'], ['Stock', 'Grade V/VI walnut'], ['Checkering', '20 lines an inch']],
-    finishName: 'Finish', finishes: [{ id: 'blued', name: 'Polished blue', swatch: '#23262d', paint: {} }],
-    slots: [{ id: 'scope', name: 'Scope', parts: [{
-      id: 'vx3hd', name: 'Leupold VX-3HD 3.5-10x40', about: 'Matte black, 30 mm tube, one numbered dial', from: 'https://www.leupold.com/vx-3hd-3-5-10x40-cds-zl-illum-firedot-twilight-hunter',
-      files: [{ file: 'vx3hd', at: [0.46, 0.038, 0] }, { file: 'rings-model70' }],
-      specs: [['Scope', 'Leupold VX-3HD 3.5-10x40'], ['Scope length', '12.7 in'], ['Scope weight', '15.8 oz'], ['Tube', '30 mm']],
-    }, {
-      id: 'eagle70', name: 'Vortex Strike Eagle 1-8x24', about: 'Zooms from 1x to 8x, 30 mm tube, capped dials', from: EAGLE,
-      files: [{ file: 'eagle-scope', at: [0.077, 0.038, 0] }, { file: 'rings-model70' }],
-      specs: [['Scope', 'Vortex Strike Eagle 1-8x24'], ['Scope length', '10 in'], ['Scope weight', '17.4 oz'], ['Tube', '30 mm']],
-    }] }],
-    views: [
-      { id: 'whole', name: 'Whole rifle', at: [0.562, -0.045, 0], span: 1.24, yaw: -0.3, pitch: 0.16 },
-      { id: 'action', name: 'Action', at: [0.43, -0.02, 0], span: 0.42, yaw: -0.5, pitch: 0.3 },
-      { id: 'stock', name: 'Stock', at: [0.15, -0.07, 0], span: 0.42, yaw: 0.25, pitch: 0.12 },
-      { id: 'other', name: 'Left side', at: [0.35, -0.05, 0], span: 0.8, yaw: 2.85, pitch: 0.16 },
-      { id: 'muzzle', name: 'Muzzle', at: [1.08, 0, 0], span: 0.16, yaw: -1.0, pitch: 0.18 },
-    ],
-    from: 'https://www.winchesterguns.com/products/rifles/model-70/model-70-super-grade.html',
-  },
-  {
-    id: '1895-sbl', side: 'guns', kind: 'Lever action rifle', brand: 'Marlin', name: '1895 SBL', about: 'A stainless lever gun with gray laminate, a big finger loop and a long rail.',
-    files: ['marlin1895-metal'],
-    marks: [{ text: '45-70 GOVT', x: 0.5, y: -0.001, w: 0.024, h: 0.0036, side: -1, on: ['stainless'] }, { text: '1895 SBL  45-70 GOVT  19.1 IN', x: 0.56, y: 0.0012, w: 0.062, h: 0.003, side: 1, on: ['stainless'] }, { text: 'RM 1895457', x: 0.4, y: -0.0365, w: 0.022, h: 0.003, side: -1, on: ['stainless'] }],
-    sizeName: 'Caliber', shows: '45-70', sizes: [rifle('45-70', '45-70 Govt', '19.1 in', '37 1/4 in', '7.3 lb', '6')],
-    specs: [['Caliber', '45-70 Govt'], ['Sights', 'Ghost ring, fiber optic front']],
-    finishName: 'Finish', finishes: [{ id: 'stainless', name: 'Polished stainless', swatch: '#cfcdc7', paint: {} }],
-    slots: LEVER_SLOTS, start: 'laminate.laminatefore',
-    views: [
-      { id: 'whole', name: 'Whole rifle', at: [0.473, -0.06, 0], span: 1.06, yaw: -0.3, pitch: 0.16 },
-      { id: 'action', name: 'Action', at: [0.385, -0.035, 0], span: 0.32, yaw: -0.4, pitch: 0.26 },
-      { id: 'stock', name: 'Stock', at: [0.15, -0.08, 0], span: 0.42, yaw: 0.25, pitch: 0.12 },
-      { id: 'fore', name: 'Fore end', at: [0.63, -0.02, 0], span: 0.4, yaw: -0.5, pitch: 0.2 },
-      { id: 'other', name: 'Left side', at: [0.36, -0.05, 0], span: 0.72, yaw: 2.85, pitch: 0.16 },
-      { id: 'muzzle', name: 'Muzzle', at: [0.9, -0.005, 0], span: 0.16, yaw: -0.85, pitch: 0.22 },
-    ],
-    from: MARLIN,
-  },
-  {
-    id: '10-22', side: 'guns', kind: 'Rimfire rifle', brand: 'Ruger', name: '10/22 Carbine', about: 'The little semi-auto .22 a lot of people learn on, in a hardwood carbine stock.',
+    id: '10-22', side: 'rifles', kind: 'Rimfire', brand: 'Ruger', name: '10/22 Carbine', about: 'The little semi-auto .22 a lot of people learn on, in a hardwood carbine stock.',
     files: ['ruger1022-metal'],
     marks: [{ text: '10/22 CARBINE  22 LR', x: 0.385, y: -0.004, w: 0.05, h: 0.0034, side: -1, on: ['receiver'], ink: '#b9b9b6' }, { text: '0022-51022', x: 0.45, y: -0.014, w: 0.02, h: 0.0026, side: -1, on: ['receiver'], ink: '#b9b9b6' }],
     sizeName: 'Caliber', shows: '22', sizes: [rifle('22', '22 LR', '18 1/2 in', '37 in', '4.9 lb', '10')],
@@ -345,48 +275,7 @@ export const ITEMS: readonly Item[] = [
     from: RUGER22,
   },
   {
-    id: 'citori', side: 'guns', kind: 'Over-under shotgun', brand: 'Browning', name: 'Citori Hunter', about: 'Two stacked barrels, a raised rib, satin walnut and a gold trigger.',
-    files: ['citori-stock', 'citori-metal'],
-    marks: [{ text: 'Hunter', x: 0.434, y: -0.034, w: 0.024, h: 0.009, side: 1, on: ['receiver'], ink: '#d9a441', font: 'italic 400 104px Georgia, serif' }, { text: 'Hunter', x: 0.434, y: -0.034, w: 0.024, h: 0.009, side: -1, on: ['receiver'], ink: '#d9a441', font: 'italic 400 104px Georgia, serif' }, { text: '12 GA  28 IN', x: 0.52, y: 0.0005, w: 0.034, h: 0.0028, side: -1, on: ['barrel'] }],
-    sizeName: 'Gauge and barrels', shows: '12-28',
-    sizes: ([['12', '7 lb 8 oz', '7 lb 10 oz'], ['20', '7 lb', '7 lb 2 oz'], ['28', '6 lb 11 oz', '6 lb 15 oz'], ['410', '6 lb 10 oz', '6 lb 12 oz']] as const).flatMap(([g, short, long]) => {
-      const name = g === '410' ? '.410' : `${g} ga`;
-      const one = (inches: number, whole: string, weight: string): Size => ({ id: `${g}-${inches}`, name: `${name}, ${inches} in`, specs: [['Gauge', name], ['Barrels', `${inches} in`], ['Overall', whole], ['Weight', weight]] });
-      return [one(26, '43 in', short), one(28, '45 in', long)];
-    }),
-    specs: [['Chambers', '3 in'], ['Length of pull', '14 1/4 in'], ['Stock', 'Grade I walnut, satin']],
-    finishName: 'Finish', finishes: [{ id: 'blued', name: 'Gloss blue', swatch: '#23262d', paint: { receiver: ['#202226', 0.34, 0.8] } }],
-    slots: [],
-    views: [
-      { id: 'whole', name: 'Whole shotgun', at: [0.572, -0.05, 0], span: 1.26, yaw: -0.3, pitch: 0.16 },
-      { id: 'action', name: 'Action', at: [0.41, -0.025, 0], span: 0.32, yaw: -0.45, pitch: 0.34 },
-      { id: 'stock', name: 'Stock', at: [0.17, -0.08, 0], span: 0.44, yaw: 0.25, pitch: 0.12 },
-      { id: 'fore', name: 'Fore end', at: [0.63, -0.01, 0], span: 0.4, yaw: -0.5, pitch: 0.2 },
-      { id: 'muzzle', name: 'Muzzles', at: [1.1, -0.006, 0], span: 0.16, yaw: -0.95, pitch: 0.2 },
-    ],
-    from: 'https://www.browning.com/products/firearms/shotguns/citori/citori-hunter-grade-1.html',
-  },
-  {
-    id: 'remington-870', side: 'guns', kind: 'Pump shotgun', brand: 'Remington', name: '870 Fieldmaster', about: 'The everyday pump: matte blued steel, a vented rib with a white bead, and American walnut.',
-    files: ['remington870-metal'],
-    marks: [{ text: '870 FIELDMASTER', x: 0.47, y: -0.0305, w: 0.044, h: 0.0042, side: -1, on: ['receiver'], ink: '#b9b9b6' }, { text: '12 GA  2 3/4 OR 3 IN', x: 0.7, y: 0.0035, w: 0.044, h: 0.0028, side: -1, on: ['barrel'] }, { text: 'RS870123', x: 0.381, y: -0.0315, w: 0.02, h: 0.0028, side: -1, on: ['receiver'], ink: '#b9b9b6' }],
-    sizeName: 'Gauge and barrel', shows: '12-28', sizes: [{ id: '12-28', name: '12 ga, 28 in', specs: [['Gauge', '12 ga'], ['Barrel', '28 in'], ['Overall', '48 1/2 in'], ['Weight', '7.5 lb'], ['Holds', '4+1']] }],
-    specs: [['Chamber', '3 in'], ['Sight', 'Single bead']],
-    finishName: 'Finish', finishes: [
-      { id: 'matte', name: 'Matte blued', swatch: '#33353a', paint: { barrel: ['#5f5f61', 0.4, 0.85], receiver: ['#626264', 0.5, 0.8], guard: ['#2a2a2c', 0.5, 0.2], shroud: ['#4a4a4c', 0.4, 0.8], trigger: ['#232427', 0.4, 0.4], poly: ['#2b2c2e', 0.66, 0], rubber: ['#1a1a1b', 0.8, 0] } },
-    ],
-    slots: PUMP_SLOTS,
-    views: [
-      { id: 'whole', name: 'Whole shotgun', at: [0.616, -0.05, 0], span: 1.34, yaw: -0.3, pitch: 0.16 },
-      { id: 'action', name: 'Action', at: [0.44, -0.025, 0], span: 0.34, yaw: -0.45, pitch: 0.24 },
-      { id: 'stock', name: 'Stock', at: [0.17, -0.08, 0], span: 0.44, yaw: 0.25, pitch: 0.12 },
-      { id: 'fore', name: 'Fore end', at: [0.7, -0.02, 0], span: 0.38, yaw: -0.5, pitch: 0.2 },
-      { id: 'muzzle', name: 'Muzzle', at: [1.19, 0.003, 0], span: 0.16, yaw: -0.95, pitch: 0.2 },
-    ],
-    from: REMINGTON, page: "Sportsman's Warehouse",
-  },
-  {
-    id: 'glock-19', side: 'guns', kind: 'Compact pistol', brand: 'Glock', name: 'G19 Gen6', about: 'The plain black compact, with a rough grip, wide cuts in the slide and a flat trigger.',
+    id: 'glock-19', side: 'pistols', kind: 'Compact', brand: 'Glock', name: 'G19 Gen6', about: 'The plain black compact, with a rough grip, wide cuts in the slide and a flat trigger.',
     files: ['glock19-frame', 'glock19-metal'],
     marks: [{ text: '19 Gen6', x: 0.1035, y: -0.003, w: 0.0125, h: 0.0034, side: -1, on: ['receiver'], ink: '#77797d' }, { text: 'AUSTRIA', x: 0.085, y: -0.003, w: 0.0145, h: 0.0028, side: -1, on: ['receiver'], ink: '#77797d' }, { text: '9x19', x: 0.0668, y: -0.003, w: 0.0075, h: 0.003, side: -1, on: ['receiver'], ink: '#77797d' }],
     sizeName: 'Barrel', shows: '402',
@@ -404,26 +293,7 @@ export const ITEMS: readonly Item[] = [
     from: 'https://us.glock.com/products/commercial-firearms/pistols/g19-gen6', page: 'Glock',
   },
   {
-    id: 'mini-14', side: 'guns', kind: 'Semi-auto rifle', brand: 'Ruger', name: 'Mini-14 Ranch', about: 'A small ranch rifle in plain hardwood and blued steel, with a ring rear sight.',
-    files: ['mini14-stock', 'mini14-metal'],
-    marks: [{ text: 'RANCH RIFLE', x: 0.374, y: -0.0125, w: 0.026, h: 0.003, side: -1, on: ['receiver'], ink: '#b9b9b6' }, { text: '582-51422', x: 0.41, y: -0.0125, w: 0.019, h: 0.0028, side: -1, on: ['receiver'], ink: '#b9b9b6' }],
-    sizeName: 'Barrel', shows: '185', sizes: [{ id: '185', name: '18 1/2 in', specs: [['Caliber', '5.56 NATO'], ['Barrel', '18 1/2 in'], ['Overall', '38 in'], ['Weight', '7 lb'], ['Magazine', '20']] }],
-    specs: [['Length of pull', '13 1/2 in'], ['Stock', 'Hardwood'], ['Sights', 'Blade front, ring rear']],
-    finishName: 'Finish', finishes: [
-      { id: 'blued', name: 'Blued', swatch: '#2c2e33', paint: { barrel: ['#5a5c61', 0.32, 0.9], receiver: ['#55575c', 0.34, 0.88], band: ['#4f5156', 0.36, 0.85], tube: ['#333437', 0.56, 0.15], screws: ['#3a3b3f', 0.35, 0.85], handle: ['#6b6d72', 0.26, 0.95], guard: ['#4a4c51', 0.34, 0.85], sights: ['#46484c', 0.4, 0.8], magazine: ['#4d4f54', 0.36, 0.85], steel: ['#6f7176', 0.28, 0.95] } },
-    ],
-    slots: [onRail(0.463, 0.087, 0.023, [{ file: 'rail-mini14' }], [['Rail', 'The Picatinny rail Ruger includes']])], start: '',
-    views: [
-      { id: 'whole', name: 'Whole rifle', at: [0.483, -0.05, 0], span: 1.06, yaw: -0.3, pitch: 0.16 },
-      { id: 'action', name: 'Action', at: [0.44, -0.03, 0], span: 0.3, yaw: -0.45, pitch: 0.24 },
-      { id: 'stock', name: 'Stock', at: [0.15, -0.085, 0], span: 0.42, yaw: 0.25, pitch: 0.12 },
-      { id: 'other', name: 'Left side', at: [0.44, -0.04, 0], span: 0.6, yaw: 2.85, pitch: 0.16 },
-      { id: 'muzzle', name: 'Front sight', at: [0.94, 0.005, 0], span: 0.14, yaw: -0.95, pitch: 0.2 },
-    ],
-    from: 'https://ruger.com/products/mini14RanchRifle/specSheets/5816.html', page: 'Ruger',
-  },
-  {
-    id: 'ddm4-v7', side: 'guns', kind: 'Semi-auto rifle', brand: 'Daniel Defense', name: 'DDM4 V7', about: 'A light 5.56 AR with a slim rail, a hammer forged barrel and rubber tread on the grip and stock.',
+    id: 'ddm4-v7', side: 'rifles', kind: 'Semi-auto', brand: 'Daniel Defense', name: 'DDM4 V7', about: 'A light 5.56 AR with a slim rail, a hammer forged barrel and rubber tread on the grip and stock.',
     files: ['ar-body-dd'],
     sizeName: 'Barrel', shows: '16', sizes: [{ id: '16', name: '16 in', specs: [['Caliber', '5.56 NATO'], ['Barrel', '16 in'], ['Weight', '6.2 lb as sold'], ['Twist', '1:7']] }],
     specs: [['Overall', '32 1/4 to 35 7/8 in as sold']],
@@ -443,7 +313,7 @@ export const ITEMS: readonly Item[] = [
     from: 'https://www.primaryarms.com/daniel-defense-ddm4v7-5-56-nato-16-mid-length-17-mfr-xs-15-0-02-128-02081-047', page: 'Primary Arms',
   },
   {
-    id: 'at-x', side: 'guns', kind: 'Target rifle', brand: 'Accuracy International', name: 'AT-X', about: 'A competition bolt action from England, built for PRS style matches on a one piece aluminum chassis.',
+    id: 'at-x', side: 'rifles', kind: 'Bolt action', brand: 'Accuracy International', name: 'AT-X', about: 'A competition bolt action from England, built for PRS style matches on a one piece aluminum chassis.',
     files: ['atx'],
     sizeName: 'Barrel', shows: '24', sizes: [{ id: '24', name: '24 in', specs: [['Caliber', '6.5 Creedmoor'], ['Barrel', '24 in'], ['Overall', '42 3/4 in'], ['Weight', '13.1 lb'], ['Magazine', '10']] }],
     specs: [['Length of pull', '12.6 in and up, 2.15 in of travel'], ['Forend', '17 1/2 in'], ['Rail', '20 MOA'], ['Trigger', '1 1/2 to 2 3/4 lb']],
@@ -465,16 +335,16 @@ export const ITEMS: readonly Item[] = [
     from: 'https://cdn.shopify.com/s/files/1/0358/7913/files/AI_AT-X_datasheet_v3.pdf', page: 'Accuracy International',
   },
   {
-    id: 'prs', side: 'guns', kind: 'Target rifle', brand: 'Bergara', name: 'Premier in an MDT chassis', about: 'A match rifle put together part by part: a heavy stainless barrel, a metal chassis and a big brake.',
+    id: 'prs', side: 'rifles', kind: 'Bolt action', brand: 'Bergara', name: 'Premier in an MDT chassis', about: 'A match rifle put together part by part: a heavy stainless barrel, a metal chassis and a big brake.',
     files: ['prs'],
     sizeName: 'Caliber', shows: '65', sizes: [{ id: '65', name: '6.5 Creedmoor', specs: [['Caliber', '6.5 Creedmoor']] }],
     specs: [['Barreled action', 'Bergara Premier, No. 7'], ['Barrel', '26 in, 416 stainless, 1:8'], ['Trigger', 'TriggerTech Diamond'], ['Rail', 'Bergara, 20 MOA'], ['Chassis', 'MDT ACC Premier Gen2'], ['Muzzle', 'APA Fat Bastard, 5/8-24']],
     finishName: 'Chassis', finishes: [
-      { id: 'black', name: 'Black', swatch: '#2b2c2f', paint: build('#5c5d61') },
+      { id: 'black', name: 'Black', swatch: '#75767a', paint: build('#8b8c90') },
       { id: 'fde', name: 'Flat dark earth', swatch: '#8d7760', paint: build('#8d7760') },
       { id: 'green', name: 'Charcoal green', swatch: '#4c5148', paint: build('#565c51') },
     ],
-    slots: [matchScopes([0.46, 0.0582, 0]), { id: 'bipod', name: 'Bipod', look: 'whole', parts: [bipod([0.86, -0.0369, 0])] }], start: 'ep5',
+    slots: [matchScopes([0.46, 0.0582, 0]), { id: 'bipod', name: 'Bipod', spot: [0.86, -0.0369, 0], look: 'whole', parts: [bipod([0.86, -0.0369, 0])] }], start: '', kit: 'ep5.bipod',
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.64, -0.045, 0], span: 1.4, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.44, -0.02, 0], span: 0.38, yaw: -0.45, pitch: 0.24 },
@@ -485,14 +355,14 @@ export const ITEMS: readonly Item[] = [
     from: 'https://bpioutdoors.com/premier-barreled-action-7-contour/', page: 'Bergara',
   },
   {
-    id: 'rpr', side: 'guns', kind: 'Target rifle', brand: 'Ruger', name: 'Precision Rifle', about: 'A long range bolt action built like a machine, with a folding stock and an eight sided handguard.',
+    id: 'rpr', side: 'rifles', kind: 'Bolt action', brand: 'Ruger', name: 'Precision Rifle', about: 'A long range bolt action built like a machine, with a folding stock and an eight sided handguard.',
     files: ['rpr'],
     sizeName: 'Barrel', shows: '24', sizes: [{ id: '24', name: '24 in', specs: [['Caliber', '6.5 Creedmoor'], ['Barrel', '24 in'], ['Overall', '47 1/4 in'], ['Weight', '12 1/2 lb'], ['Magazine', '10']] }],
     specs: [['Length of pull', '12 to 15 1/2 in'], ['Folded', '35.6 in'], ['Handguard', '15 in, M-LOK slots'], ['Rail', '20 MOA']],
     finishName: 'Finish', finishes: [
       { id: 'bronze', name: 'Smoked bronze', swatch: '#a08b74', paint: { receiver: ['#5e5f62', 0.46, 0.5], riser: ['#54565b', 0.46, 0.5], barrel: ['#5a5b5e', 0.42, 0.6], knobs: ['#515255', 0.42, 0.55], studs: ['#5a5b5f', 0.34, 0.85], steel: ['#7c7d7f', 0.3, 1], polished: ['#a3a3a0', 0.3, 0.9], magazine: ['#444547', 0.6, 0.05], grip: ['#414244', 0.74, 0], pad: ['#444548', 0.62, 0], rubber: ['#3e3f41', 0.78, 0] } },
     ],
-    slots: [matchScopes([0.433, 0.0582, 0]), { id: 'bipod', name: 'Bipod', look: 'whole', parts: [bipod([0.8, -0.0278, 0])] }], start: 'ep5',
+    slots: [matchScopes([0.433, 0.0582, 0]), { id: 'bipod', name: 'Bipod', spot: [0.8, -0.0278, 0], look: 'whole', parts: [bipod([0.8, -0.0278, 0])] }], start: '', kit: 'ep5.bipod',
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.6, -0.055, 0], span: 1.3, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.42, -0.03, 0], span: 0.36, yaw: -0.45, pitch: 0.22 },
@@ -501,27 +371,6 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [1.14, 0, 0], span: 0.2, yaw: -0.85, pitch: 0.2 },
     ],
     from: 'https://ruger.com/products/precisionRifle/specSheets/18095.html', page: 'Ruger',
-  },
-  {
-    id: 'python', side: 'guns', kind: 'Revolver', brand: 'Colt', name: 'Python', about: 'The stainless six shot with the slotted rib and the full lug under its barrel.',
-    files: ['python-metal'],
-    marks: [{ text: 'PYTHON 357 MAGNUM', x: 0.166, y: -0.0005, w: 0.034, h: 0.0024, side: -1, on: ['stainless'] }, { text: 'SIX SHOT  4.25 IN', x: 0.17, y: -0.0005, w: 0.03, h: 0.0022, side: 1, on: ['stainless'] }, { text: 'PY 357425', x: 0.108, y: -0.0385, w: 0.0125, h: 0.0022, side: 1, on: ['stainless'] }],
-    sizeName: 'Barrel', shows: '425',
-    sizes: [{ id: '425', name: '4 1/4 in', specs: [['Caliber', '.357 Magnum, .38 Special'], ['Barrel', '4 1/4 in'], ['Overall', '9 3/4 in'], ['Weight', '42 oz'], ['Holds', '6']] }],
-    specs: [['Sights', 'Ramp front, adjustable rear']],
-    finishName: 'Finish', finishes: [
-      { id: 'stainless', name: 'Stainless', swatch: '#cfcdc7', paint: {} },
-      { id: 'blued', name: 'Blued', swatch: '#23262d', paint: { stainless: ['#565961', 0.14, 1], polished: ['#62656d', 0.1, 1] } },
-    ],
-    slots: PYTHON_SLOTS,
-    views: [
-      { id: 'whole', name: 'Whole revolver', at: [0.124, -0.05, 0], span: 0.32, yaw: -0.35, pitch: 0.14 },
-      { id: 'cylinder', name: 'Cylinder', at: [0.118, -0.012, 0], span: 0.15, yaw: -0.5, pitch: 0.26 },
-      { id: 'grip', name: 'Grip', at: [0.045, -0.065, 0], span: 0.2, yaw: 0.35, pitch: 0.1 },
-      { id: 'other', name: 'Left side', at: [0.124, -0.05, 0], span: 0.32, yaw: 2.85, pitch: 0.14 },
-      { id: 'muzzle', name: 'Muzzle', at: [0.22, 0.002, 0], span: 0.1, yaw: -0.95, pitch: 0.24 },
-    ],
-    from: COLT, page: "Sportsman's Guide",
   },
   {
     id: 'apex', side: 'bows', kind: 'Hunting compound', brand: 'Mathews', name: 'ARC Apex', about: 'A light hunting bow with a riser that looks grown instead of cut.',
@@ -630,7 +479,7 @@ export const ITEMS: readonly Item[] = [
     finishName: 'Finish', finishes: [
       { id: 'camo', name: 'Woodland camo', swatch: '#7d654e', paint: { riser: ['#454546', 0.38, 0.6], receiver: ['#424243', 0.42, 0.55], knobs: ['#3a3b3e', 0.46, 0.4], rubber: ['#333438', 0.7, 0], strings: ['#77777a', 0.7, 0], orange: ['#e6d400', 0.42, 0], pale: ['#eeeeec', 0.3, 0], rods: ['#3a3b3d', 0.42, 0.1], studs: ['#5a5b60', 0.32, 0.9] } },
     ],
-    slots: [{ id: 'scope', name: 'Scope', parts: [{ id: 'overwatch', name: 'Overwatch', about: 'The black 30 mm scope from the maker\'s package', from: 'https://excaliburcrossbow.com/product/bows/revx/', files: [{ file: 'overwatch' }], specs: [['Tube', '30 mm']] }] }],
+    slots: [{ id: 'scope', name: 'Optic', spot: [0.345, 0.03, 0], top: true, parts: [{ id: 'overwatch', name: 'Overwatch', about: 'The black 30 mm scope from the maker\'s package', from: 'https://excaliburcrossbow.com/product/bows/revx/', files: [{ file: 'overwatch' }], specs: [['Tube', '30 mm']] }] }],
     views: [
       { id: 'whole', name: 'Whole crossbow', at: [0.43, -0.02, 0], span: 1.04, yaw: -0.55, pitch: 0.42 },
       { id: 'side', name: 'Right side', at: [0.42, -0.04, 0], span: 0.94, yaw: 0, pitch: 0.06 },
@@ -642,12 +491,14 @@ export const ITEMS: readonly Item[] = [
   },
 ];
 
-// one side of the rack, sorted into its kinds
-export function kindsOf(side: Item['side']): [kind: string, items: Item[]][] {
-  const kinds = new Map<string, Item[]>();
+// one door of the rack, sorted into its kinds. kinds come in the order set above, and one with nothing in it stays out
+export function kindsOf(side: Side): [kind: string, items: Item[]][] {
+  const kinds = new Map<string, Item[]>(SIDES.find((x) => x.id === side)!.kinds.map((k) => [k, []]));
   for (const i of ITEMS) if (i.side === side) kinds.set(i.kind, [...(kinds.get(i.kind) ?? []), i]);
-  return [...kinds];
+  return [...kinds].filter(([, items]) => items.length > 0);
 }
+// what kind of thing it is in words, like semi-auto rifle
+export const kindName = (i: Item) => [i.kind, SIDES.find((x) => x.id === i.side)!.one].filter(Boolean).join(' ');
 
 // parts that need the same room on the rifle
 export const clash = (a: Extra, b: Extra) => !!a.not?.includes(b.id) || !!b.not?.includes(a.id);
@@ -663,7 +514,7 @@ const chosen = (item: Item, extra: string): Extra[] => {
   // two parts that need the same room can't both stay, the first one wins
   return on.reduce<Extra[]>((kept, p) => (kept.some((k) => clash(k, p)) ? kept : [...kept, p]), []);
 };
-export const startBuild = (item: Item): Build => ({ item: item.id, size: item.shows, finish: item.finishes[0].id, extra: item.start ?? extraIds(item.slots.flatMap((s) => s.parts.slice(0, 1))) });
+export const startBuild = (item: Item): Build => ({ item: item.id, size: item.shows, finish: item.finishes[0].id, extra: extraIds(chosen(item, '')) });
 export const extraIds = (list: readonly Extra[]) => list.map((e) => e.id).join('.');
 
 // a link that names nothing we know starts from scratch

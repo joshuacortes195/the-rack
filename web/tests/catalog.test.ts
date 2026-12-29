@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { beside, clash, type Extra, ITEMS, type Item, kindsOf, PAINT, partsOf, readBuild, startBuild, writeBuild } from '../src/catalog.ts';
+import { beside, clash, type Extra, ITEMS, type Item, kindsOf, PAINT, partsOf, readBuild, SIDES, startBuild, writeBuild } from '../src/catalog.ts';
 
 // the names of the parts inside a .glb
 const partsIn = (file: string) => {
@@ -38,7 +38,7 @@ describe('the rack', () => {
 
 describe('the list to pick from', () => {
   it('has everything once, with a picture', () => {
-    const listed = (['guns', 'bows'] as const).flatMap((side) => kindsOf(side).flatMap(([, items]) => items.map((i) => i.id)));
+    const listed = SIDES.map((d) => d.id).flatMap((side) => kindsOf(side).flatMap(([, items]) => items.map((i) => i.id)));
     expect(listed.sort()).toEqual(ITEMS.map((i) => i.id).sort());
     // a blank one is under 1 kb
     for (const id of listed) expect(statSync(`public/pictures/${id}.webp`).size, id).toBeGreaterThan(2000);
