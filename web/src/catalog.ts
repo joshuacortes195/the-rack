@@ -72,6 +72,17 @@ export const PAINT: Record<string, Paint> = {
   face: ['#121213', 0.24, 0, 1], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.35, 0, 1], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#222222', 0.8, 0], stainless: ['#c6c6c4', 0.25, 1], polished: ['#cfcfcd', 0.13, 1], rail: ['#48494b', 0.48, 0.7], fiber: ['#a8ff1e', 0.2, 0], bead: ['#f4f4ee', 0.25, 0], receiver: ['#515257', 0.36, 0.85], sights: ['#434447', 0.44, 0.8], band: ['#1c1d1f', 0.5, 0.3], magazine: ['#141415', 0.5, 0], coated: ['#a8957f', 0.5, 0.2], orange: ['#ff5a14', 0.4, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
 };
 
+// parts that keep their own colors on every gun, by the file they're in
+export const OWN: Record<string, Record<string, Paint>> = {
+  x300: { hard: ['#4b4c4f', 0.44, 0.65], poly: ['#3f4042', 0.66, 0], screws: ['#77787b', 0.3, 0.9], steel: ['#6d6e71', 0.32, 0.9], polished: ['#d9dadc', 0.08, 1] },
+  acog: { hard: ['#4c4d50', 0.56, 0.5], screws: ['#3c3d3f', 0.4, 0.7], orange: ['#e0262f', 0.3, 0], window: ['#e9e4e4', 0.05, 0], lens: ['#17322a', 0.03, 0.35] },
+  hs510c: { hard: ['#4e4f52', 0.5, 0.6], screws: ['#5b5c5f', 0.36, 0.8], button: ['#48494b', 0.66, 0], steel: ['#8b8c8f', 0.3, 0.9], glass: ['#39405c', 0.05, 0.2], window: ['#b8762a', 0.03, 0.1] },
+  t2: { hard: ['#48494c', 0.56, 0.5], button: ['#3d3e40', 0.6, 0.2], screws: ['#6a6b6e', 0.34, 0.85], ruby: ['#8a4a14', 0.04, 0.4] },
+  mvg: { poly: ['#4a4b4d', 0.68, 0], screws: ['#55565a', 0.34, 0.85] },
+  ctr: { poly: ['#47484a', 0.66, 0], rubber: ['#3b3c3d', 0.8, 0], studs: ['#5c5d60', 0.34, 0.85], screws: ['#55565a', 0.34, 0.85] },
+  d60: { poly: ['#4b4c4e', 0.68, 0], window: ['#d8dad8', 0.08, 0], brass: ['#c9a04e', 0.26, 1], gold: ['#b87446', 0.28, 1] },
+};
+
 const bow = (id: string, inches: number, brace: string, draw: string, weights: string, speed: number, pounds: string): Size => ({
   id, name: `${inches}`, specs: [['Axle to axle', `${inches} in`], ['Brace height', `${brace} in`], ['Draw length', `${draw} in`], ['Draw weight', `${weights} lb`], ['Speed', `${speed} fps`], ['Weight', `${pounds} lb`]],
 });
@@ -87,6 +98,7 @@ const AR_SLOTS: readonly Slot[] = [
     { id: 'sopmod', name: 'B5 Systems SOPMOD', about: 'Wide cheek piece with a storage tube on each side', files: [{ file: 'stock-sopmod' }], hook: { at: [0.0486, -0.0624, -0.009] }, from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', specs: [['Stock', 'B5 Systems SOPMOD']] },
     { id: 'moe', name: 'Magpul MOE Carbine Stock', about: 'Light open frame with a rubber pad and a shielded lever', files: [{ file: 'stock-moe' }], hook: { at: [0.044, -0.106, 0.004], slot: true }, from: 'https://magpul.com/moe-carbine-stock-mil-spec.html', specs: [['Stock', 'Magpul MOE Carbine, Mil-Spec, 8.4 oz']] },
     { id: 'slk', name: 'Magpul MOE SL-K', about: 'Short toe and a lever tucked into the side', files: [{ file: 'sr15-stock' }], hook: { at: [0.0205, -0.05, 0], slot: true }, from: 'https://magpul.com/moe-sl-k-stock-mil-spec.html', specs: [['Stock', 'Magpul MOE SL-K, Mil-Spec, 7.8 oz']] },
+    { id: 'ctr', name: 'Magpul CTR', about: 'Open triangle frame with a lock that takes out the wobble', files: [{ file: 'ctr' }], hook: { at: [0.037, -0.1055, 0], slot: true }, from: 'https://magpul.com/firearm-accessories/ctr-carbine-stock-mil-spec.html', specs: [['Stock', 'Magpul CTR, Mil-Spec, 8.9 oz']] },
     { id: 'ddstock', name: 'Daniel Defense Buttstock', about: 'Open frame with rubber tread molded on', files: [{ file: 'stock-dd' }], hook: { at: [0.0516, -0.0394, -0.0094] }, from: 'https://www.primaryarms.com/daniel-defense-ddm4v7-5-56-nato-16-mid-length-17-mfr-xs-15-0-02-128-02081-047', specs: [['Stock', 'Daniel Defense, rubber overmolding']] },
   ] },
   { id: 'grip', name: 'Grip', spot: [0.25, -0.1, 0], needs: true, look: 'action', parts: [
@@ -106,21 +118,25 @@ const AR_SLOTS: readonly Slot[] = [
   ] },
   { id: 'magazine', name: 'Magazine', spot: [0.39, -0.05, 0], look: 'action', parts: [
     { id: 'pmag', name: 'Magpul PMAG 30 GEN M2 MOE', about: '30 round polymer magazine, 5.56', files: [{ file: 'pmag30' }], from: 'https://magpul.com/pmag30ar-m4genm2moe.html', specs: [['Magazine', 'Magpul PMAG 30 GEN M2 MOE, 5 oz']] },
+    { id: 'd60', name: 'Magpul PMAG D-60', about: '60 round drum with a window in the back', files: [{ file: 'd60' }], from: 'https://magpul.com/pmag-d-60-ar-m4-gen-m3.html', specs: [['Magazine', 'Magpul PMAG D-60, 60 rounds, 20.5 oz empty']] },
   ] },
   { id: 'sight', name: 'Optic', spot: [0.385, 0.04, 0], top: true, look: 'sight', parts: [
     { id: 'exps3', name: 'EOTech EXPS3', about: 'Holographic sight on a Unity FAST riser, black', files: [{ file: 'exps3' }], from: 'https://www.eotechinc.com/products/eotech-hws-exps3hd', specs: [['Sight', 'EOTech EXPS3, 1x, on a Unity FAST riser'], ['Sight height', '2.26 in over the rail']] },
     { id: 'mro', name: 'Trijicon MRO HD', about: '1x red dot with a big front lens, on the full co-witness mount', files: [{ file: 'mro' }], from: 'https://www.trijicon.com/products/details/mro-c-2200050', specs: [['Sight', 'Trijicon MRO HD, 1x25, 2 MOA dot in a 68 MOA circle, 4.6 oz'], ['Sight height', '1.538 in over the rail']] },
     { id: 'eagle', name: 'Vortex Strike Eagle 1-8x24', about: 'Scope that zooms from 1x to 8x, in a Warne 8551M mount', files: [{ file: 'eagle' }], not: ['g45', 'g33'], from: EAGLE, specs: [['Scope', 'Vortex Strike Eagle 1-8x24 AR-BDC3, 10 in, 17.4 oz'], ['Scope mount', 'Warne 8551M HyperLite, 30 mm, 4.2 oz']] },
+    { id: 't2', name: 'Aimpoint Micro T-2', about: 'Tiny red dot on a tall Scalarworks 1.93 mount', files: [{ file: 't2' }], not: ['g45', 'g33'], from: 'https://scalarworks.com/shop/quick-detach-mounts/leap-01/', specs: [['Sight', 'Aimpoint Micro T-2, 1x, 2 MOA dot, 3.3 oz'], ['Sight height', '1.93 in over the rail']] },
+    { id: 'hs510c', name: 'Holosun HS510C', about: 'Wide open red dot with a solar cell, on a quick release mount', files: [{ file: 'hs510c' }], from: 'https://www.holosun.com/products/hs510c', specs: [['Sight', 'Holosun HS510C, 1x, 4.94 oz'], ['Sight height', '1.41 in over the rail']] },
+    { id: 'acog', name: 'Trijicon ACOG 4x32', about: 'The 4x with a glowing red fiber along the top', files: [{ file: 'acog' }], not: ['g45', 'g33'], from: 'https://www.trijicon.com/products/details/ta31', specs: [['Scope', 'Trijicon ACOG TA31 4x32, 5.93 in, 10.9 oz']] },
   ] },
   { id: 'magnifier', name: 'Magnifier', spot: [0.285, 0.035, 0], top: true, look: 'sight', parts: [
     { id: 'g45', name: 'EOTech G45 5x', about: '5x, on the mount that lines up with your sight', files: [{ file: 'g45' }], not: ['eagle', 'mbus'], from: 'https://www.eotechinc.com/eotech-magnifier-g45', specs: [['Magnifier', 'EOTech G45, 5x, on a Unity FAST OMNI mount']],
-      with: { ids: ['mro'], files: [{ file: 'g45-sts' }], specs: [['Magnifier', 'EOTech G45, 5x, on EOTech\'s STS mount, 12.8 oz']] } },
+      with: { ids: ['mro', 'hs510c'], files: [{ file: 'g45-sts' }], specs: [['Magnifier', 'EOTech G45, 5x, on EOTech\'s STS mount, 12.8 oz']] } },
     { id: 'g33', name: 'EOTech G33 3x', about: '3x and lighter, on the mount that lines up with your sight', files: [{ file: 'g33' }], not: ['eagle', 'mbus'], from: 'https://www.eotechinc.com/eotech-magnifier-g33', specs: [['Magnifier', 'EOTech G33, 3x, on a Unity FAST OMNI mount']],
-      with: { ids: ['mro'], files: [{ file: 'g33-sts' }], specs: [['Magnifier', 'EOTech G33, 3x, on EOTech\'s STS mount, 10.6 oz']] } },
+      with: { ids: ['mro', 'hs510c'], files: [{ file: 'g33-sts' }], specs: [['Magnifier', 'EOTech G33, 3x, on EOTech\'s STS mount, 10.6 oz']] } },
   ] },
   { id: 'backup', name: 'Backup sights', spot: [0.32, 0.03, 0], top: true, look: 'sight', parts: [
     { id: 'mbus', name: 'Magpul MBUS Pro', about: 'Steel front and rear sights. They fold down under a sight or scope', files: [{ file: 'mbus' }], not: ['g45', 'g33', 'ngal'], from: 'https://magpul.com/mbus-pro-sight-rear.html', specs: [['Backup sights', 'Magpul MBUS Pro, rear 1.8 oz, front 1.5 oz']],
-      with: { ids: ['exps3', 'mro', 'eagle'], files: [{ file: 'mbus-down' }], specs: [['Backup sights', 'Magpul MBUS Pro, folded, rear 1.8 oz, front 1.5 oz']] } },
+      with: { ids: ['exps3', 'mro', 'eagle', 't2', 'hs510c', 'acog'], files: [{ file: 'mbus-down' }], specs: [['Backup sights', 'Magpul MBUS Pro, folded, rear 1.8 oz, front 1.5 oz']] } },
   ] },
   { id: 'laser', name: 'Laser', spot: [0.76, 0.03, 0], top: true, look: 'front', parts: [
     { id: 'ngal', name: 'L3Harris NGAL', about: 'Aiming laser at the end of the rail, black', files: [{ file: 'ngal' }], not: ['mbus'], from: 'https://www.l3harris.com/sites/default/files/2021-01/cs-ivs-next-generation-aiming-laser-ngal-sell-sheet.pdf', specs: [['Laser', 'L3Harris NGAL, 3.6 in long']] },
@@ -133,6 +149,7 @@ const AR_SLOTS: readonly Slot[] = [
   ] },
   { id: 'foregrip', name: 'Foregrip', spot: [0.64, -0.025, 0], look: 'front', parts: [
     { id: 'claw', name: 'DFCO Tiger Claw', about: 'Angled M-LOK grip from Die Free Co, black', files: [{ file: 'tigerclaw' }], from: 'https://www.primaryarms.com/TC-MLOK-BLK', specs: [['Grip', 'Die Free Co Tiger Claw, M-LOK']] },
+    { id: 'mvg', name: 'Magpul MVG', about: 'Straight vertical grip for the M-LOK slots', files: [{ file: 'mvg' }], from: 'https://magpul.com/firearm-accessories/m-lok-mvg-moe-vertical-grip.html', specs: [['Grip', 'Magpul MVG, 3.0 in, 1.4 oz']] },
   ] },
   { id: 'bipod', name: 'Bipod', spot: [0.735, -0.025, 0], look: 'whole', parts: [bipod([0.735, -0.02, 0])] },
   { id: 'sling', name: 'Sling', spot: [0.05, -0.06, 0], look: 'whole', parts: [
@@ -154,7 +171,7 @@ const SR15_SLOTS: readonly Slot[] = [
     arSlot('muzzle').parts.find((p) => p.id === 'flow')!,
   ] },
   { ...arSlot('backup'), parts: [
-    { id: 'micro', name: "Knight's flip up sights", about: 'Small folding sights, front and rear', files: [{ file: 'sr15-sight-rear' }, { file: 'sr15-sight-front' }], not: ['eagle', 'g45', 'g33', 'ngal'], from: KNIGHTS, specs: [['Backup sights', "Knight's Armament, folding"]] },
+    { id: 'micro', name: "Knight's flip up sights", about: 'Small folding sights, front and rear', files: [{ file: 'sr15-sight-rear' }, { file: 'sr15-sight-front' }], not: ['eagle', 'acog', 'g45', 'g33', 'ngal'], from: KNIGHTS, specs: [['Backup sights', "Knight's Armament, folding"]] },
     ...arSlot('backup').parts,
   ] },
   { ...arSlot('bipod'), spot: [0.695, -0.025, 0], parts: [bipod([0.695, -0.0208, 0])] },
@@ -171,13 +188,18 @@ const SPEAR_SLOTS: readonly Slot[] = [
 ];
 
 // what goes on the pistol
+const pistolLight = (x: number, y: number): Slot => ({ id: 'light', name: 'Light', spot: [x, y, 0], look: 'muzzle', parts: [
+  { id: 'x300', name: 'SureFire X300U-B', about: '1,000 lumens, clamped under the barrel with a thumb screw', files: [{ file: 'x300', at: [x, y, 0] }], from: 'https://www.primaryarms.com/surefire-x300-ultra-weapon-light-1000-lumens-x300u-b', specs: [['Light', 'SureFire X300U-B, 1,000 lumens, 4 oz']] },
+] });
 const GLOCK_SLOTS: readonly Slot[] = [
+  pistolLight(0.171, -0.0265),
   { id: 'dot', name: 'Optic', spot: [0.045, 0.014, 0], top: true, look: 'sights', parts: [
     { id: 'h507c', name: 'Holosun 507C X2', about: 'Open red dot with a solar cell, on a C&H plate made for the Gen6', files: [{ file: 'dot507' }], from: 'https://www.holosun.com/products/hs507c-x2', specs: [['Red dot', 'Holosun HS507C-X2, 1.78 x 1.15 x 1.15 in, 1.5 oz'], ['Plate', 'C&H Precision G6-RSH']] },
   ] },
 ];
 // pistols that ship with a plate over the slide cut. the rear sight sits on that plate, so a dot swaps out both. dot is how far the 507c moves from where it sits on the glock
-const pistolSlots = (gun: string, x: number, dot: readonly [number, number], mag: readonly [number, number], rounds: string, from: string): readonly Slot[] => [
+const pistolSlots = (gun: string, x: number, dot: readonly [number, number], mag: readonly [number, number], rounds: string, light: readonly [number, number], from: string): readonly Slot[] => [
+  pistolLight(light[0], light[1]),
   { id: 'optic', name: 'Optic', spot: [x, 0.012, 0], top: true, needs: true, look: 'sights', parts: [
     { id: 'irons', name: 'Iron sights', about: 'How it ships: a cover plate with the rear sight on it', files: [{ file: `${gun}-plate` }], from, specs: [] },
     { id: 'h507c', name: 'Holosun 507C X2', about: 'Open red dot with a solar cell, set down into the slide', files: [{ file: `${gun}-deck` }, { file: 'dot507', at: [dot[0], dot[1], 0] }], from: 'https://www.holosun.com/products/hs507c-x2', specs: [['Red dot', 'Holosun HS507C-X2, 1.78 x 1.15 x 1.15 in, 1.5 oz']] },
@@ -350,7 +372,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'stainless', name: 'Stainless', swatch: '#c9ccd0', paint: race('#d3d6d9', '', '#505256') },
       { id: 'dlc', name: 'Black DLC', swatch: '#2b2c2f', paint: race('#55565a', '', '#505256') },
     ],
-    slots: pistolSlots('staccatop', 0.066, [0.0219, -0.0022], [0.037, -0.123], '17', STACCATO_P), start: 'irons', kit: 'h507c.mag',
+    slots: pistolSlots('staccatop', 0.066, [0.0219, -0.0022], [0.037, -0.123], '17', [0.1702, -0.0282], STACCATO_P), start: 'irons', kit: 'x300.h507c.mag',
     views: [
       { id: 'whole', name: 'Whole pistol', at: [0.103, -0.055, 0], span: 0.27, yaw: -0.3, pitch: 0.16 },
       { id: 'left', name: 'Left side', at: [0.103, -0.055, 0], span: 0.27, yaw: 2.85, pitch: 0.14 },
@@ -369,7 +391,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'stainless', name: 'Stainless', swatch: '#c9ccd0', paint: race('#c4c8ca', '#e4e8e9', '#7a7c7c') },
       { id: 'dlc', name: 'Black DLC', swatch: '#2b2c2f', paint: race('#55565a', '#5d5e62', '#7a7c7c') },
     ],
-    slots: pistolSlots('staccatocs', 0.0625, [0.0182, -0.0022], [0.039, -0.122], '15', STACCATO_CS), start: 'irons', kit: 'h507c.mag',
+    slots: pistolSlots('staccatocs', 0.0625, [0.0182, -0.0022], [0.039, -0.122], '15', [0.164, -0.0285], STACCATO_CS), start: 'irons', kit: 'x300.h507c.mag',
     views: [
       { id: 'whole', name: 'Whole pistol', at: [0.09, -0.055, 0], span: 0.25, yaw: -0.3, pitch: 0.16 },
       { id: 'left', name: 'Left side', at: [0.09, -0.055, 0], span: 0.25, yaw: 2.85, pitch: 0.14 },
@@ -390,7 +412,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'tungsten', name: 'Tungsten Gray', swatch: '#6b6c6e', paint: operator('#7f8082') },
       { id: 'od', name: 'OD Green', swatch: '#565b43', paint: operator('#686d53') },
     ],
-    slots: pistolSlots('operator1911', 0.059, [0.0119, -0.0029], [0.036, -0.115], '8', OPERATOR), start: 'irons', kit: 'h507c.mag',
+    slots: pistolSlots('operator1911', 0.059, [0.0119, -0.0029], [0.036, -0.115], '8', [0.1664, -0.028], OPERATOR), start: 'irons', kit: 'x300.h507c.mag',
     views: [
       { id: 'whole', name: 'Whole pistol', at: [0.109, -0.05, 0], span: 0.28, yaw: -0.3, pitch: 0.16 },
       { id: 'left', name: 'Left side', at: [0.109, -0.05, 0], span: 0.28, yaw: 2.85, pitch: 0.14 },
@@ -408,7 +430,7 @@ export const ITEMS: readonly Item[] = [
     sizes: [{ id: '402', name: '4.02 in', specs: [['Caliber', '9x19 mm'], ['Barrel', '4.02 in'], ['Overall', '7.28 in'], ['Slide', '6.85 in long, 1.00 in wide'], ['Height', '5.04 in with the magazine'], ['Width', '1.35 in']] }],
     specs: [['Trigger', 'Flat faced'], ['Optics', 'Slide cut for a red dot']],
     finishName: 'Finish', finishes: [{ id: 'black', name: 'Black', swatch: '#26272a', paint: { receiver: ['#5a5c60', 0.4, 0.75], shroud: ['#4c4e52', 0.36, 0.8], magazine: ['#262627', 0.52, 0], steel: ['#6a6c70', 0.3, 0.9], sights: ['#232324', 0.55, 0] } }],
-    slots: GLOCK_SLOTS, start: '',
+    slots: GLOCK_SLOTS, start: '', kit: 'x300.h507c',
     views: [
       { id: 'whole', name: 'Whole pistol', at: [0.0925, -0.05, 0], span: 0.25, yaw: 2.8, pitch: 0.12 },
       { id: 'right', name: 'Right side', at: [0.0925, -0.05, 0], span: 0.25, yaw: -0.35, pitch: 0.14 },
@@ -549,6 +571,7 @@ export const ITEMS: readonly Item[] = [
     slots: [
       { id: 'optic', name: 'Optic', spot: [0.48, 0.03, 0], top: true, look: 'action', parts: [
         { id: 'mrolow', name: 'Trijicon MRO HD', about: '1x red dot with a big front lens, on Trijicon\'s low mount', files: [{ file: 'mro-low', at: [0.1, 0.0256 - 0.0307, 0] }], from: 'https://www.trijicon.com/products/details/mro-c-2200050', specs: [['Sight', 'Trijicon MRO HD, 1x25, 2 MOA dot in a 68 MOA circle, 4.6 oz']] },
+        { id: 'hs510c', name: 'Holosun HS510C', about: 'Wide open red dot with a solar cell, on a quick release mount', files: [{ file: 'hs510c', at: [0.115, 0.0256 - 0.0307, 0] }], from: 'https://www.holosun.com/products/hs510c', specs: [['Sight', 'Holosun HS510C, 1x, 4.94 oz']] },
       ] },
       { id: 'irons', name: 'Iron sights', spot: [0.38, 0.018, 0], top: true, look: 'action', parts: [
         { id: 'ghost', name: 'Ghost ring sights', about: 'A big ring at the back and a blade with a dot in front', files: [{ file: 'benellim4-rear' }, { file: 'benellim4-front' }], from: M4, specs: [['Sights', 'Ghost ring rear, blade front']] },

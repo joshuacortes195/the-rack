@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { beside, PAINT, STUFF, WRITTEN, partsOf, type Build, type Hook, type Mark, type Paint, type View } from './catalog.ts';
+import { beside, OWN, PAINT, STUFF, WRITTEN, partsOf, type Build, type Hook, type Mark, type Paint, type View } from './catalog.ts';
 import { DONE, moment, Wall } from './wall.ts';
 import { Dust } from './dust.ts';
 import { Film } from './film.ts';
@@ -188,7 +188,7 @@ export class Stage {
       models.forEach((m, i) => {
         m.position.set(...(list[i].at ?? [0, 0, 0]));
         if (slings.includes(list[i].file)) hang(m, hooks);
-        m.traverse((o) => { if (o instanceof THREE.Mesh && !(o.material as THREE.MeshStandardMaterial).map) { paint(o, finish.paint[o.name] ?? PAINT[o.name]); const own = i < item.files.length; this.stamp(o, own ? item.id : list[i].file, own ? item.marks ?? [] : WRITTEN[list[i].file] ?? []); } });
+        m.traverse((o) => { if (o instanceof THREE.Mesh && !(o.material as THREE.MeshStandardMaterial).map) { paint(o, OWN[list[i].file]?.[o.name] ?? finish.paint[o.name] ?? PAINT[o.name]); const own = i < item.files.length; this.stamp(o, own ? item.id : list[i].file, own ? item.marks ?? [] : WRITTEN[list[i].file] ?? []); } });
         // measured before it goes in, the holder may be turned
         box.expandByObject(m);
         if (i < core) bare.expandByObject(m);
