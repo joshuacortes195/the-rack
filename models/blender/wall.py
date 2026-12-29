@@ -22,9 +22,18 @@ scene = bpy.context.scene
 
 # colors come from the site's own list
 text = open(os.path.join(HERE, "../../web/src/catalog.ts")).read()
-text = text[text.index("export const PAINT"):text.index("const bow =")]
-PAINT = {n: (c, float(r), float(m)) for n, c, r, m in re.findall(r"(\w+): \['(#[0-9a-f]{6})', ([\d.]+), ([\d.]+)", text)}
+read = lambda bit: {n: (c, float(r), float(m)) for n, c, r, m in re.findall(r"(\w+): \['(#[0-9a-f]{6})', ([\d.]+), ([\d.]+)", bit)}
+PAINT = read(text[text.index("export const PAINT"):text.index("export const OWN")])
+
+
+# the first finish a gun comes in
+def finish(gun):
+    at = text.index("paint: ", text.index(f"id: '{gun}', side:"))
+    return read(text[at:text.index("\n", at)])
+
+
 TAN, GREY = {"coated": ("#8d7760", 0.5, 0.1), "riser": ("#8d7760", 0.5, 0.4)}, {"coated": ("#8b8c90", 0.5, 0.1)}
+BLACK = {"coated": ("#4c4d50", 0.62, 0.03), "grip": ("#434447", 0.78, 0)}
 
 
 def stuff(name, color, rough, metal):
@@ -100,6 +109,7 @@ box(-4.4, 4.4, -5, 0, -0.02, 0, DARK, 0)
 
 WARM = (1, 0.80, 0.60)
 hung = {}
+lean = 0.22
 
 
 # a gun on two padded hooks. x and z say where its middle goes
@@ -111,6 +121,12 @@ def hang(name, x, z, colors=None, up=False):
         hung[name] = [o for o in set(bpy.data.objects) - before if o.type == "MESH"]
         for o in hung[name]:
             o.hide_render = True
+            # they're small in the picture, so a fifth of the triangles is plenty and it all fits in memory
+            if len(o.data.polygons) > 20000:
+                bpy.context.view_layer.objects.active = o
+                m = o.modifiers.new("fewer", "DECIMATE")
+                m.ratio = lean
+                bpy.ops.object.modifier_apply(modifier=m.name)
     ours = hung[name]
     pts = [o.matrix_world @ o.data.vertices[i].co for o in ours for i in range(0, len(o.data.vertices), 40)]
     lo, hi = [min(p[k] for p in pts) for k in range(3)], [max(p[k] for p in pts) for k in range(3)]
@@ -133,7 +149,8 @@ def hang(name, x, z, colors=None, up=False):
     if up:
         box(x - 0.05, x + 0.05, -0.07, 0, z + 0.1, z + 0.112, STEEL)
         return
-    for k in (-0.24, 0.24):
+    # pistols sit on one peg, long guns on two
+    for k in (-0.24, 0.24) if hi[0] - lo[0] > 0.4 else ():
         box(x + k - 0.006, x + k + 0.006, -0.09, 0, z - 0.03, z - 0.018, STEEL)
 
 
@@ -147,15 +164,32 @@ def ledge(x, z, wide, power):
 for i in range(-3, 4):
     box((i - 0.5) * BAY - 0.022, (i - 0.5) * BAY + 0.022, -0.05, 0, 0.5, 3.3, STEEL)
 # what hangs where: the middle bay keeps its spot free for whatever you're building
+def gun(name, *parts):
+    return "+".join(f"{name}-{p}" for p in parts)
+
+
+SHORT = {
+    -1: [("k2k11", gun("k2k11", "body", "grip", "magwell", "mag", "plate", "rear", "front")), ("mp9-metal", gun("mp9metal", "body", "backstrap", "mag", "plate", "rear", "front")),
+         ("pdp", gun("pdp", "body", "backstrap", "mag", "plate", "rear", "front")), ("echelon", gun("echelon", "body", "mag", "plate", "rear", "front"))],
+    1: [("p320", gun("p320full", "body", "mag", "plate", "rear", "front")), ("emissary", gun("emissary", "body", "grips", "mag", "rear", "front")),
+        ("p365-macro", gun("macro365", "body", "mag", "plate", "rear", "front")), ("glock-17", gun("glock17", "body", "mag", "plate", "rear", "front"))],
+}
 rows = {
-    0: [(2.22, "superduty", None), (0.86, "rpr", None)],
-    -1: [(2.26, "atx", TAN), (1.88, "ddm4", None), (1.5, "ruger1022-metal+ruger1022-stock", None), (1.12, "prs", GREY), (0.74, "superduty", None)],
-    1: [(2.26, "prs", GREY), (1.88, "superduty", TAN), (1.5, "rpr", None), (1.12, "ddm4", None), (0.74, "atx", TAN)],
+    0: [(2.22, "superduty", None), (0.86, gun("mrad", "body", "stock", "grip", "mag", "brake", "rails"), finish("mrad"))],
+    -1: [(2.26, gun("sic", "body", "stock", "grip", "mag", "protector"), finish("sic")), (1.88, gun("scar16", "body", "stock", "grip", "mag", "muzzle", "sight-front", "sight-rear"), finish("scar-16s")),
+         (1.5, gun("henry", "body", "stock", "forend", "sights"), finish("big-boy")), (1.12, "prs", GREY)],
+    1: [(2.26, gun("taca1", "body", "forend", "stock", "grip", "mag", "protector"), finish("t3x-tact")), (1.88, gun("spear", "body", "stock", "grip", "guard", "mag", "muzzle"), finish("spear")),
+        (1.5, gun("b1301", "body", "stock", "forend", "rail", "rear", "front", "clamp"), finish("b1301")), (1.12, gun("dd5v4", "body", "stock", "forend", "grip", "mag", "muzzle"), BLACK)],
 }
 for bay, guns in rows.items():
     for z, name, colors in guns:
         ledge(bay * BAY, z + 0.15, BAY - 0.05, 15)
         hang(name, bay * BAY, z, colors)
+# a row of pistols along the bottom of each side
+for bay, guns in SHORT.items():
+    ledge(bay * BAY, 0.89, BAY - 0.05, 6)
+    for i, (name, parts) in enumerate(guns):
+        hang(parts, bay * BAY + (i - 1.5) * 0.31, 0.72, finish(name) or BLACK)
 # the free spot has a wider, brighter light
 ledge(0, 1.86, BAY - 0.05, 42)
 for side in (-1, 1):
