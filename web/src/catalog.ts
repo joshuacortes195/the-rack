@@ -431,6 +431,21 @@ const TRG_SLOTS: readonly Slot[] = [
   ] },
   { id: 'bipod', name: 'Bipod', spot: [0.846, -0.0268, 0], look: 'whole', parts: [bipod([0.846, -0.0268, 0])] },
 ];
+const MRAD = 'https://www.sportsmans.com/shooting-gear-gun-supplies/rifles/barrett-firearms-mrad-flat-dark-earth-cerakote-bolt-action-rifle-300-prc-26in/p/1774595', BARRETT = 'https://barrett.net/products/firearms/mrad-standard/';
+// the short rails and the bipod want the same spot under the front, so it's one or the other
+const MRAD_SLOTS: readonly Slot[] = [
+  matchScopes([0.46, 0.0672, 0]),
+  { id: 'muzzle', name: 'Muzzle', spot: [1.225, 0, 0], look: 'muzzle', parts: [
+    { id: 'brake', name: 'Barrett muzzle brake', about: 'Two big windows a side, held on with a lock ring', files: [{ file: 'mrad-brake' }], from: BARRETT, specs: [['Muzzle', 'Two chamber brake']] },
+  ] },
+  { id: 'rails', name: 'Side rails', spot: [0.904, 0, 0.0316], look: 'front', parts: [
+    { id: 'shortrails', name: 'Short Picatinny rails', about: 'One on each side and one underneath, for clamp on gear', files: [{ file: 'mrad-rails' }], from: BARRETT, not: ['bipod'], specs: [['Rails', 'Three short Picatinny rails']] },
+  ] },
+  { id: 'magazine', name: 'Magazine', spot: [0.482, -0.098, 0], look: 'action', parts: [
+    { id: 'box', name: '10 round magazine', about: 'The box it comes with, .300 PRC', files: [{ file: 'mrad-mag' }], from: MRAD, specs: [['Magazine', '10 rounds']] },
+  ] },
+  { id: 'bipod', name: 'Bipod', spot: [0.8725, -0.0232, 0], look: 'whole', parts: [{ ...bipod([0.8725, -0.0232, 0]), not: ['shortrails'] }] },
+];
 // a rifle built from parts: bare stainless action and barrel, everything else black
 const build = (color: string): Record<string, Paint> => ({
   coated: [color, 0.5, 0.08], stainless: ['#c3c3c1', 0.3, 0.95], steel: ['#b4b5b6', 0.24, 1], guard: ['#4d4e52', 0.36, 0.7], shroud: ['#4a4b4f', 0.42, 0.6], rail: ['#505155', 0.46, 0.55], knobs: ['#515256', 0.42, 0.6], studs: ['#7a7b7f', 0.32, 0.85],
@@ -930,6 +945,27 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.97, 0, 0], span: 0.22, yaw: 0.7, pitch: 0.2 },
     ],
     from: TRG, page: 'Sako',
+  },
+  {
+    id: 'mrad', side: 'rifles', kind: 'Bolt action', brand: 'Barrett', name: 'MRAD', about: 'A long range rifle in .300 PRC, with a one piece upper, a folding stock and a rail from end to end.',
+    files: ['mrad-body', 'mrad-stock', 'mrad-grip'],
+    sizeName: 'Barrel', shows: '26', sizes: [{ id: '26', name: '26 in', specs: [['Caliber', '.300 PRC'], ['Barrel', '26 in fluted'], ['Twist', '1:8'], ['Overall', '49.4 in'], ['Weight', '13.4 lb']] }],
+    specs: [['Top rail', '21.75 in, 10 MIL of tilt']],
+    finishName: 'Cerakote', finishes: [
+      { id: 'fde', name: 'Flat Dark Earth', swatch: '#a5967b', paint: { coated: ['#9d8f7a', 0.52, 0.12], barrel: ['#46484b', 0.4, 0.7], steel: ['#46484b', 0.42, 0.65], bolt: ['#4a4c4f', 0.3, 0.85], handle: ['#4a4c50', 0.42, 0.6], knobs: ['#4a4c50', 0.44, 0.55], hard: ['#4a4c50', 0.46, 0.55], screws: ['#5a5c60', 0.34, 0.85], grip: ['#484b4e', 0.76, 0], magazine: ['#484b4e', 0.62, 0.05], poly: ['#484b4e', 0.68, 0], pad: ['#505457', 0.66, 0], rubber: ['#3b3c3f', 0.82, 0], trigger: ['#c6c6c4', 0.28, 1] } },
+      { id: 'tungsten', name: 'Tungsten Grey', swatch: '#77787b', paint: { coated: ['#77787b', 0.52, 0.12], barrel: ['#46484b', 0.4, 0.7], steel: ['#46484b', 0.42, 0.65], bolt: ['#4a4c4f', 0.3, 0.85], handle: ['#4a4c50', 0.42, 0.6], knobs: ['#4a4c50', 0.44, 0.55], hard: ['#4a4c50', 0.46, 0.55], screws: ['#5a5c60', 0.34, 0.85], grip: ['#484b4e', 0.76, 0], magazine: ['#484b4e', 0.62, 0.05], poly: ['#484b4e', 0.68, 0], pad: ['#505457', 0.66, 0], rubber: ['#3b3c3f', 0.82, 0], trigger: ['#c6c6c4', 0.28, 1] } },
+      { id: 'black', name: 'Black', swatch: '#33353a', paint: { coated: ['#4f5155', 0.52, 0.12], barrel: ['#46484b', 0.4, 0.7], steel: ['#46484b', 0.42, 0.65], bolt: ['#4a4c4f', 0.3, 0.85], handle: ['#4a4c50', 0.42, 0.6], knobs: ['#4a4c50', 0.44, 0.55], hard: ['#4a4c50', 0.46, 0.55], screws: ['#5a5c60', 0.34, 0.85], grip: ['#484b4e', 0.76, 0], magazine: ['#484b4e', 0.62, 0.05], poly: ['#484b4e', 0.68, 0], pad: ['#505457', 0.66, 0], rubber: ['#3b3c3f', 0.82, 0], trigger: ['#c6c6c4', 0.28, 1] } },
+    ],
+    slots: MRAD_SLOTS, start: 'brake.shortrails', kit: 'zco.brake.box.bipod',
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.628, -0.05, 0], span: 1.38, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Action', at: [0.42, -0.02, 0], span: 0.4, yaw: -0.45, pitch: 0.22 },
+      { id: 'stock', name: 'Stock', at: [0.13, -0.045, 0], span: 0.34, yaw: -0.35, pitch: 0.12 },
+      { id: 'front', name: 'Front', at: [0.8, 0, 0], span: 0.42, yaw: -0.5, pitch: 0.25 },
+      { id: 'other', name: 'Left side', at: [0.628, -0.05, 0], span: 1.38, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [1.2, 0, 0], span: 0.2, yaw: 0.7, pitch: 0.2 },
+    ],
+    from: MRAD, page: "Sportsman's Warehouse",
   },
   {
     id: 't3x-tact', side: 'rifles', kind: 'Bolt action', brand: 'Tikka', name: 'T3x TACT A1', about: 'A Finnish match rifle in a chassis, with a folding stock and a rail that runs the whole top.',
