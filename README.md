@@ -1,6 +1,6 @@
 # The Rack
 
-Real rifles and bows in 3D. Turn them around, change the finish and the parts, and see the numbers the maker publishes.
+Modern rifles, shotguns, pistols and bows in 3D. Every one starts bare, with a label and a line for each spot you can change. Pick the parts, turn it around and see the numbers the makers publish.
 
 See it live: https://joshuacortes195.github.io/the-rack/
 
@@ -51,6 +51,6 @@ The last line follows rays of light around every model to work out its real shad
 
 `models/far.py` runs once more over the grips and other rough parts. Carved bumps smaller than a dot on the screen turn into noise, so it stores what they look like on average and the page blends over to that from farther away.
 
-The light in the scene is a photo of a real studio, [Studio Small 08](https://polyhaven.com/a/studio_small_08) from Poly Haven (CC0). `models/room.py` packs it small for the page.
+The gun wall behind everything is made of the same models. `models/blender/wall.py` hangs them up in Blender and takes the picture, and the page lights the piece with that same room. The small pictures in the list use a photo of a real studio, [Studio Small 08](https://polyhaven.com/a/studio_small_08) from Poly Haven (CC0). `models/room.py` packs it small.
 
 This is about looks and catalog numbers only. Every number links to the page it came from. Brand names belong to their owners, and none of them have anything to do with this site.
