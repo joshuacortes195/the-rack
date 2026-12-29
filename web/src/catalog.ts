@@ -247,6 +247,9 @@ const coverSlots = (gun: string, x: number, dot: readonly [number, number] | nul
 // the short dot and light for small guns. the plate only goes under it on slides cut for another pattern
 const HELLCAT = 'https://www.springfield-armory.com/hellcat-series-handguns/hellcat-pro-handguns/hellcat-pro-osp-9mm-handgun-15-round/', PRODIGY = 'https://www.springfield-armory.com/1911-ds-series-handguns/1911-ds-prodigy-handguns/1911-ds-prodigy-4-25-aos-9mm-handgun/';
 const ECHELON = 'https://www.springfield-armory.com/echelon-series-handguns/echelon-handguns/echelon-4-0-f-c-9mm-handgun/', SHADOW = 'https://www.czfirearms.com/en-us/products/pistols/cz-shadow-2-series/cz-shadow-2';
+const MP9 = 'https://smith-wesson.com/product/m-p-9-m2-0-metal-4-25-inch-tungsten-gray';
+// some slides need a plate under the 507c, so the dot sits on top of it instead of down in the cut
+const onPlate = (slots: readonly Slot[], gun: string, name: string): readonly Slot[] => slots.map((k) => k.id === 'optic' ? { ...k, parts: k.parts.map((p) => p.id === 'h507c' ? { ...p, about: 'Open red dot with a solar cell, on an adapter plate', files: [...p.files, { file: `${gun}-plate` }], specs: [...p.specs, ['Plate', name] as const] } : p) } : k);
 const tlr7x = (x: number, y: number): Extra => ({ id: 'tlr7x', name: 'Streamlight TLR-7 X sub', about: '725 lumens in a light made short for small guns, with a paddle on each side', files: [{ file: 'tlr7x', at: [x, y, 0] }], from: 'https://www.streamlight.com/products/detail/tlr-7-sub', specs: [['Light', 'Streamlight TLR-7 X sub, 725 lumens, 2.51 in']] });
 const smallSlots = (gun: string, dot: readonly [number, number], light: readonly [number, number], mag: readonly [number, number], rounds: string, from: string, plate = false): readonly Slot[] => [
   { id: 'light', name: 'Light', spot: [light[0], light[1], 0], look: 'muzzle', parts: [tlr7x(light[0], light[1])] },
@@ -593,6 +596,24 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.165, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
     ],
     from: ECHELON, page: 'Springfield',
+  },
+  {
+    id: 'mp9-metal', side: 'pistols', kind: 'Full size', brand: 'Smith & Wesson', name: 'M&P9 M2.0 Metal', about: 'The striker fired M&P with an aluminum frame, wavy slide cuts and rough grip inserts.',
+    files: ['mp9metal-body', 'mp9metal-backstrap', 'mp9metal-front', 'mp9metal-rear'], marks: [{ text: 'M&P9', x: 0.1265, y: 0.002, w: 0.0155, h: 0.0046, side: -1, on: ['receiver'], ink: '#4f4d4a' }, { text: 'M2.0', x: 0.078, y: 0, w: 0.008, h: 0.0022, side: -1, on: ['receiver'], ink: '#4f4d4a' }],
+    sizeName: 'Barrel', shows: '425', sizes: [{ id: '425', name: '4.25 in', specs: [['Caliber', '9 mm'], ['Barrel', '4.25 in stainless'], ['Height', '5.5 in'], ['Width', '1.4 in'], ['Weight', '28.1 oz']] }],
+    specs: [['Frame', 'Aluminum with polymer grip inserts'], ['Sights', 'White dot, optics ready']],
+    finishName: 'Finish', finishes: [
+      { id: 'tungsten', name: 'Tungsten Gray', swatch: '#86827f', paint: { receiver: ['#8f8d87', 0.5, 0.45], grip: ['#46474a', 0.82, 0], poly: ['#4a4b4e', 0.66, 0], hard: ['#505155', 0.44, 0.6], trigger: ['#55565a', 0.42, 0.6], steel: ['#66676b', 0.3, 0.9], studs: ['#77777a', 0.32, 0.85], screws: ['#5a5b5f', 0.36, 0.8], sights: ['#5a5a5d', 0.5, 0.4], magazine: ['#4b4c4f', 0.6, 0.05], bead: ['#f2f2ee', 0.3, 0] } },
+    ],
+    slots: onPlate(coverSlots('mp9metal', 0.0455, [0.0013, 0.0034], [0.0228, -0.121], '15', MP9, [0.1637, -0.029]), 'mp9metal', 'C.O.R.E. plate for the RMR footprint'), start: 'cover', kit: 'x300.h507c.mag',
+    views: [
+      { id: 'whole', name: 'Whole pistol', at: [0.089, -0.054, 0], span: 0.255, yaw: -0.3, pitch: 0.16 },
+      { id: 'left', name: 'Left side', at: [0.089, -0.054, 0], span: 0.255, yaw: 2.85, pitch: 0.14 },
+      { id: 'grip', name: 'Grip', at: [0.045, -0.075, 0], span: 0.13, yaw: -0.45, pitch: 0.08 },
+      { id: 'sights', name: 'Sights', at: [0.04, 0.006, 0], span: 0.13, yaw: -1.1, pitch: 0.5 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.17, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
+    ],
+    from: MP9, page: 'Smith & Wesson',
   },
   {
     id: 'canik-mc9', side: 'pistols', kind: 'Compact', brand: 'Canik', name: 'METE MC9', about: 'The little one for carrying, with a rail, a slide cut for a dot and three backstraps.',
