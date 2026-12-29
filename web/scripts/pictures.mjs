@@ -6,13 +6,13 @@ const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 });
 mkdirSync('public/pictures', { recursive: true });
 await page.goto('http://localhost:4402/?alone');
-const all = await page.evaluate(async () => (await import('/src/catalog.ts')).ITEMS.map((i) => i.id));
+const all = await page.evaluate(async () => (await import('/src/catalog.ts')).ITEMS.map((i) => [i.id, i.kit ?? 'none']));
 const wanted = process.argv.slice(2);
-for (const id of wanted.length ? wanted : all) {
-  await page.goto(`http://localhost:4402/?alone#item=${id}`);
+for (const [id, kit] of wanted.length ? all.filter(([id]) => wanted.includes(id)) : all) {
+  await page.goto(`http://localhost:4402/?alone#item=${id}&extra=${kit}`);
   await page.reload();
   // only the model, on nothing
-  await page.addStyleTag({ content: 'body, html { background: none !important } header, .views, .foot, .panel { opacity: 0 } .panel { left: 100% !important }' });
+  await page.addStyleTag({ content: 'body, html { background: none !important } header, .callouts, .foot, .panel { opacity: 0 } .panel { left: 100% !important }' });
   await page.waitForFunction(() => !document.getElementById('loading') && !document.querySelector('.wait'), null, { timeout: 60000 });
   await page.evaluate(() => { dispatchEvent(new Event('resize')); });
   // a step back, so the ends aren't cut off

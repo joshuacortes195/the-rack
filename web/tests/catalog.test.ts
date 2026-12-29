@@ -60,7 +60,7 @@ describe('a link to a build', () => {
   });
   it('gives a sling a hook on both ends, whatever else is on', () => {
     for (const i of ITEMS) for (const sling of extrasOf(i).filter((e) => e.hangs)) for (const e of extrasOf(i)) {
-      const hooks = partsOf(readBuild(`#item=${i.id}&extra=${sling.id}.${e.id}`)).extras.flatMap((x) => x.hook ?? []);
+      const hooks = partsOf(readBuild(`#item=${i.id}&extra=${sling.id}.${e.id}`)).extras.concat(i as unknown as Extra).flatMap((x) => x.hook ?? []);
       // one on the stock and one on the handguard
       expect(hooks.map((h) => h.at[0] > 0.25).sort()).toEqual([false, true]);
     }

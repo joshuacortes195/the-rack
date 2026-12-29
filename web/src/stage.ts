@@ -183,7 +183,7 @@ export class Stage {
       const [models] = await Promise.all([Promise.all(list.map((f) => load(f.file))), this.room]);
       if (this.wanted !== key) return true;
       this.holder.clear();
-      const hooks = extras.flatMap((e) => e.hook ?? []), slings = extras.filter((e) => e.hangs).flatMap((e) => e.files.map((f) => f.file));
+      const hooks = [...extras, item].flatMap((e) => e.hook ?? []), slings = extras.filter((e) => e.hangs).flatMap((e) => e.files.map((f) => f.file));
       const box = new THREE.Box3(), bare = new THREE.Box3();
       models.forEach((m, i) => {
         m.position.set(...(list[i].at ?? [0, 0, 0]));
