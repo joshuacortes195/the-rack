@@ -248,6 +248,7 @@ const coverSlots = (gun: string, x: number, dot: readonly [number, number] | nul
 const HELLCAT = 'https://www.springfield-armory.com/hellcat-series-handguns/hellcat-pro-handguns/hellcat-pro-osp-9mm-handgun-15-round/', PRODIGY = 'https://www.springfield-armory.com/1911-ds-series-handguns/1911-ds-prodigy-handguns/1911-ds-prodigy-4-25-aos-9mm-handgun/';
 const ECHELON = 'https://www.springfield-armory.com/echelon-series-handguns/echelon-handguns/echelon-4-0-f-c-9mm-handgun/', SHADOW = 'https://www.czfirearms.com/en-us/products/pistols/cz-shadow-2-series/cz-shadow-2';
 const EMISSARY = 'https://www.springfield-armory.com/1911-series-handguns/1911-emissary-handguns/1911-emissary-4-25-aos-9mm-handgun/';
+const MACRO = 'https://www.sportsmans.com/shooting-gear-gun-supplies/handguns/sig-sauer-p365-x-macro-9mm-luger-31in-nitron-pistol-171-rounds/p/1763257', P320 = 'https://www.sportsmans.com/shooting-gear-gun-supplies/handguns/sig-sauer-p320-9mm-luger-47in-nitron-pistol-171-rounds/p/1904549';
 const PDP = 'https://waltherarms.com/defense/pdp/pdp-standard-full-size-4-5-in';
 const MP9 = 'https://smith-wesson.com/product/m-p-9-m2-0-metal-4-25-inch-tungsten-gray';
 // some slides need a plate under the 507c, so the dot sits on top of it instead of down in the cut
@@ -649,6 +650,42 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.19, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
     ],
     from: PDP, page: 'Walther',
+  },
+  {
+    id: 'p320', side: 'pistols', kind: 'Full size', brand: 'SIG Sauer', name: 'P320 Full Size', about: 'The full size striker fired SIG, with angled slide cuts, night sights and a long rail.',
+    files: ['p320full-body', 'p320full-front', 'p320full-rear'], marks: [{ text: 'P320', x: 0.1625, y: 0.0015, w: 0.0125, h: 0.004, side: -1, on: ['receiver'], ink: '#3c3d40' }],
+    sizeName: 'Barrel', shows: '47', sizes: [{ id: '47', name: '4.7 in', specs: [['Caliber', '9 mm'], ['Barrel', '4.7 in'], ['Overall', '8 in'], ['Weight', '28.3 oz']] }],
+    specs: [['Slide', 'Nitron, optics ready'], ['Sights', 'SIGLITE night sights']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black Nitron', swatch: '#2c2d30', paint: { receiver: ['#54555a', 0.46, 0.6], coated: ['#505155', 0.7, 0], grip: ['#48494c', 0.82, 0], hard: ['#4a4b4e', 0.44, 0.6], steel: ['#77787b', 0.3, 0.9], stainless: ['#cbc7be', 0.3, 1], screws: ['#a9a6a2', 0.32, 0.9], fiber: ['#b8e08a', 0.25, 0], trigger: ['#4c4d50', 0.44, 0.5], sights: ['#4a4b4e', 0.5, 0.4], magazine: ['#4b4c4f', 0.6, 0.05], bead: ['#e9efd8', 0.3, 0] } },
+    ],
+    slots: coverSlots('p320full', 0.0545, [0.0103, -0.0007], [0.029, -0.123], '17', P320, [0.1696, -0.0334]).map((k) => k.id === 'optic' ? { ...k, parts: k.parts.map((p) => p.id === 'h507c' ? { ...p, about: 'Open red dot with a solar cell, on a thin adapter plate down in the slide', specs: [...p.specs, ['Plate', 'Night Fision RMR and 507C plate'] as const] } : p) } : k), start: 'cover', kit: 'x300.h507c.mag',
+    views: [
+      { id: 'whole', name: 'Whole pistol', at: [0.1, -0.056, 0], span: 0.275, yaw: -0.3, pitch: 0.16 },
+      { id: 'left', name: 'Left side', at: [0.1, -0.056, 0], span: 0.275, yaw: 2.85, pitch: 0.14 },
+      { id: 'grip', name: 'Grip', at: [0.045, -0.075, 0], span: 0.13, yaw: -0.45, pitch: 0.08 },
+      { id: 'sights', name: 'Sights', at: [0.055, 0.006, 0], span: 0.13, yaw: -1.1, pitch: 0.5 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.19, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
+    ],
+    from: P320, page: 'Sportsman\'s Warehouse',
+  },
+  {
+    id: 'p365-macro', side: 'pistols', kind: 'Compact', brand: 'SIG Sauer', name: 'P365 X-Macro', about: 'A slim 9 mm that still holds 17, with two slots cut through the nose of the slide.',
+    files: ['macro365-body', 'macro365-front', 'macro365-rear'], marks: [{ text: 'P365', x: 0.059, y: -0.003, w: 0.016, h: 0.0052, side: -1, on: ['receiver'], ink: '#3c3d40' }],
+    sizeName: 'Barrel', shows: '31', sizes: [{ id: '31', name: '3.1 in', specs: [['Caliber', '9 mm'], ['Barrel', '3.1 in'], ['Overall', '6.6 in'], ['Weight', '21.5 oz']] }],
+    specs: [['Slide', 'Nitron, optics ready'], ['Sights', 'XRay3 day and night'], ['Trigger', 'Flat']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black Nitron', swatch: '#2c2d30', paint: { receiver: ['#54555a', 0.46, 0.6], coated: ['#505155', 0.7, 0], grip: ['#48494c', 0.82, 0], hard: ['#4a4b4e', 0.44, 0.6], steel: ['#66676a', 0.3, 0.9], screws: ['#6b6c6f', 0.34, 0.85], fiber: ['#5fe07a', 0.25, 0], trigger: ['#4c4d50', 0.44, 0.5], studs: ['#6b6c6f', 0.34, 0.85], sights: ['#4a4b4e', 0.5, 0.4], magazine: ['#4b4c4f', 0.6, 0.05], bead: ['#e9efd8', 0.3, 0] } },
+    ],
+    slots: smallSlots('macro365', [0.0267, 0.0058], [0.1584, -0.0269], [0.0305, -0.112], '17', MACRO), start: 'cover', kit: 'tlr7x.h507k.mag',
+    views: [
+      { id: 'whole', name: 'Whole pistol', at: [0.084, -0.05, 0], span: 0.235, yaw: -0.3, pitch: 0.16 },
+      { id: 'left', name: 'Left side', at: [0.084, -0.05, 0], span: 0.235, yaw: 2.85, pitch: 0.14 },
+      { id: 'grip', name: 'Grip', at: [0.045, -0.075, 0], span: 0.13, yaw: -0.45, pitch: 0.08 },
+      { id: 'sights', name: 'Sights', at: [0.045, 0.006, 0], span: 0.13, yaw: -1.1, pitch: 0.5 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.155, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
+    ],
+    from: MACRO, page: 'Sportsman\'s Warehouse',
   },
   {
     id: 'canik-mc9', side: 'pistols', kind: 'Compact', brand: 'Canik', name: 'METE MC9', about: 'The little one for carrying, with a rail, a slide cut for a dot and three backstraps.',

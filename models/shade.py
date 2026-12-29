@@ -47,6 +47,8 @@ MORE = {"benellim4-body": ["benellim4-stock", "benellim4-forend", "benellim4-rai
         "pdp-body": ["pdp-backstrap", "pdp-front", "pdp-rear"], "pdp-backstrap": ["pdp-body"], "pdp-front": ["pdp-body"], "pdp-rear": ["pdp-body"], "pdp-mag": ["pdp-body", "pdp-backstrap"], "pdp-plate": ["pdp-body"],
         "mrad-body": ["mrad-stock", "mrad-grip"], "mrad-stock": ["mrad-body"], "mrad-grip": ["mrad-body"], "mrad-mag": ["mrad-body"], "mrad-brake": ["mrad-body"], "mrad-rails": ["mrad-body"],
         "emissary-body": ["emissary-grips", "emissary-front", "emissary-rear"], "emissary-grips": ["emissary-body"], "emissary-front": ["emissary-body"], "emissary-rear": ["emissary-body"], "emissary-mag": ["emissary-body", "emissary-grips"],
+        "macro365-body": ["macro365-front", "macro365-rear"], "macro365-front": ["macro365-body"], "macro365-rear": ["macro365-body"], "macro365-mag": ["macro365-body"], "macro365-plate": ["macro365-body"],
+        "p320full-body": ["p320full-front", "p320full-rear"], "p320full-front": ["p320full-body"], "p320full-rear": ["p320full-body"], "p320full-mag": ["p320full-body"], "p320full-plate": ["p320full-body"],
         "dot507k": [], "tlr7x": [], "plate507k": [],
         "dot507": ["glock19-metal", "glock19-frame"],         "x22": ["ruger1022-metal"],
         "apex-sight": ["apex32"], "apex-bar": ["apex32"], "apex-rest": ["apex32"], "apex-quiver": ["apex32"], "title-bar": ["title36"], "atfex-sight": ["atfex"], "atfex-rod": ["atfex"]}
