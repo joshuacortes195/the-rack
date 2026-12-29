@@ -9,7 +9,11 @@ export type Spec = readonly [name: string, value: string];
 // one version of an item, like a bow's length or a rifle's caliber group
 export type Size = { id: string; name: string; specs: readonly Spec[] };
 // something you can put on. at is where it sits, in metres
-export type Extra = { id: string; name: string; about: string; files: readonly { file: string; at?: readonly [number, number, number] }[]; specs: readonly Spec[]; from: string };
+// where a sling hooks on, in metres. a slot has no button, the wire goes right through it
+export type Hook = { at: readonly [number, number, number]; slot?: true };
+export type Extra = { hook?: Hook; hangs?: true; id: string; name: string; about: string; files: readonly { file: string; at?: readonly [number, number, number] }[]; specs: readonly Spec[]; from: string };
+// a spot on it that takes one of these parts. needs means it can't be left empty, look is the view that shows it best
+export type Slot = { id: string; name: string; parts: readonly Extra[]; needs?: true; look?: string };
 // a spot the camera can go to: where, how wide the view is in metres, and from which side. tall ones have to fit top to bottom
 export type View = { id: string; name: string; at: readonly [number, number, number]; span: number; yaw: number; pitch: number; tall?: true };
 // letters stamped in the metal, in metres: where the lower left corner is, how big, and which side (1 is the right). on says which parts can carry it
@@ -26,8 +30,8 @@ export type Item = {
   sizeName: string; shows: string; sizes: readonly Size[];
   specs: readonly Spec[];
   finishName: string; finishes: readonly Finish[];
-  // several means any mix of them can be on, otherwise it's one or none
-  extraName: string; extras: readonly Extra[]; several?: true;
+  // the spots you can change, and what's on them to begin with, by id. left out, it's the first part of every spot
+  slots: readonly Slot[]; start?: string;
   views: readonly View[];
   // the page the numbers come from, and whose it is when it isn't the maker's
   from: string; page?: string;
@@ -39,14 +43,14 @@ const title = (color: string, rough = 0.42, metal = 0.75): Record<string, Paint>
 // what each part is finished like, which decides its grain
 const kinds = (stuff: Stuff, names: string): Record<string, Stuff> => Object.fromEntries(names.split(' ').map((n) => [n, stuff]));
 export const STUFF: Record<string, Stuff> = {
-  ...kinds('brushed', 'stainless polished steel bolt'), ...kinds('blued', 'barrel action handle guard trigger shroud studs'), ...kinds('matte', 'tube knobs rings rail sights band receiver screws magazine'),
+  ...kinds('brushed', 'stainless polished steel bolt swivel'), ...kinds('blued', 'barrel action handle guard trigger shroud studs'), ...kinds('matte', 'tube knobs rings rail sights band receiver screws magazine'),
   ...kinds('sprayed', 'coated'), ...kinds('anodized', 'riser cams cups rods'), ...kinds('limb', 'limbs face'), ...kinds('string', 'strings servings cord flax'), ...kinds('rubber', 'rubber grip pad armor button cable'), ...kinds('leather', 'leather fur'),
   ...kinds('wood', 'riserwood core'), ...kinds('anodized', 'hard'), ...kinds('sprayed', 'can poly'), ...kinds('webbing', 'web padding'), ...kinds('plain', 'glass marks gold brass bore fiber orange pale tips'),
 };
 // paint for parts that look the same on everything
 export const PAINT: Record<string, Paint> = {
   riser: black, limbs: ['#1a1a1c', 0.42, 0, 0.7], cups: ['#3f4145', 0.5, 0.6], cams: ['#4d4f53', 0.42, 0.8], brass: ['#c08a3a', 0.24, 1], grip: ['#1b1b1b', 0.7, 0], rubber: ['#222222', 0.75, 0],
-  steel: ['#b9babc', 0.2, 1], rods: ['#1f2022', 0.3, 0.2], strings: ['#e9e9e6', 0.75, 0], servings: ['#0f0f10', 0.7, 0],
+  steel: ['#b9babc', 0.2, 1], swivel: ['#b9babc', 0.2, 1], rods: ['#1f2022', 0.3, 0.2], strings: ['#e9e9e6', 0.75, 0], servings: ['#0f0f10', 0.7, 0],
   barrel: ['#5b5e65', 0.16, 1], bore: ['#000000', 1, 0], action: ['#5b5e65', 0.18, 1], bolt: ['#d6d6d4', 0.2, 1], shroud: ['#505359', 0.2, 1], handle: ['#5b5e65', 0.13, 1], guard: ['#505359', 0.18, 1], trigger: ['#5b5e65', 0.2, 1], studs: ['#4a4c51', 0.3, 0.9],
   // what clamps on: hard black metal, molded plastic, rubber, coated lenses and nylon
   hard: ['#4a4b4e', 0.5, 0.6], poly: ['#434447', 0.68, 0], armor: ['#3e3f42', 0.74, 0], button: ['#343538', 0.66, 0], lens: ['#241a3c', 0.03, 0.35], label: ['#e3c21a', 0.5, 0], bright: ['#f2f2ee', 0.08, 1], tab: ['#5a5b5e', 0.6, 0], cable: ['#242527', 0.5, 0], can: ['#4a4b4d', 0.62, 0.15], web: ['#2f3032', 0.9, 0], padding: ['#292a2c', 0.95, 0],
@@ -57,6 +61,53 @@ export const PAINT: Record<string, Paint> = {
 const bow = (id: string, inches: number, brace: string, draw: string, weights: string, speed: number, pounds: string): Size => ({
   id, name: `${inches}`, specs: [['Axle to axle', `${inches} in`], ['Brace height', `${brace} in`], ['Draw length', `${draw} in`], ['Draw weight', `${weights} lb`], ['Speed', `${speed} fps`], ['Weight', `${pounds} lb`]],
 });
+// what goes on an ar style rifle. they all share one receiver, so every part fits every one of them
+const AR_SLOTS: readonly Slot[] = [
+  { id: 'stock', name: 'Stock', needs: true, look: 'stock', parts: [
+    { id: 'sopmod', name: 'B5 Systems SOPMOD', about: 'Wide cheek piece with a storage tube on each side', files: [{ file: 'stock-sopmod' }], hook: { at: [0.0486, -0.0624, -0.009] }, from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', specs: [['Stock', 'B5 Systems SOPMOD']] },
+    { id: 'moe', name: 'Magpul MOE Carbine Stock', about: 'Light open frame with a rubber pad and a shielded lever', files: [{ file: 'stock-moe' }], hook: { at: [0.044, -0.106, 0.004], slot: true }, from: 'https://magpul.com/moe-carbine-stock-mil-spec.html', specs: [['Stock', 'Magpul MOE Carbine, Mil-Spec, 8.4 oz']] },
+    { id: 'ddstock', name: 'Daniel Defense Buttstock', about: 'Open frame with rubber tread molded on', files: [{ file: 'stock-dd' }], hook: { at: [0.0516, -0.0394, -0.0094] }, from: 'https://www.primaryarms.com/daniel-defense-ddm4v7-5-56-nato-16-mid-length-17-mfr-xs-15-0-02-128-02081-047', specs: [['Stock', 'Daniel Defense, rubber overmolding']] },
+  ] },
+  { id: 'grip', name: 'Grip', needs: true, look: 'action', parts: [
+    { id: 'gsg', name: 'Geissele pistol grip', about: 'Rough panels, fine ribs front and back', files: [{ file: 'grip-geissele' }], from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', specs: [['Grip', 'Geissele']] },
+    { id: 'k2', name: 'Magpul MOE-K2', about: 'Stands up straighter, 17 degrees', files: [{ file: 'grip-k2' }], from: 'https://magpul.com/moe-k2grip-ar15-m4.html', specs: [['Grip', 'Magpul MOE-K2, 17°, 2.9 oz']] },
+    { id: 'ddgrip', name: 'Daniel Defense Pistol Grip', about: 'Hard top, rubber tread below', files: [{ file: 'grip-dd' }], from: 'https://www.primaryarms.com/daniel-defense-ddm4v7-5-56-nato-16-mid-length-17-mfr-xs-15-0-02-128-02081-047', specs: [['Grip', 'Daniel Defense, rubber overmolding']] },
+  ] },
+  { id: 'rail', name: 'Handguard', needs: true, look: 'front', parts: [
+    { id: 'mk16', name: 'Geissele MK16', about: '15 in, flat faces, locks onto the receiver', files: [{ file: 'rail-mk16' }], hook: { at: [0.4924, 0.017, -0.016] }, from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', specs: [['Handguard', 'Geissele, 15 in, M-LOK slots']] },
+    { id: 'mfr', name: 'Daniel Defense MFR XS 15.0', about: '15 in, slim with a slanted nose', files: [{ file: 'rail-mfr' }], hook: { at: [0.478, 0.0146, -0.0167] }, from: 'https://www.primaryarms.com/daniel-defense-ddm4v7-5-56-nato-16-mid-length-17-mfr-xs-15-0-02-128-02081-047', specs: [['Handguard', 'Daniel Defense MFR XS 15.0, M-LOK slots']] },
+  ] },
+  { id: 'muzzle', name: 'Muzzle', needs: true, look: 'muzzle', parts: [
+    { id: 'fluted', name: 'Geissele flash hider', about: 'Four slots that twist around it', files: [{ file: 'muzzle-geissele' }], from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', specs: [['Muzzle', 'Flash hider, 1/2 x 28']] },
+    { id: 'ddfh', name: 'Daniel Defense flash suppressor', about: 'Six long slots, closed at the bottom', files: [{ file: 'muzzle-dd' }], from: 'https://www.primaryarms.com/daniel-defense-ddm4v7-5-56-nato-16-mid-length-17-mfr-xs-15-0-02-128-02081-047', specs: [['Muzzle', 'Flash suppressor, 1/2 x 28']] },
+    { id: 'flow', name: 'HUXWRX FLOW 556k', about: 'Flow through suppressor over a HUXWRX Muzzle Brake-QD 556', files: [{ file: 'flow556k' }], from: 'https://www.silencercentral.com/products/huxwrx-flow-556k', specs: [['Suppressor', 'HUXWRX FLOW 556k, 5.5 x 1.6 in, 12.9 oz'], ['Under it', 'HUXWRX Muzzle Brake-QD 556']] },
+  ] },
+  { id: 'magazine', name: 'Magazine', look: 'action', parts: [
+    { id: 'pmag', name: 'Magpul PMAG 30 GEN M2 MOE', about: '30 round polymer magazine, 5.56', files: [{ file: 'pmag30' }], from: 'https://magpul.com/pmag30ar-m4genm2moe.html', specs: [['Magazine', 'Magpul PMAG 30 GEN M2 MOE, 5 oz']] },
+  ] },
+  { id: 'sight', name: 'Sight', look: 'sight', parts: [
+    { id: 'exps3', name: 'EOTech EXPS3', about: 'Holographic sight on a Unity FAST riser, black', files: [{ file: 'exps3' }], from: 'https://www.eotechinc.com/products/eotech-hws-exps3hd', specs: [['Sight', 'EOTech EXPS3, 1x, on a Unity FAST riser'], ['Sight height', '2.26 in over the rail']] },
+  ] },
+  { id: 'magnifier', name: 'Magnifier', look: 'sight', parts: [
+    { id: 'g45', name: 'EOTech G45 5x', about: '5x magnifier on a Unity FAST OMNI mount, black', files: [{ file: 'g45' }], from: 'https://www.bhphotovideo.com/c/product/1781696-REG/eotech_g45_nmtan_g45_nm_5x_magnifier_tan.html', specs: [['Magnifier', 'EOTech G45, 5x, on a Unity FAST OMNI mount']] },
+  ] },
+  { id: 'laser', name: 'Laser', look: 'front', parts: [
+    { id: 'ngal', name: 'L3Harris NGAL', about: 'Aiming laser at the end of the rail, black', files: [{ file: 'ngal' }], from: 'https://www.l3harris.com/sites/default/files/2021-01/cs-ivs-next-generation-aiming-laser-ngal-sell-sheet.pdf', specs: [['Laser', 'L3Harris NGAL, 3.6 in long']] },
+  ] },
+  { id: 'light', name: 'Light', look: 'front', parts: [
+    { id: 'scout', name: 'SureFire M640DF', about: 'Scout Light Pro, 45 degrees off the top on the right', files: [{ file: 'scout' }], from: 'https://www.adorama.com/sfm640dfbkp.html', specs: [['Light', 'SureFire M640DF Scout Light Pro, right side at 45°']] },
+  ] },
+  { id: 'switch', name: 'Switch', look: 'front', parts: [
+    { id: 'axon', name: 'Unity AXON SYNC', about: 'One switch for the light and the laser', files: [{ file: 'axon' }], from: 'https://www.brownells.com/gear/tactical-gear/flashlights-accessories/unity-tactical-axon-switch-sync-wsurefirengal-laser-leads', specs: [['Switch', 'Unity Tactical AXON SYNC, light and laser']] },
+  ] },
+  { id: 'foregrip', name: 'Foregrip', look: 'front', parts: [
+    { id: 'claw', name: 'DFCO Tiger Claw', about: 'Angled M-LOK grip from Die Free Co, black', files: [{ file: 'tigerclaw' }], from: 'https://www.primaryarms.com/TC-MLOK-BLK', specs: [['Grip', 'Die Free Co Tiger Claw, M-LOK']] },
+  ] },
+  { id: 'sling', name: 'Sling', look: 'whole', parts: [
+    { id: 'vickers', name: 'BFG Vickers sling', about: 'Blue Force Gear padded two point sling, black', files: [{ file: 'vickers' }], hangs: true, from: 'https://www.blueforcegear.com/vickers-sling', specs: [['Sling', 'Blue Force Gear Vickers, padded, 57 to 67 in']] },
+  ] },
+];
+
 // wooden bows come in one length, in every draw weight five pounds apart
 const wooden = (inches: number, string: number, price: string): Size => ({
   id: `${inches}`, name: `${inches}`, specs: [['Length', `${inches} in`], ['Brace height', '8 in'], ['Draw weight', '30 to 60 lb, every 5'], ['String', `${string} in`], ['Price', price]],
@@ -85,6 +136,8 @@ const build = (color: string): Record<string, Paint> => ({
 const arPaint = (color: string, metal = 0.55): Record<string, Paint> => ({
   riser: [color, 0.48, metal], barrel: ['#626367', 0.42, 0.65], action: ['#5b5c60', 0.44, 0.6], knobs: ['#57585c', 0.42, 0.6], studs: ['#6a6b6f', 0.32, 0.85], trigger: ['#66676b', 0.34, 0.8],
   grip: ['#47484a', 0.76, 0], pad: ['#4f5053', 0.6, 0], rubber: ['#3c3d3f', 0.8, 0],
+  // hard plastic off another rifle comes in black
+  coated: ['#505154', 0.6, 0.03],
 });
 // this one has copper rings in its sling sockets
 const superDuty = (color: string, metal?: number): Record<string, Paint> => ({ ...arPaint(color, metal), brass: ['#8a6656', 0.4, 0.75] });
@@ -95,25 +148,16 @@ const ddm4 = (color: string, metal: number, plastic = color): Record<string, Pai
 export const ITEMS: readonly Item[] = [
   {
     id: 'super-duty', side: 'guns', kind: 'Semi-auto rifle', brand: 'Geissele', name: 'Super Duty MOD1', about: 'A top shelf AR in 5.56, with a long rail that locks onto the receiver and a fluted muzzle.',
-    files: ['superduty'],
-    sizeName: 'Barrel', shows: '16', sizes: [{ id: '16', name: '16 in', specs: [['Caliber', '5.56 NATO'], ['Barrel', '16 in'], ['Handguard', '15 in, M-LOK slots'], ['Twist', '1:7']] }],
-    specs: [['Stock', 'B5 Systems SOPMOD'], ['Barrel lining', 'Chrome'], ['Muzzle', 'Flash hider, 1/2 x 28']],
+    files: ['ar-body'],
+    sizeName: 'Barrel', shows: '16', sizes: [{ id: '16', name: '16 in', specs: [['Caliber', '5.56 NATO'], ['Barrel', '16 in'], ['Twist', '1:7']] }],
+    specs: [['Barrel lining', 'Chrome']],
     finishName: 'Finish', finishes: [
       { id: 'black', name: 'Black', swatch: '#232427', paint: superDuty('#434448') },
       { id: 'ddc', name: 'Desert Dirt (DDC)', swatch: '#8c7355', paint: superDuty('#958570', 0.3) },
       { id: 'green', name: 'Green', swatch: '#4c5140', paint: superDuty('#60645a', 0.35) },
       { id: 'gray', name: 'Gray', swatch: '#5d6064', paint: superDuty('#74787c') },
     ],
-    extraName: 'Attachments', several: true, extras: [
-      { id: 'exps3', name: 'EOTech EXPS3', about: 'Holographic sight on a Unity FAST riser, black', files: [{ file: 'exps3' }], from: 'https://www.eotechinc.com/products/eotech-hws-exps3hd', specs: [['Sight', 'EOTech EXPS3, 1x, on a Unity FAST riser'], ['Sight height', '2.26 in over the rail']] },
-      { id: 'g45', name: 'EOTech G45 5x', about: '5x magnifier on a Unity FAST OMNI mount, black', files: [{ file: 'g45' }], from: 'https://www.bhphotovideo.com/c/product/1781696-REG/eotech_g45_nmtan_g45_nm_5x_magnifier_tan.html', specs: [['Magnifier', 'EOTech G45, 5x, on a Unity FAST OMNI mount']] },
-      { id: 'ngal', name: 'L3Harris NGAL', about: 'Aiming laser at the end of the rail, black', files: [{ file: 'ngal' }], from: 'https://www.l3harris.com/sites/default/files/2021-01/cs-ivs-next-generation-aiming-laser-ngal-sell-sheet.pdf', specs: [['Laser', 'L3Harris NGAL, 3.6 in long']] },
-      { id: 'scout', name: 'SureFire M640DF', about: 'Scout Light Pro, 45 degrees off the top on the right', files: [{ file: 'scout' }], from: 'https://www.adorama.com/sfm640dfbkp.html', specs: [['Light', 'SureFire M640DF Scout Light Pro, right side at 45°']] },
-      { id: 'axon', name: 'Unity AXON SYNC', about: 'One switch for the light and the laser', files: [{ file: 'axon' }], from: 'https://www.brownells.com/gear/tactical-gear/flashlights-accessories/unity-tactical-axon-switch-sync-wsurefirengal-laser-leads', specs: [['Switch', 'Unity Tactical AXON SYNC, light and laser']] },
-      { id: 'claw', name: 'DFCO Tiger Claw', about: 'Angled M-LOK grip from Die Free Co, black', files: [{ file: 'tigerclaw' }], from: 'https://www.primaryarms.com/TC-MLOK-BLK', specs: [['Grip', 'Die Free Co Tiger Claw, M-LOK']] },
-      { id: 'flow', name: 'HUXWRX FLOW 556k', about: 'Flow through suppressor over a HUXWRX Muzzle Brake-QD 556', files: [{ file: 'flow556k' }], from: 'https://www.silencercentral.com/products/huxwrx-flow-556k', specs: [['Suppressor', 'HUXWRX FLOW 556k, 5.5 x 1.6 in, 12.9 oz'], ['Under it', 'HUXWRX Muzzle Brake-QD 556']] },
-      { id: 'vickers', name: 'BFG Vickers sling', about: 'Blue Force Gear padded two point sling, black', files: [{ file: 'vickers' }], from: 'https://www.blueforcegear.com/vickers-sling', specs: [['Sling', 'Blue Force Gear Vickers, padded, 57 to 67 in']] },
-    ],
+    slots: AR_SLOTS, start: 'sopmod.gsg.mk16.fluted.pmag.exps3.g45.ngal.scout.axon.claw.vickers',
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.478, -0.055, 0], span: 1.08, yaw: -0.3, pitch: 0.16 },
       { id: 'sight', name: 'Sight', at: [0.32, 0.075, 0], span: 0.3, yaw: 2.75, pitch: 0.2 },
@@ -139,12 +183,11 @@ export const ITEMS: readonly Item[] = [
     ],
     specs: [['Length of pull', '13 3/4 in'], ['Stock', 'Grade V/VI walnut'], ['Checkering', '20 lines an inch']],
     finishName: 'Finish', finishes: [{ id: 'blued', name: 'Polished blue', swatch: '#23262d', paint: {} }],
-    extraName: 'Scope',
-    extras: [{
+    slots: [{ id: 'scope', name: 'Scope', parts: [{
       id: 'vx3hd', name: 'Leupold VX-3HD 3.5-10x40', about: 'Matte black, 30 mm tube, one numbered dial', from: 'https://www.leupold.com/vx-3hd-3-5-10x40-cds-zl-illum-firedot-twilight-hunter',
       files: [{ file: 'vx3hd', at: [0.46, 0.038, 0] }, { file: 'rings-model70' }],
       specs: [['Scope length', '12.7 in'], ['Scope weight', '15.8 oz'], ['Tube', '30 mm']],
-    }],
+    }] }],
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.562, -0.045, 0], span: 1.24, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.43, -0.02, 0], span: 0.42, yaw: -0.5, pitch: 0.3 },
@@ -161,7 +204,7 @@ export const ITEMS: readonly Item[] = [
     sizeName: 'Caliber', shows: '45-70', sizes: [rifle('45-70', '45-70 Govt', '19.1 in', '37 1/4 in', '7.3 lb', '6')],
     specs: [['Caliber', '45-70 Govt'], ['Length of pull', '13.38 in'], ['Stock', 'Gray laminate'], ['Sights', 'Ghost ring, fiber optic front']],
     finishName: 'Finish', finishes: [{ id: 'stainless', name: 'Polished stainless', swatch: '#cfcdc7', paint: {} }],
-    extraName: 'Scope', extras: [],
+    slots: [],
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.473, -0.06, 0], span: 1.06, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.385, -0.035, 0], span: 0.32, yaw: -0.4, pitch: 0.26 },
@@ -178,7 +221,7 @@ export const ITEMS: readonly Item[] = [
     sizeName: 'Caliber', shows: '22', sizes: [rifle('22', '22 LR', '18 1/2 in', '37 in', '4.9 lb', '10')],
     specs: [['Caliber', '22 LR'], ['Length of pull', '13 1/2 in'], ['Stock', 'Hardwood']],
     finishName: 'Finish', finishes: [{ id: 'satin', name: 'Satin black', swatch: '#232427', paint: { barrel: ['#1f2022', 0.3, 0.75], handle: ['#26272a', 0.35, 0.8], guard: ['#191a1b', 0.5, 0.1], trigger: ['#191a1b', 0.45, 0.3] } }],
-    extraName: 'Scope', extras: [],
+    slots: [],
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.47, -0.05, 0], span: 1.06, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.41, -0.02, 0], span: 0.34, yaw: -0.45, pitch: 0.3 },
@@ -200,7 +243,7 @@ export const ITEMS: readonly Item[] = [
     }),
     specs: [['Chambers', '3 in'], ['Length of pull', '14 1/4 in'], ['Stock', 'Grade I walnut, satin']],
     finishName: 'Finish', finishes: [{ id: 'blued', name: 'Gloss blue', swatch: '#23262d', paint: { receiver: ['#202226', 0.34, 0.8] } }],
-    extraName: 'Add-ons', extras: [],
+    slots: [],
     views: [
       { id: 'whole', name: 'Whole shotgun', at: [0.572, -0.05, 0], span: 1.26, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.41, -0.025, 0], span: 0.32, yaw: -0.45, pitch: 0.34 },
@@ -219,7 +262,7 @@ export const ITEMS: readonly Item[] = [
     finishName: 'Finish', finishes: [
       { id: 'matte', name: 'Matte blued', swatch: '#33353a', paint: { barrel: ['#5f5f61', 0.4, 0.85], receiver: ['#626264', 0.5, 0.8], guard: ['#2a2a2c', 0.5, 0.2], shroud: ['#4a4a4c', 0.4, 0.8], trigger: ['#232427', 0.4, 0.4] } },
     ],
-    extraName: 'Add-ons', extras: [],
+    slots: [],
     views: [
       { id: 'whole', name: 'Whole shotgun', at: [0.616, -0.05, 0], span: 1.34, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.44, -0.025, 0], span: 0.34, yaw: -0.45, pitch: 0.24 },
@@ -237,7 +280,7 @@ export const ITEMS: readonly Item[] = [
     sizes: [{ id: '402', name: '4.02 in', specs: [['Caliber', '9x19 mm'], ['Barrel', '4.02 in'], ['Overall', '7.28 in'], ['Slide', '6.85 in long, 1.00 in wide'], ['Height', '5.04 in with the magazine'], ['Width', '1.35 in']] }],
     specs: [['Trigger', 'Flat faced'], ['Optics', 'Slide cut for a red dot']],
     finishName: 'Finish', finishes: [{ id: 'black', name: 'Black', swatch: '#26272a', paint: { receiver: ['#5a5c60', 0.4, 0.75], shroud: ['#4c4e52', 0.36, 0.8], magazine: ['#262627', 0.52, 0], steel: ['#6a6c70', 0.3, 0.9], sights: ['#232324', 0.55, 0] } }],
-    extraName: 'Add-ons', extras: [],
+    slots: [],
     views: [
       { id: 'whole', name: 'Whole pistol', at: [0.0925, -0.05, 0], span: 0.25, yaw: 2.8, pitch: 0.12 },
       { id: 'right', name: 'Right side', at: [0.0925, -0.05, 0], span: 0.25, yaw: -0.35, pitch: 0.14 },
@@ -256,7 +299,7 @@ export const ITEMS: readonly Item[] = [
     finishName: 'Finish', finishes: [
       { id: 'blued', name: 'Blued', swatch: '#2c2e33', paint: { barrel: ['#5a5c61', 0.32, 0.9], receiver: ['#55575c', 0.34, 0.88], band: ['#4f5156', 0.36, 0.85], tube: ['#333437', 0.56, 0.15], screws: ['#3a3b3f', 0.35, 0.85], handle: ['#6b6d72', 0.26, 0.95], guard: ['#4a4c51', 0.34, 0.85], sights: ['#46484c', 0.4, 0.8], magazine: ['#4d4f54', 0.36, 0.85], steel: ['#6f7176', 0.28, 0.95] } },
     ],
-    extraName: 'Add-ons', extras: [],
+    slots: [],
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.483, -0.05, 0], span: 1.06, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.44, -0.03, 0], span: 0.3, yaw: -0.45, pitch: 0.24 },
@@ -268,15 +311,15 @@ export const ITEMS: readonly Item[] = [
   },
   {
     id: 'ddm4-v7', side: 'guns', kind: 'Semi-auto rifle', brand: 'Daniel Defense', name: 'DDM4 V7', about: 'A light 5.56 AR with a slim rail, a hammer forged barrel and rubber tread on the grip and stock.',
-    files: ['ddm4'],
-    sizeName: 'Barrel', shows: '16', sizes: [{ id: '16', name: '16 in', specs: [['Caliber', '5.56 NATO'], ['Barrel', '16 in'], ['Weight', '6.2 lb'], ['Twist', '1:7']] }],
-    specs: [['Handguard', 'MFR XS 15.0, M-LOK slots'], ['Overall', '32 1/4 to 35 7/8 in'], ['Muzzle', 'Flash suppressor, 1/2 x 28']],
+    files: ['ar-body-dd'],
+    sizeName: 'Barrel', shows: '16', sizes: [{ id: '16', name: '16 in', specs: [['Caliber', '5.56 NATO'], ['Barrel', '16 in'], ['Weight', '6.2 lb as sold'], ['Twist', '1:7']] }],
+    specs: [['Overall', '32 1/4 to 35 7/8 in as sold']],
     finishName: 'Finish', finishes: [
       { id: 'black', name: 'Black', swatch: '#232427', paint: ddm4('#5c5d61', 0.55, '#505154') },
       { id: 'milspec', name: 'Mil Spec+', swatch: '#5b4d3c', paint: ddm4('#655c51', 0.15) },
       { id: 'tornado', name: 'Tornado', swatch: '#63636f', paint: ddm4('#74777f', 0.15) },
     ],
-    extraName: 'Add-ons', extras: [],
+    slots: AR_SLOTS, start: 'ddstock.ddgrip.mfr.ddfh',
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.435, -0.055, 0], span: 0.96, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Receiver', at: [0.33, -0.025, 0], span: 0.3, yaw: -0.4, pitch: 0.2 },
@@ -298,7 +341,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'earth', name: 'Dark earth', swatch: '#664d35', paint: chassis('#6a553f') },
       { id: 'blue', name: 'Blue', swatch: '#3e6d97', paint: chassis('#2f5f8a') },
     ],
-    extraName: 'Scope', extras: [ep5([0.432, 0.0561, 0])],
+    slots: [{ id: 'scope', name: 'Scope', parts: [ep5([0.432, 0.0561, 0])] }],
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.543, -0.05, 0], span: 1.2, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.4, -0.025, 0], span: 0.34, yaw: -0.4, pitch: 0.22 },
@@ -318,7 +361,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'fde', name: 'Flat dark earth', swatch: '#8d7760', paint: build('#8d7760') },
       { id: 'green', name: 'Charcoal green', swatch: '#4c5148', paint: build('#565c51') },
     ],
-    extraName: 'Scope', extras: [ep5([0.46, 0.0582, 0])],
+    slots: [{ id: 'scope', name: 'Scope', parts: [ep5([0.46, 0.0582, 0])] }],
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.64, -0.045, 0], span: 1.4, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.44, -0.02, 0], span: 0.38, yaw: -0.45, pitch: 0.24 },
@@ -336,7 +379,7 @@ export const ITEMS: readonly Item[] = [
     finishName: 'Finish', finishes: [
       { id: 'bronze', name: 'Smoked bronze', swatch: '#a08b74', paint: { receiver: ['#5e5f62', 0.46, 0.5], riser: ['#54565b', 0.46, 0.5], barrel: ['#5a5b5e', 0.42, 0.6], knobs: ['#515255', 0.42, 0.55], studs: ['#5a5b5f', 0.34, 0.85], steel: ['#7c7d7f', 0.3, 1], polished: ['#a3a3a0', 0.3, 0.9], magazine: ['#444547', 0.6, 0.05], grip: ['#414244', 0.74, 0], pad: ['#444548', 0.62, 0], rubber: ['#3e3f41', 0.78, 0] } },
     ],
-    extraName: 'Scope', extras: [ep5([0.433, 0.0582, 0])],
+    slots: [{ id: 'scope', name: 'Scope', parts: [ep5([0.433, 0.0582, 0])] }],
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.6, -0.055, 0], span: 1.3, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.42, -0.03, 0], span: 0.36, yaw: -0.45, pitch: 0.22 },
@@ -357,7 +400,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'stainless', name: 'Stainless', swatch: '#cfcdc7', paint: {} },
       { id: 'blued', name: 'Blued', swatch: '#23262d', paint: { stainless: ['#565961', 0.14, 1], polished: ['#62656d', 0.1, 1] } },
     ],
-    extraName: 'Add-ons', extras: [],
+    slots: [],
     views: [
       { id: 'whole', name: 'Whole revolver', at: [0.124, -0.05, 0], span: 0.32, yaw: -0.35, pitch: 0.14 },
       { id: 'cylinder', name: 'Cylinder', at: [0.118, -0.012, 0], span: 0.15, yaw: -0.5, pitch: 0.26 },
@@ -379,7 +422,7 @@ export const ITEMS: readonly Item[] = [
     finishes: ([['sage', 'Sage', '#9a9c84'], ['black', 'Black', '#26282a'], ['brown', 'Brown', '#6a5038'], ['green', 'Green', '#4b5238'], ['shale', 'Shale', '#77787a']] as const).map(([id, name, color]) => ({
       id, name, swatch: color, paint: { riser: [color, 0.5, 0.15], limbs: [color, 0.45, 0] } as Record<string, Paint>,
     })),
-    extraName: 'Add-ons', extras: [],
+    slots: [],
     views: [
       { id: 'whole', name: 'Whole bow', at: [-0.08, 0, 0], span: 1.06, yaw: -0.55, pitch: 0.1, tall: true },
       { id: 'cam', name: 'Cam', at: [-0.02, 0.4, 0], span: 0.27, yaw: -0.4, pitch: 0.12 },
@@ -406,7 +449,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'mint', name: 'Mint', swatch: '#9fdcc4', paint: title('#8fd4b9', 0.42, 0.2) },
       { id: 'bronze', name: 'Bronze', swatch: '#a8671f', paint: title('#a8671f', 0.36, 0.85) },
     ],
-    extraName: 'Add-ons', extras: [],
+    slots: [],
     views: [
       { id: 'whole', name: 'Whole bow', at: [-0.07, 0, 0], span: 1.16, yaw: -0.55, pitch: 0.1, tall: true },
       { id: 'cam', name: 'Cam', at: [-0.05, 0.43, 0], span: 0.32, yaw: -0.4, pitch: 0.12 },
@@ -421,7 +464,7 @@ export const ITEMS: readonly Item[] = [
     files: ['grizzly', 'grizzly-riser'],
     sizeName: 'Length', shows: '58', sizes: [wooden(58, 55, '$499.99')],
     specs: [['Riser', 'Shedua'], ['Limbs', 'Maple core']],
-    finishName: 'Finish', finishes: asMade, extraName: 'Add-ons', extras: [],
+    finishName: 'Finish', finishes: asMade, slots: [],
     views: [
       { id: 'whole', name: 'Whole bow', at: [-0.13, 0, 0], span: 1.5, yaw: -0.6, pitch: 0.06, tall: true },
       { id: 'riser', name: 'Riser', at: [-0.21, 0, 0], span: 0.42, yaw: -0.45, pitch: 0.12 },
@@ -435,7 +478,7 @@ export const ITEMS: readonly Item[] = [
     files: ['montana'],
     sizeName: 'Length', shows: '64', sizes: [wooden(64, 61, '$529.99')],
     specs: [['Riser', 'Black maple or phenolic'], ['Limbs', 'White maple core'], ['Grip', 'Leather']],
-    finishName: 'Finish', finishes: asMade, extraName: 'Add-ons', extras: [],
+    finishName: 'Finish', finishes: asMade, slots: [],
     views: [
       { id: 'whole', name: 'Whole bow', at: [-0.13, 0, 0], span: 1.66, yaw: -0.7, pitch: 0.06, tall: true },
       { id: 'grip', name: 'Grip', at: [-0.21, -0.02, 0], span: 0.36, yaw: -0.5, pitch: 0.14 },
@@ -453,7 +496,7 @@ export const ITEMS: readonly Item[] = [
       ['violet', 'Mystic violet', '#5b2a86', 0.48, 0.75], ['tuscan', 'Tuscan red', '#86191f', 0.5, 0.75], ['hunter', 'Hunter green', '#3a4540', 0.42, 0.7], ['midnight', 'Midnight blue', '#28365f', 0.48, 0.75],
       ['burgundy', 'Burgundy red', '#a80f18', 0.2, 0.2], ['steel', 'Satin steel blue', '#4f6180', 0.36, 0.3], ['pink', 'Mute pink', '#cf8783', 0.34, 0.15], ['white', 'White', '#ececea', 0.3, 0],
     ] as const).map(([id, name, color, rough, metal]) => ({ id, name, swatch: color, paint: { riser: [color, rough, metal], limbs: ['#17181a', 0.22, 0, 1], core: ['#2a2b2d', 0.5, 0], tips: ['#101112', 0.3, 0], grip: ['#4a4b4d', 0.72, 0], pad: ['#1c1d1f', 0.5, 0], magazine: ['#1d1e20', 0.45, 0.1], rods: ['#1b1c1e', 0.6, 0], steel: ['#a5a6a8', 0.24, 1], knobs: ['#3a3b3e', 0.4, 0.8] } as Record<string, Paint> })),
-    extraName: 'Add-ons', extras: [],
+    slots: [],
     views: [
       { id: 'whole', name: 'Whole bow', at: [-0.11, 0, 0], span: 1.8, yaw: -0.7, pitch: 0.06, tall: true },
       { id: 'riser', name: 'Riser', at: [-0.2, -0.015, 0], span: 0.74, yaw: -0.7, pitch: 0.04, tall: true },
@@ -472,7 +515,7 @@ export const ITEMS: readonly Item[] = [
     finishName: 'Finish', finishes: [
       { id: 'camo', name: 'Woodland camo', swatch: '#7d654e', paint: { riser: ['#454546', 0.38, 0.6], receiver: ['#424243', 0.42, 0.55], knobs: ['#3a3b3e', 0.46, 0.4], rubber: ['#333438', 0.7, 0], strings: ['#77777a', 0.7, 0], orange: ['#e6d400', 0.42, 0], pale: ['#eeeeec', 0.3, 0], rods: ['#3a3b3d', 0.42, 0.1], studs: ['#5a5b60', 0.32, 0.9] } },
     ],
-    extraName: 'Scope', extras: [{ id: 'overwatch', name: 'Overwatch', about: 'The black 30 mm scope from the maker\'s package', from: 'https://excaliburcrossbow.com/product/bows/revx/', files: [{ file: 'overwatch' }], specs: [['Tube', '30 mm']] }],
+    slots: [{ id: 'scope', name: 'Scope', parts: [{ id: 'overwatch', name: 'Overwatch', about: 'The black 30 mm scope from the maker\'s package', from: 'https://excaliburcrossbow.com/product/bows/revx/', files: [{ file: 'overwatch' }], specs: [['Tube', '30 mm']] }] }],
     views: [
       { id: 'whole', name: 'Whole crossbow', at: [0.43, -0.02, 0], span: 1.04, yaw: -0.55, pitch: 0.42 },
       { id: 'side', name: 'Right side', at: [0.42, -0.04, 0], span: 0.94, yaw: 0, pitch: 0.06 },
@@ -493,17 +536,27 @@ export function kindsOf(side: Item['side']): [kind: string, items: Item[]][] {
 
 // what someone has put together
 export type Build = { item: string; size: string; finish: string; extra: string };
-export const startBuild = (item: Item): Build => ({ item: item.id, size: item.shows, finish: item.finishes[0].id, extra: item.several ? item.extras.map((e) => e.id).join('.') : item.extras[0]?.id ?? '' });
-// the extras named in a build, in the order they're listed
-const named = (item: Item, extra: string) => item.extras.filter((e) => extra.split('.').includes(e.id)).slice(0, item.several ? undefined : 1);
+// one part for every spot: the one that's named, or what came on it when the spot can't be empty
+const chosen = (item: Item, extra: string): Extra[] => {
+  const ids = extra.split('.'), first = (item.start ?? '').split('.');
+  return item.slots.flatMap((s) => { const p = s.parts.find((x) => ids.includes(x.id)) ?? (s.needs && (s.parts.find((x) => first.includes(x.id)) ?? s.parts[0])); return p ? [p] : []; });
+};
+export const startBuild = (item: Item): Build => ({ item: item.id, size: item.shows, finish: item.finishes[0].id, extra: item.start ?? extraIds(item.slots.flatMap((s) => s.parts.slice(0, 1))) });
 export const extraIds = (list: readonly Extra[]) => list.map((e) => e.id).join('.');
+
+// a link that names nothing we know starts from scratch
+function readExtra(item: Item, text: string | null): string {
+  if (text === 'none') return extraIds(chosen(item, ''));
+  const known = (text ?? '').split('.').some((id) => item.slots.some((s) => s.parts.some((p) => p.id === id)));
+  return known ? extraIds(chosen(item, text!)) : startBuild(item).extra;
+}
 
 // reads a build out of a link. anything that isn't on the rack falls back to something that is
 export function readBuild(text: string): Build {
   const q = new URLSearchParams(text.replace(/^#/, ''));
   const item = ITEMS.find((i) => i.id === q.get('item')) ?? ITEMS[0], start = startBuild(item);
   const pick = (list: readonly { id: string }[], id: string | null, other: string) => (list.some((x) => x.id === id) ? id! : other);
-  return { item: item.id, size: pick(item.sizes, q.get('size'), start.size), finish: pick(item.finishes, q.get('finish'), start.finish), extra: q.get('extra') === 'none' ? '' : extraIds(named(item, q.get('extra') ?? '')) || start.extra };
+  return { item: item.id, size: pick(item.sizes, q.get('size'), start.size), finish: pick(item.finishes, q.get('finish'), start.finish), extra: readExtra(item, q.get('extra')) };
 }
 export const writeBuild = (b: Build) => `#${new URLSearchParams({ item: b.item, size: b.size, finish: b.finish, extra: b.extra || 'none' })}`;
 
@@ -511,6 +564,6 @@ export const writeBuild = (b: Build) => `#${new URLSearchParams({ item: b.item, 
 export function partsOf(b: Build) {
   const item = ITEMS.find((i) => i.id === b.item) ?? ITEMS[0];
   const size = item.sizes.find((s) => s.id === b.size) ?? item.sizes[0], finish = item.finishes.find((f) => f.id === b.finish) ?? item.finishes[0];
-  const extras = named(item, b.extra);
+  const extras = chosen(item, b.extra);
   return { item, size, finish, extras, specs: [...size.specs, ...item.specs, ...extras.flatMap((e) => e.specs)] };
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { PAINT, STUFF, WRITTEN, partsOf, type Build, type Mark, type Paint, type View } from './catalog.ts';
+import { PAINT, STUFF, WRITTEN, partsOf, type Build, type Hook, type Mark, type Paint, type View } from './catalog.ts';
 import { CLOSE, DONE, PUSH, Range, TARGET, THROUGH } from './range.ts';
 import { Dust } from './dust.ts';
 import { Film } from './film.ts';
@@ -59,6 +59,25 @@ function metres(o: THREE.Mesh) {
   o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere();
   // nothing in these files is turned, so moving the spots is all it takes
   o.position.set(0, 0, 0); o.scale.set(1, 1, 1);
+}
+
+// a sling is made for one pair of hooks. this moves its two ends to where the parts on the rifle really hold it, and the strap follows
+const HOOKS = [new THREE.Vector3(0.0486, -0.0624, -0.009), new THREE.Vector3(0.4924, 0.017, -0.016)];
+function hang(sling: THREE.Group, hooks: readonly Hook[]) {
+  // the one closest to each end is the one it uses
+  const near = HOOKS.map((h) => hooks.reduce<Hook | undefined>((a, b) => (!a || Math.abs(b.at[0] - h.x) < Math.abs(a.at[0] - h.x) ? b : a), undefined));
+  const [back, front] = near.map((h, i) => (h ? new THREE.Vector3(...h.at).sub(HOOKS[i]) : new THREE.Vector3()));
+  for (const o of sling.children as THREE.Mesh[]) {
+    const p = o.geometry.attributes.position as THREE.BufferAttribute;
+    const flat = (o.userData.flat ??= p.array.slice()) as Float32Array;
+    for (let i = 0; i < p.count; i++) {
+      const x = flat[i * 3], a = 1 - THREE.MathUtils.smoothstep(x, 0.068, 0.22), b = THREE.MathUtils.smoothstep(x, 0.31, 0.473);
+      p.setXYZ(i, x + back.x * a + front.x * b, flat[i * 3 + 1] + back.y * a + front.y * b, flat[i * 3 + 2] + back.z * a + front.z * b);
+    }
+    p.needsUpdate = true;
+    o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere();
+    if (o.name === 'swivel') o.visible = !near[0]?.slot;
+  }
 }
 
 // how steep the camera looks down. it never changes
@@ -130,9 +149,11 @@ export class Stage {
       const [models] = await Promise.all([Promise.all(list.map((f) => load(f.file))), this.room]);
       if (this.wanted !== key) return true;
       this.holder.clear();
+      const hooks = extras.flatMap((e) => e.hook ?? []), slings = extras.filter((e) => e.hangs).flatMap((e) => e.files.map((f) => f.file));
       const box = new THREE.Box3();
       models.forEach((m, i) => {
         m.position.set(...(list[i].at ?? [0, 0, 0]));
+        if (slings.includes(list[i].file)) hang(m, hooks);
         m.traverse((o) => { if (o instanceof THREE.Mesh && !(o.material as THREE.MeshStandardMaterial).map) { paint(o, finish.paint[o.name] ?? PAINT[o.name]); const own = i < item.files.length; this.stamp(o, own ? item.id : list[i].file, own ? item.marks ?? [] : WRITTEN[list[i].file] ?? []); } });
         // measured before it goes in, the holder may be turned
         box.expandByObject(m);

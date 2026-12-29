@@ -473,7 +473,7 @@ def can(out):
 
 # ---- blue force gear vickers sling, hanging from the left side ----
 def sling(out):
-    m = {k: [] for k in ("web", "padding", "poly", "steel")}
+    m = {k: [] for k in ("web", "padding", "poly", "steel", "swivel")}
     ends = np.array([(492.4, 16, -27), (48.6, -62, -20)])
     line = curve([(492, 8, -29), (486, -30, -34), (462, -92, -40), (400, -156, -46), (310, -190, -48), (210, -190, -46), (124, -164, -40), (70, -118, -32), (50, -76, -25)], 700, closed=False)
     d = np.gradient(line, axis=0)
@@ -533,7 +533,8 @@ def sling(out):
     # push button swivels: a round base in the socket and a wire loop the strap goes through
     for (x, y, z), n, i in (((492.4, 17.0, -16.0), np.array([0, 0.69, -0.72]), 0), ((48.6, -62.4, -9.0), np.array([0, 0, -1.0]), -1)):
         base = np.array([x, y, z])
-        m["steel"].append(tube(np.array([base + n * t for t in (0, 5.4, 6.4, 6.5)]), np.array([6.2, 6.2, 5.2, 0.01]), 36))
+        # the back button is a part of its own, some stocks have a slot instead of a socket
+        m["swivel" if i else "steel"].append(tube(np.array([base + n * t for t in (0, 5.4, 6.4, 6.5)]), np.array([6.2, 6.2, 5.2, 0.01]), 36))
         o = line[i]
         w = across[i] * 17.6
         down = d[i] * (1 if i == 0 else -1)

@@ -12,8 +12,10 @@ from embreex.mesh_construction import TriangleMesh
 # what gets shaded together, and where a part sits when it isn't at zero
 SETS = [["model70-metal", "model70-stock"], ["marlin1895-metal", "marlin1895-stock"], ["ruger1022-metal", "ruger1022-stock"], ["citori-metal", "citori-stock"], ["remington870-metal", "remington870-stock"], ["mini14-metal", "mini14-stock"], ["rpr"], ["glock19-metal", "glock19-frame"], ["python-metal", "python-grip"],
         ["grizzly", "grizzly-riser"], ["revx-metal", "revx-stock"], ["overwatch"], ["montana"], ["atfex"], ["apex32"], ["title36"], ["vx3hd"], ["rings-model70"]]
-# what goes on the super duty, shaded with the rifle there. the rifle's own file stays as it is, or a part you take off would leave its shadow
+# what goes on an ar, shaded with the rifle there. the rifle's own file stays as it is, or a part you take off would leave its shadow
 KIT = ["exps3", "g45", "axon", "ngal", "scout", "tigerclaw", "flow556k", "vickers"]
+# the swappable parts of an ar. each one gets shaded with a whole rifle around it, but only its own file changes
+AR = {"body": ["ar-body", "ar-body-dd"], "stock": ["stock-sopmod", "stock-dd", "stock-moe"], "grip": ["grip-geissele", "grip-dd", "grip-k2"], "rail": ["rail-mk16", "rail-mfr"], "muzzle": ["muzzle-geissele", "muzzle-dd"], "magazine": ["pmag30"]}
 KIND = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDE = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}
 
@@ -62,14 +64,14 @@ def around(n, d):
     return u[:, None] * d[None, :, :1] + w[:, None] * d[None, :, 1:2] + n[:, None] * d[None, :, 2:]
 
 
-def shade(folder, names, rays=192, chunk=10000):
+def shade(folder, names, rays=192, chunk=10000, only=None):
     files = [File(f"{folder}/{n}.glb") for n in names]
     parts = [(f, *p) for f in files for p in f.parts()]
     scene = rtcore_scene.EmbreeScene()
     TriangleMesh(scene, np.concatenate([v[t] for _, name, v, _, t, _ in parts if name != "glass"]).astype(np.float32))
     d = fan(rays)
     for f, name, v, n, t, color in parts:
-        if color is None:
+        if color is None or (only and not f.path.endswith(f"/{only}.glb")):
             continue
         out = np.zeros(len(v))
         for i in range(0, len(v), chunk):
@@ -89,10 +91,19 @@ def shade(folder, names, rays=192, chunk=10000):
         c = f.view(color)
         c[:, :3] = np.round(out * (255 if c.dtype == np.uint8 else 65535))[:, None]
     for f in files:
-        open(f.path, "wb").write(f.raw)
-    print(*names, "shaded")
+        if not only or f.path.endswith(f"/{only}.glb"):
+            open(f.path, "wb").write(f.raw)
+    print(only or " ".join(names), "shaded")
+
+
+# one part of an ar, with the first choice for everything else around it. a magazine can come out, so it leaves no shadow on the rest
+def ar(folder, name):
+    others = [parts[0] for kind, parts in AR.items() if name not in parts and kind != "magazine"]
+    shade(folder, [name, *others], only=name)
 
 
 if __name__ == "__main__":
     for names in SETS:
         shade(sys.argv[1], names)
+    for name in sum(AR.values(), []):
+        ar(sys.argv[1], name)

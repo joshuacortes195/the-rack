@@ -1,10 +1,8 @@
-# a geissele super duty mod1, 16 inch, with the 15 inch rail
-import sys
-
+# what makes a geissele super duty mod1: its 15 inch rail, its barrel and its muzzle
 import numpy as np
 
 import ar
-from plain import glue, skin, tube, write
+from plain import skin, tube
 from solid import Block, both, cut, join, ramp
 from stock import screw
 
@@ -61,13 +59,17 @@ def guard(m):
             m["studs"].append(skin(c, cut(both(q - 4.7 + 0.5 * np.maximum(h - 0.4, 0), h - 1.6, 0.6), np.maximum(q - 2.2 - 0.35 * np.cos(6 * star), 0.2 - h), 0.2), 3000))
 
 
-# the barrel, the gas block you can just see through the slots, and the four fluted muzzle
+# the barrel, and the gas block you can just see through the slots
 def barrel(m):
     xs = [(424, 14), (428, 14), (429, 10.4), (470, 10.4), (480, 9.6), (688, 9.4), (689, 9.0), (808, 9.0)]
     m["barrel"].append(tube(np.array([(x, 0, 0) for x, _ in xs]), np.array([r for _, r in xs]), 64))
     b = Block((676, -13, -13), (704, 17, 13), 0.5)
     m["barrel"].append(skin(b, join(both(np.hypot(b.y, b.z) - 11.6, np.abs(b.x - 690) - 12, 0.8), both(np.hypot(b.y - 11.6, b.z) - 4.0, np.abs(b.x - 690) - 12, 0.6), 2), 6000))
     m["barrel"].append(tube(np.array([(424, 11.6, 0), (680, 11.6, 0)]), 2.4, 16))
+
+
+# the four fluted muzzle
+def muzzle(m):
     b = Block((805, -15, -15), (875, 15, 15), 0.34)
     r, a = np.hypot(b.y, b.z), np.arctan2(b.z, b.y)
     edge = np.interp(b.x, [806, 807.4, 812, 813, 817, 826, 831.6, 868, 871, 873], [10.2, 11.4, 11.4, 12.4, 13.3, 13.3, 10.5, 10.5, 9.8, 8.4])
@@ -84,20 +86,3 @@ def barrel(m):
     f = cut(f, np.maximum(r - 6.2, 828 - b.x), 0.6)
     m["barrel"].append(skin(b, f, 50000))
     m["bore"].append(tube(np.array([(826, 0, 0), (829, 0, 0)]), 6.1, 24))
-
-
-def superduty(out):
-    m = {k: [] for k in ("riser", "barrel", "action", "knobs", "studs", "trigger", "grip", "pad", "rubber", "brass", "bore")}
-    ar.upper(m)
-    ar.lower(m)
-    ar.charging(m)
-    ar.buffer(m)
-    ar.grip(m)
-    ar.sopmod(m)
-    guard(m)
-    barrel(m)
-    write(f"{out}/superduty.glb", {k: glue(*v) for k, v in m.items()})
-
-
-if __name__ == "__main__":
-    superduty(sys.argv[1])

@@ -48,6 +48,20 @@ fieldset button[aria-pressed='true'] { border-color: var(--ink); background: var
 fieldset .swatch { padding: 0; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
 .swatch i { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(241, 239, 235, 0.35); }
 
+/* the spots you can change. each one opens into its parts */
+.slots { border-bottom: 1px solid var(--line); }
+h3 { margin: 0 0 8px; font-size: 15px; font-weight: 640; }
+.spot { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; cursor: pointer; }
+.spot span { flex: none; color: var(--soft); }
+.spot b { flex: 1; font-weight: 600; text-align: right; line-height: 1.25; }
+.spot::after { content: ''; flex: none; width: 7px; height: 7px; margin: -4px 3px 0 0; border: solid var(--soft); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate 160ms; }
+.shown .spot::after { rotate: 225deg; margin-top: 4px; }
+.picks { display: grid; gap: 6px; padding: 2px 0 14px; }
+.picks button { min-height: 48px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 9px; background: transparent; text-align: left; line-height: 1.3; cursor: pointer; transition: border-color 140ms, background-color 140ms; }
+.picks button[aria-pressed='true'] { border-color: var(--ink); background: var(--lift); box-shadow: inset 0 0 0 1px var(--ink); }
+.picks b { display: block; font-weight: 640; }
+.picks span { font-size: 14px; color: var(--soft); }
+
 /* the list to pick from, one shelf per kind */
 .shelf { display: grid; gap: 8px; }
 .shelf h2 { font-size: 19px; }
@@ -73,7 +87,7 @@ dd { font-weight: 600; text-align: right; }
 .wait button { border: 0; background: none; font-weight: 700; text-decoration: underline; cursor: pointer; min-height: 32px; }
 @media (hover: hover) {
   nav button:hover, .views button:hover { color: var(--ink); }
-  fieldset button:hover, .shelf button:hover { border-color: var(--ink); }
+  fieldset button:hover, .shelf button:hover, .picks button:hover { border-color: var(--ink); }
   .main:hover { background: #ff7d30; }
 }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { extraIds, kindsOf, partsOf, readBuild, startBuild, writeBuild, type Build, type Item } from './catalog.ts';
+import { extraIds, kindsOf, partsOf, readBuild, startBuild, writeBuild, type Build, type Extra, type Item, type Slot } from './catalog.ts';
 import { opened } from './loading.ts';
 import { Stage } from './stage.ts';
 import type { WayIn } from './wayin.ts';
@@ -19,6 +19,8 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
   // which half of the rack is open to pick from, or none while building
   const [picking, setPicking] = useState<Item['side'] | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<Stage | null>(null), panel = useRef<HTMLElement>(null), nav = useRef<HTMLElement>(null), looks = useRef<HTMLDivElement>(null), scroll = useRef<HTMLDivElement>(null), opening = useRef(false);
+  // the spot whose parts are listed right now
+  const [slotOpen, setSlotOpen] = useState('');
   const { item, size, finish, extras, specs } = partsOf(build);
 
   // starts the 3d room once, and tells it how much the panel covers
@@ -61,10 +63,13 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
 
   const go = (id: string) => { const v = item.views.find((x) => x.id === id); if (v) { stage.current?.look(v); setView(id); } };
   const change = (next: Partial<Build>) => { setBuild({ ...build, ...next }); setSaid(''); };
-  // on a rifle that takes several, each one goes on or comes off by itself
-  const toggle = (e: Item['extras'][number]) => change({ extra: item.several ? extraIds(item.extras.filter((x) => extras.includes(x) !== (x === e))) : e.id });
+  // puts a part on its spot, or takes it off, and shows that spot
+  const fit = (slot: Slot, p: Extra | null) => {
+    change({ extra: extraIds(item.slots.flatMap((s) => { const on = s === slot ? p : s.parts.find((x) => extras.includes(x)); return on ? [on] : []; })) });
+    if (slot.look && slot.look !== view) go(slot.look);
+  };
   // every item starts on the whole thing
-  const open = (i: Item) => { if (i.id !== item.id) { change(startBuild(i)); setView('whole'); } browse(null); };
+  const open = (i: Item) => { if (i.id !== item.id) { change(startBuild(i)); setView('whole'); setSlotOpen(''); } browse(null); };
   // swaps the card between the list and the build, starting at its top
   const browse = (side: Item['side'] | null) => { setPicking(side); scroll.current?.scrollTo(0, 0); };
   const share = async () => {
@@ -122,11 +127,24 @@ export function App({ wayIn }: { wayIn: WayIn | null }) {
               ))}
             </Choice>
           )}
-          {item.extras.length > 0 && (
-            <Choice name={item.extraName}>
-              {!item.several && <button type="button" aria-pressed={!extras.length} onClick={() => change({ extra: '' })}>None</button>}
-              {item.extras.map((e) => <button key={e.id} type="button" title={e.about} aria-pressed={extras.includes(e)} onClick={() => toggle(e)}>{e.name}</button>)}
-            </Choice>
+          {item.slots.length > 0 && (
+            <section className="slots" aria-label="Parts">
+              <h3>Parts</h3>
+              {item.slots.map((s) => {
+                const on = s.parts.find((x) => extras.includes(x)), shown = slotOpen === s.id;
+                return (
+                  <div key={s.id} className={shown ? 'slot shown' : 'slot'}>
+                    <button type="button" className="spot" aria-expanded={shown} onClick={() => { setSlotOpen(shown ? '' : s.id); if (!shown && s.look) go(s.look); }}><span>{s.name}</span><b>{on?.name ?? 'None'}</b></button>
+                    {shown && (
+                      <div className="picks" role="group" aria-label={s.name}>
+                        {s.parts.map((x) => <button key={x.id} type="button" aria-pressed={x === on} onClick={() => fit(s, x)}><b>{x.name}</b><span>{x.about}</span></button>)}
+                        {!s.needs && <button type="button" aria-pressed={!on} onClick={() => fit(s, null)}><b>None</b></button>}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
           )}
           <dl>{specs.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
           <p className="note">

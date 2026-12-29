@@ -35,8 +35,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python glock19.py ../../web/public/models
 .venv/bin/python mini14.py ../../web/public/models
 .venv/bin/python rpr.py ../../web/public/models
-.venv/bin/python superduty.py ../../web/public/models
-.venv/bin/python ddm4.py ../../web/public/models
+.venv/bin/python arparts.py ../../web/public/models
+.venv/bin/python kit.py ../../web/public/models
 .venv/bin/python atx.py ../../web/public/models
 .venv/bin/python python357.py ../../web/public/models
 .venv/bin/python optic.py ../../web/public/models

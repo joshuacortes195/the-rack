@@ -1,10 +1,8 @@
-# a daniel defense ddm4 v7, 16 inch, with the slim 15 inch rail
-import sys
-
+# what makes a daniel defense ddm4 v7: its slim 15 inch rail, its stock, its grip and its muzzle
 import numpy as np
 
 import ar
-from plain import glue, skin, tube, write
+from plain import skin, tube
 from solid import Block, both, cut, join, ramp, rounded
 from stock import screw
 
@@ -89,13 +87,8 @@ def guard(m):
         m["studs"] += [screw((x0, -16.2, w * 16.4), 2.2, w, 0.8, 0.8) for w in (1, -1)]
 
 
-# the barrel, the gas block behind the slots, and the slotted muzzle
-def barrel(m):
-    xs = [(424, 14), (428, 14), (429, 10.4), (470, 10.4), (480, 9.4), (688, 9.2), (689, 9.0), (807, 8.8)]
-    m["barrel"].append(tube(np.array([(x, 0, 0) for x, _ in xs]), np.array([r for _, r in xs]), 64))
-    b = Block((676, -13, -13), (704, 16, 13), 0.5)
-    m["barrel"].append(skin(b, join(both(np.hypot(b.y, b.z) - 11.4, np.abs(b.x - 690) - 12, 0.8), both(np.hypot(b.y - 11, b.z) - 3.6, np.abs(b.x - 690) - 12, 0.6), 2), 6000))
-    m["barrel"].append(tube(np.array([(424, 11.0, 0), (680, 11.0, 0)]), 2.4, 16))
+# the slotted muzzle
+def muzzle(m):
     b = Block((805, -12, -12), (860, 12, 12), 0.3)
     r, a = np.hypot(b.y, b.z), np.arctan2(b.z, b.y)
     edge = np.interp(b.x, [806, 807.6, 809.4, 809.8, 810.6, 811, 813, 814, 822.6, 824, 826, 827.6, 856.4, 857.2, 857.6], [8.8, 9.8, 9.8, 9.2, 9.2, 10, 10, 10.6, 10.6, 8.6, 8.6, 10, 10, 9.7, 9.2])
@@ -195,20 +188,3 @@ def stock(m):
     teeth = 1.3 * ramp(0.62, 0.34, np.abs(((b.y + 72.2) / 4.68) % 1 - 0.5) * 2) * (b.y < 5) * (b.y > -76)
     f = both(ar.flat(b, PAD) - teeth * (b.x < 21 - 0.03 * b.y), np.abs(b.z) - lim, 1.6)
     m["rubber"].append(skin(b, f, 40000))
-
-
-def ddm4(out):
-    m = {k: [] for k in ("riser", "barrel", "action", "knobs", "studs", "trigger", "grip", "coated", "pad", "rubber", "bore")}
-    ar.upper(m, panels=((369.6, 36.4),))
-    ar.lower(m)
-    ar.charging(m)
-    ar.buffer(m)
-    grip(m)
-    stock(m)
-    guard(m)
-    barrel(m)
-    write(f"{out}/ddm4.glb", {k: glue(*v) for k, v in m.items()})
-
-
-if __name__ == "__main__":
-    ddm4(sys.argv[1])

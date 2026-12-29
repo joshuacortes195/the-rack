@@ -1,23 +1,24 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ITEMS, kindsOf, PAINT, partsOf, readBuild, startBuild, writeBuild } from '../src/catalog.ts';
+import { ITEMS, type Item, kindsOf, PAINT, partsOf, readBuild, startBuild, writeBuild } from '../src/catalog.ts';
 
 // the names of the parts inside a .glb
 const partsIn = (file: string) => {
   const raw = readFileSync(`public/models/${file}.glb`), doc = JSON.parse(raw.subarray(20, 20 + raw.readUInt32LE(12)).toString());
   return { names: doc.materials.map((m: { name: string }) => m.name) as string[], own: doc.images !== undefined, text: raw.toString('latin1') };
 };
-const files = ITEMS.flatMap((i) => [...i.files, ...i.extras.flatMap((e) => e.files.map((f) => f.file))]);
+const extrasOf = (i: Item) => i.slots.flatMap((s) => s.parts);
+const files = [...new Set(ITEMS.flatMap((i) => [...i.files, ...extrasOf(i).flatMap((e) => e.files.map((f) => f.file))]))];
 
 describe('the rack', () => {
   it('has a page behind every number', () => {
-    for (const i of ITEMS) for (const from of [i.from, ...i.extras.map((e) => e.from)]) expect(from).toMatch(/^https:\/\//);
+    for (const i of ITEMS) for (const from of [i.from, ...extrasOf(i).map((e) => e.from)]) expect(from).toMatch(/^https:\/\//);
   });
   it('shows a size that exists, and never repeats an id', () => {
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
     for (const i of ITEMS) {
       expect(i.sizes.map((s) => s.id)).toContain(i.shows);
-      for (const list of [i.sizes, i.finishes, i.views, i.extras]) expect(new Set(list.map((x) => x.id)).size).toBe(list.length);
+      for (const list of [i.sizes, i.finishes, i.views, i.slots, extrasOf(i)]) expect(new Set(list.map((x) => x.id)).size).toBe(list.length);
       // every size lists the same things, so the numbers don't jump around
       for (const s of i.sizes) expect(s.specs.map(([n]) => n)).toEqual(i.sizes[0].specs.map(([n]) => n));
     }
@@ -29,7 +30,7 @@ describe('the rack', () => {
     expect(text).not.toMatch(/\/Users\//);
   });
   it('paints only parts the model has', () => {
-    for (const i of ITEMS) { const names = i.files.flatMap((f) => partsIn(f).names); for (const f of i.finishes) for (const n of Object.keys(f.paint)) expect(names).toContain(n); }
+    for (const i of ITEMS) { const names = [...i.files, ...extrasOf(i).flatMap((e) => e.files.map((f) => f.file))].flatMap((f) => partsIn(f).names); for (const f of i.finishes) for (const n of Object.keys(f.paint)) expect(names).toContain(n); }
   });
 });
 
@@ -44,10 +45,26 @@ describe('the list to pick from', () => {
 
 describe('a link to a build', () => {
   it('comes back the same', () => {
-    for (const i of ITEMS) for (const s of i.sizes) for (const f of i.finishes) for (const extra of ['', ...i.extras.map((e) => e.id)]) {
-      const b = { item: i.id, size: s.id, finish: f.id, extra };
+    for (const i of ITEMS) for (const s of i.sizes) for (const f of i.finishes) for (const extra of ['none', startBuild(i).extra, ...extrasOf(i).map((e) => e.id)]) {
+      const b = readBuild(`#item=${i.id}&size=${s.id}&finish=${f.id}&extra=${extra}`);
       expect(readBuild(writeBuild(b))).toEqual(b);
     }
+  });
+  it('never leaves a spot empty that has to have something, and puts one part on each', () => {
+    for (const i of ITEMS) for (const text of ['none', 'nope', extrasOf(i).map((e) => e.id).join('.') || 'none']) {
+      const { extras } = partsOf(readBuild(`#item=${i.id}&extra=${text}`));
+      for (const s of i.slots) { const on = extras.filter((e) => s.parts.includes(e)).length; expect(on).toBeLessThanOrEqual(1); if (s.needs) expect(on).toBe(1); }
+    }
+  });
+  it('gives a sling a hook on both ends, whatever else is on', () => {
+    for (const i of ITEMS) for (const sling of extrasOf(i).filter((e) => e.hangs)) for (const e of extrasOf(i)) {
+      const hooks = partsOf(readBuild(`#item=${i.id}&extra=${sling.id}.${e.id}`)).extras.flatMap((x) => x.hook ?? []);
+      // one on the stock and one on the handguard
+      expect(hooks.map((h) => h.at[0] > 0.25).sort()).toEqual([false, true]);
+    }
+  });
+  it('starts with parts that exist', () => {
+    for (const i of ITEMS) for (const id of (i.start ?? '').split('.').filter(Boolean)) expect(extrasOf(i).map((e) => e.id)).toContain(id);
   });
   it('falls back when something in it is wrong', () => {
     expect(readBuild('')).toEqual(startBuild(ITEMS[0]));
