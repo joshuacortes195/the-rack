@@ -4,14 +4,15 @@
 import sys
 
 import numpy as np
-from scipy import ndimage
+from scipy import sparse
+from scipy.sparse.linalg import cg
 
 from shade import File
 
 # parts with a texture carved into them
 BUMPY = ("grip", "rubber", "pad", "armor", "poly", "hard", "can")
-# how wide the average is, and how fine the grid it's worked out on, in millimetres
-WIDE, STEP = 1.6, 0.8
+# how wide the average is, in millimetres
+WIDE = 1.6
 
 
 def far(path):
@@ -28,23 +29,36 @@ def far(path):
         reach = np.zeros(len(v))
         for k in range(3):
             np.maximum.at(reach, t[:, k], long)
-        # every triangle counts by its size. drops each one into its cube, blurs the cubes, and reads them back
+        # the average spreads along the surface like heat does, so the inside of a thin skin never cancels out the outside
+        spots, same = np.unique(np.round(v, 3), axis=0, return_inverse=True)
+        w = same.reshape(-1)[t]
+        w, keep = w[(w[:, 0] != w[:, 1]) & (w[:, 1] != w[:, 2]) & (w[:, 2] != w[:, 0])], len(spots)
+        a, b, d = spots[w[:, 0]], spots[w[:, 1]], spots[w[:, 2]]
         face = np.cross(b - a, d - a) / 2
         size = np.linalg.norm(face, axis=1)
-        mid = (a + b + d) / 3
-        low = v.min(axis=0) - 4 * WIDE
-        at = ((v - low) / STEP).T
-        shape = tuple(int(k) + 1 for k in np.ceil(at.max(axis=1) + 4 * WIDE / STEP))
-        spot = np.ravel_multi_index(np.round((mid - low) / STEP).astype(int).T, shape)
-        read = lambda q: ndimage.map_coordinates(ndimage.gaussian_filter(np.bincount(spot, q, np.prod(shape)).reshape(shape).astype(np.float32), WIDE / STEP), at, order=1)
-        many = np.maximum(read(size), 1e-9)
-        soft = np.stack([read(face[:, k]) for k in range(3)], axis=1) / many[:, None]
+        spread = lambda q: sum(np.bincount(w[:, k], q / 3, keep) for k in range(3))
+        # how easily each edge passes heat on. slivers get capped so they can't blow up
+        pull = sparse.coo_matrix((keep, keep))
+        for i, j, k in ((0, 1, 2), (1, 2, 0), (2, 0, 1)):
+            p, q = spots[w[:, i]] - spots[w[:, k]], spots[w[:, j]] - spots[w[:, k]]
+            cot = np.clip((p * q).sum(axis=1) / np.maximum(2 * size, 1e-9), 0, 20) / 2
+            pull = pull + sparse.coo_matrix((cot, (w[:, i], w[:, j])), (keep, keep))
+        pull = (pull + pull.T).tocsr()
+        area = np.maximum(spread(size), 1e-9)
+        heat = sparse.diags(area + WIDE ** 2 / 4 * np.asarray(pull.sum(axis=1)).ravel()) - WIDE ** 2 / 4 * pull
+        ease = sparse.diags(1 / heat.diagonal())
+        def blur(q):
+            for _ in range(2):
+                q = cg(heat, area * q, x0=q, rtol=1e-4, maxiter=400, M=ease)[0]
+            return q
+        shine = np.bincount(same.reshape(-1), light, keep) / np.bincount(same.reshape(-1), minlength=keep)
+        soft = np.stack([blur(spread(face[:, k]) / area) for k in range(3)], axis=1)[same.reshape(-1)]
         full = np.linalg.norm(soft, axis=1, keepdims=True)
         soft /= np.maximum(full, 1e-9)
-        # on a thin wall both sides cancel out, so those keep their own direction
-        ok = (reach < 3.2) & (full[:, 0] > 0.4) & ((soft * n).sum(axis=1) > 0.05)
+        # right on a sharp rim the average can point backwards, so those keep their own direction
+        ok = (reach < 3.2) & (full[:, 0] > 0.2) & ((soft * n).sum(axis=1) > 0.05)
         soft = np.where(ok[:, None], soft, n)
-        light = np.where(ok, read(size * light[t].mean(axis=1)) / many, light)
+        light = np.where(reach < 3.2, blur(shine)[same.reshape(-1)], light)
         # the first channel stays as it was. the page works out which way z points by itself
         c[:, 1] = np.round(np.clip(light, 0, 1) * top)
         c[:, 2:4] = np.round((soft[:, :2] * 0.5 + 0.5) * top)

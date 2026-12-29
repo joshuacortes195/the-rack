@@ -58,7 +58,7 @@ const title = (color: string, rough = 0.42, metal = 0.75): Record<string, Paint>
 const kinds = (stuff: Stuff, names: string): Record<string, Stuff> => Object.fromEntries(names.split(' ').map((n) => [n, stuff]));
 export const STUFF: Record<string, Stuff> = {
   ...kinds('brushed', 'stainless polished steel bolt swivel'), ...kinds('blued', 'barrel action handle guard trigger shroud studs'), ...kinds('matte', 'tube knobs rings rail sights band receiver screws magazine'),
-  ...kinds('sprayed', 'coated'), ...kinds('anodized', 'riser cams cups rods'), ...kinds('limb', 'limbs face'), ...kinds('string', 'strings servings cord flax'), ...kinds('rubber', 'rubber grip pad armor button cable'), ...kinds('leather', 'leather fur'),
+  ...kinds('sprayed', 'coated'), ...kinds('forged', 'forged'), ...kinds('weave', 'weave'), ...kinds('anodized', 'riser cams cups rods'), ...kinds('limb', 'limbs face'), ...kinds('string', 'strings servings cord flax'), ...kinds('rubber', 'rubber grip pad armor button cable'), ...kinds('leather', 'leather fur'),
   ...kinds('wood', 'riserwood core'), ...kinds('anodized', 'hard'), ...kinds('sprayed', 'can poly'), ...kinds('webbing', 'web padding'), ...kinds('plain', 'window glass marks gold brass bore fiber orange pale tips'),
 };
 // paint for parts that look the same on everything
@@ -68,6 +68,8 @@ export const PAINT: Record<string, Paint> = {
   barrel: ['#5b5e65', 0.16, 1], bore: ['#000000', 1, 0], action: ['#5b5e65', 0.18, 1], bolt: ['#d6d6d4', 0.2, 1], shroud: ['#505359', 0.2, 1], handle: ['#5b5e65', 0.13, 1], guard: ['#505359', 0.18, 1], trigger: ['#5b5e65', 0.2, 1], studs: ['#4a4c51', 0.3, 0.9],
   // what clamps on: hard black metal, molded plastic, rubber, coated lenses and nylon
   hard: ['#4a4b4e', 0.5, 0.6], poly: ['#434447', 0.68, 0], armor: ['#3e3f42', 0.74, 0], button: ['#343538', 0.66, 0], lens: ['#241a3c', 0.03, 0.35], ruby: ['#5e140a', 0.04, 0.4], window: ['#7a4632', 0.03, 0.1], label: ['#e3c21a', 0.5, 0], bright: ['#f2f2ee', 0.08, 1], tab: ['#5a5b5e', 0.6, 0], cable: ['#242527', 0.5, 0], can: ['#4a4b4d', 0.62, 0.15], web: ['#2f3032', 0.9, 0], padding: ['#292a2c', 0.95, 0],
+  // carbon fiber, in flakes and woven
+  forged: ['#5b5d61', 0.34, 0.1, 0.6], weave: ['#4a4a4c', 0.32, 0.1, 0.8],
   tube: ['#4b4c4f', 0.5, 0.8], knobs: ['#434447', 0.5, 0.7], marks: ['#e8e8e4', 0.5, 0], gold: ['#d9a441', 0.25, 1], glass: ['#1b1236', 0.03, 0.2], rings: ['#494a4d', 0.44, 0.8], screws: ['#101113', 0.3, 0.8],
   face: ['#121213', 0.24, 0, 1], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.35, 0, 1], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#222222', 0.8, 0], stainless: ['#c6c6c4', 0.25, 1], polished: ['#cfcfcd', 0.13, 1], rail: ['#48494b', 0.48, 0.7], fiber: ['#a8ff1e', 0.2, 0], bead: ['#f4f4ee', 0.25, 0], receiver: ['#515257', 0.36, 0.85], sights: ['#434447', 0.44, 0.8], band: ['#1c1d1f', 0.5, 0.3], magazine: ['#141415', 0.5, 0], coated: ['#a8957f', 0.5, 0.2], orange: ['#ff5a14', 0.4, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
 };
@@ -77,6 +79,7 @@ export const OWN: Record<string, Record<string, Paint>> = {
   x300: { hard: ['#4b4c4f', 0.44, 0.65], poly: ['#3f4042', 0.66, 0], screws: ['#77787b', 0.3, 0.9], steel: ['#6d6e71', 0.32, 0.9], polished: ['#d9dadc', 0.08, 1] },
   acog: { hard: ['#4c4d50', 0.56, 0.5], screws: ['#3c3d3f', 0.4, 0.7], orange: ['#e0262f', 0.3, 0], window: ['#e9e4e4', 0.05, 0], lens: ['#17322a', 0.03, 0.35] },
   hs510c: { hard: ['#4e4f52', 0.5, 0.6], screws: ['#5b5c5f', 0.36, 0.8], button: ['#48494b', 0.66, 0], steel: ['#8b8c8f', 0.3, 0.9], glass: ['#39405c', 0.05, 0.2], window: ['#b8762a', 0.03, 0.1] },
+  dot507: { hard: ['#4a4b4e', 0.5, 0.6], button: ['#343538', 0.66, 0], glass: ['#1b1236', 0.03, 0.2], window: ['#7a4632', 0.03, 0.1], screws: ['#101113', 0.3, 0.8] },
   t2: { hard: ['#48494c', 0.56, 0.5], button: ['#3d3e40', 0.6, 0.2], screws: ['#6a6b6e', 0.34, 0.85], ruby: ['#8a4a14', 0.04, 0.4] },
   mvg: { poly: ['#4a4b4d', 0.68, 0], screws: ['#55565a', 0.34, 0.85] },
   ctr: { poly: ['#47484a', 0.66, 0], rubber: ['#3b3c3d', 0.8, 0], studs: ['#5c5d60', 0.34, 0.85], screws: ['#55565a', 0.34, 0.85] },
@@ -210,6 +213,18 @@ const pistolSlots = (gun: string, x: number, dot: readonly [number, number], mag
 ];
 const STACCATO_P = 'https://staccato2011.com/products/staccato-p', STACCATO_CS = 'https://staccato2011.com/products/staccato-cs';
 const OPERATOR = 'https://www.springfield-armory.com/1911-series-handguns/1911-operator-handguns/1911-operator-aos-45-acp-handgun-all-black/';
+// pistols whose rear sight sits behind the plate and stays on next to a dot. dot is how far the 507c moves from where it sits on the g19
+const coverSlots = (gun: string, x: number, dot: readonly [number, number] | null, mag: readonly [number, number], rounds: string, from: string, light?: readonly [number, number]): readonly Slot[] => [
+  ...(light ? [pistolLight(light[0], light[1])] : []),
+  ...(dot ? [{ id: 'optic', name: 'Optic', spot: [x, 0.012, 0] as const, top: true as const, needs: true as const, look: 'sights', parts: [
+    { id: 'cover', name: 'Cover plate', about: 'How it ships, with nothing on top of the slide', files: [{ file: `${gun}-plate` }], from, specs: [] },
+    { id: 'h507c', name: 'Holosun 507C X2', about: 'Open red dot with a solar cell, set down into the slide', files: [{ file: 'dot507', at: [dot[0], dot[1], 0] as const }], from: 'https://www.holosun.com/products/hs507c-x2', specs: [['Red dot', 'Holosun HS507C-X2, 1.78 x 1.15 x 1.15 in, 1.5 oz'] as const] },
+  ] }] : []),
+  { id: 'magazine', name: 'Magazine', spot: [mag[0], mag[1], 0], look: 'grip', parts: [
+    { id: 'mag', name: `${rounds} round magazine`, about: 'The one it ships with', files: [{ file: `${gun}-mag` }], from, specs: [['Magazine', `${rounds} rounds`]] },
+  ] },
+];
+const SFX = 'https://www.canik.com/products/mete-sfx', MC9 = 'https://www.canik.com/products/mete-mc9', G17 = 'https://us.glock.com/en/products/commercial-firearms/pistols/g17-gen6';
 const M4 = 'https://www.sportsmans.com/shooting-gear-gun-supplies/shotguns/benelli-m4-tactical-black-cerakote-12-gauge-3in-semi-automatic-shotgun-185in/p/1643423', M590 = 'https://www.sportsmans.com/shooting-gear-gun-supplies/shotguns/mossberg-590a1-tactical-pump-shotgun/p/p49046';
 const M590_SLOTS: readonly Slot[] = [
   { id: 'stock', name: 'Stock', spot: [0.2, -0.05, 0], top: true, needs: true, look: 'stock', parts: [
@@ -222,7 +237,7 @@ const M590_SLOTS: readonly Slot[] = [
 ];
 // a red dot and a scope for rifles with a rail. dial is where the scope's top dial sits, dot moves the red dot along, top is how high the rail is
 const onRail = (dial: number, dot: number, top: number, rail: readonly Placed[] = [], under: readonly Spec[] = []): Slot => ({
-  id: 'sight', name: 'Optic', spot: [dot, top + 0.012, 0], top: true, look: 'action', parts: [
+  id: 'sight', name: 'Optic', spot: [0.376 + dot, top + 0.012, 0], top: true, look: 'action', parts: [
     { id: 'mrolow', name: 'Trijicon MRO HD', about: '1x red dot with a big front lens, on Trijicon\'s low mount', files: [...rail, { file: 'mro-low', at: [dot, top - 0.0307, 0] }], from: 'https://www.trijicon.com/products/details/ac32067', specs: [['Sight', 'Trijicon MRO HD, 1x25, 4.6 oz'], ['Sight height', '0.985 in over the rail'], ...under] },
     { id: 'eaglerings', name: 'Vortex Strike Eagle 1-8x24', about: 'Scope that zooms from 1x to 8x, in two 30 mm rings', files: [...rail, { file: 'eagle-scope', at: [dial - 0.375, top + 0.029, 0] }, { file: 'rings-low', at: [dial, top, 0] }], from: EAGLE, specs: [['Scope', 'Vortex Strike Eagle 1-8x24, 10 in, 17.4 oz'], ['Tube', '30 mm'], ...under] },
   ],
@@ -294,6 +309,24 @@ const zco = ([x, y, z]: readonly [number, number, number]): Extra => ({
   specs: [['Scope', 'Zero Compromise ZC527 5-27x56'], ['Scope length', '15.2 in'], ['Tube', '36 mm']],
 });
 const matchScopes = (at: readonly [number, number, number]): Slot => ({ id: 'scope', name: 'Optic', spot: [at[0], at[1] - 0.03, 0], top: true, look: 'action', parts: [ep5(at), zco(at)] });
+const HENRY = 'https://www.henryusa.com/firearm/h9-big-boy-rifle/', SIC = 'https://seekinsprecision.com/rifles/sic';
+const HENRY_SLOTS: readonly Slot[] = [
+  onRail(0.45, 0.05, 0.0236, [{ file: 'rail-henry' }], [['Scope base', 'EGW rail made for Henry, 5 in']]),
+  { id: 'irons', name: 'Iron sights', spot: [0.53, 0.018, 0], top: true, look: 'sights', parts: [
+    { id: 'buckhorn', name: 'Buckhorn sights', about: 'A folding rear with a white diamond, and a brass bead in front', files: [{ file: 'henry-sights' }], from: HENRY, specs: [['Sights', 'Semi-buckhorn rear, brass bead front']] },
+  ] },
+];
+const SIC_SLOTS: readonly Slot[] = [
+  matchScopes([0.47, 0.0561, 0]),
+  { id: 'muzzle', name: 'Muzzle', spot: [1.2, 0, 0], needs: true, look: 'muzzle', parts: [
+    { id: 'cap', name: 'Thread protector', about: 'A knurled cap over the bare threads', files: [{ file: 'sic-protector' }], from: SIC, specs: [['Muzzle', 'Thread protector, 3/4x24']] },
+    { id: 'quiet', name: 'Suppressor', about: "The tan one in the maker's photos. The rifle ships without it", files: [{ file: 'sic-suppressor' }], from: SIC, specs: [] },
+  ] },
+  { id: 'magazine', name: 'Magazine', spot: [0.462, -0.06, 0], look: 'action', parts: [
+    { id: 'box', name: 'Box magazine', about: 'The big square one it comes with', files: [{ file: 'sic-mag' }], from: SIC, specs: [['Magazine', 'Detachable box']] },
+  ] },
+  { id: 'bipod', name: 'Bipod', spot: [0.9, -0.0334, 0], look: 'whole', parts: [bipod([0.9, -0.0334, 0])] },
+];
 // a rifle built from parts: bare stainless action and barrel, everything else black
 const build = (color: string): Record<string, Paint> => ({
   coated: [color, 0.5, 0.08], stainless: ['#c3c3c1', 0.3, 0.95], steel: ['#b4b5b6', 0.24, 1], guard: ['#4d4e52', 0.36, 0.7], shroud: ['#4a4b4f', 0.42, 0.6], rail: ['#505155', 0.46, 0.55], knobs: ['#515256', 0.42, 0.6], studs: ['#7a7b7f', 0.32, 0.85],
@@ -322,6 +355,11 @@ const operator = (color: string, metal = 0.3): Record<string, Paint> => ({
   receiver: [color, 0.5, metal], hard: ['#4e5053', 0.44, 0.6], grip: ['#a09579', 0.8, 0], screws: ['#4a4b4e', 0.36, 0.8], sights: ['#505154', 0.46, 0.6], magazine: ['#4e4f52', 0.4, 0.7], stainless: ['#cfd0d0', 0.26, 1], fiber: ['#b8e08a', 0.25, 0],
 });
 
+// a metal slide on a polymer frame, each with its own color
+const striker = (slide: string, frame: string, grip: string, blade = '#4a4b4e'): Record<string, Paint> => ({
+  receiver: [slide, 0.42, slide === '#505358' ? 0.7 : 0.25], coated: [frame, 0.66, 0], grip: [grip, 0.8, 0], action: ['#4e5054', 0.4, 0.75], steel: ['#5b5d61', 0.3, 0.9], magazine: ['#47484b', 0.6, 0.05], trigger: ['#4a4b4e', 0.5, 0.2], button: [blade, 0.4, 0], studs: ['#77797d', 0.34, 0.85], screws: ['#6a6c70', 0.34, 0.85], sights: ['#46474a', 0.5, 0.4],
+});
+
 export const ITEMS: readonly Item[] = [
   {
     id: 'super-duty', side: 'rifles', kind: 'Semi-auto', brand: 'Geissele', name: 'Super Duty MOD1', about: 'A top shelf AR in 5.56, with a long rail that locks onto the receiver and a fluted muzzle.',
@@ -347,6 +385,25 @@ export const ITEMS: readonly Item[] = [
     from: 'https://www.primaryarms.com/geissele-automatics-super-duty-mod1-556-nato-ar-15-rifle-16in-black', page: 'Primary Arms',
   },
   {
+    id: 'big-boy', side: 'rifles', kind: 'Lever action', brand: 'Henry', name: 'Big Boy Side Gate', about: 'Polished brass, blued steel and walnut, with a gate on the side to load it.',
+    files: ['henry-body', 'henry-stock', 'henry-forend'],
+    sizeName: 'Barrel', shows: '20', sizes: [{ id: '20', name: '20 in', specs: [['Caliber', '.30-30 Winchester'], ['Barrel', '20 in octagon'], ['Twist', '1:12'], ['Overall', '39 in'], ['Weight', '8.30 lb'], ['Capacity', '6']] }],
+    specs: [['Receiver', 'Polished hardened brass'], ['Stock', 'American walnut, straight grip'], ['Length of pull', '14 in']],
+    finishName: 'Finish', finishes: [
+      { id: 'brass', name: 'Brass and walnut', swatch: '#c9ab5a', paint: { brass: ['#f0c56a', 0.4, 1], barrel: ['#4b4c55', 0.17, 1], bolt: ['#46484a', 0.24, 1], knobs: ['#47494b', 0.3, 0.9], handle: ['#4a494d', 0.28, 0.95], trigger: ['#4a494d', 0.26, 0.95], steel: ['#4a494d', 0.28, 0.95], screws: ['#5a5c58', 0.28, 0.95], sights: ['#46474a', 0.32, 0.9], studs: ['#46474a', 0.32, 0.9] } },
+    ],
+    slots: HENRY_SLOTS, start: 'buckhorn', kit: 'mrolow.buckhorn',
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.495, -0.07, 0], span: 1.1, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Receiver', at: [0.42, -0.03, 0], span: 0.32, yaw: -0.4, pitch: 0.2 },
+      { id: 'stock', name: 'Stock', at: [0.17, -0.075, 0], span: 0.4, yaw: -0.45, pitch: 0.12 },
+      { id: 'sights', name: 'Sights', at: [0.55, 0.01, 0], span: 0.22, yaw: -0.9, pitch: 0.4 },
+      { id: 'other', name: 'Left side', at: [0.495, -0.07, 0], span: 1.1, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.95, -0.01, 0], span: 0.2, yaw: 0.7, pitch: 0.2 },
+    ],
+    from: HENRY, page: 'Henry',
+  },
+  {
     id: '10-22', side: 'rifles', kind: 'Rimfire', brand: 'Ruger', name: '10/22 Carbine', about: 'The little semi-auto .22 a lot of people learn on, in a hardwood carbine stock.',
     files: ['ruger1022-metal'],
     marks: [{ text: '10/22 CARBINE  22 LR', x: 0.385, y: -0.004, w: 0.05, h: 0.0034, side: -1, on: ['receiver'], ink: '#b9b9b6' }, { text: '0022-51022', x: 0.45, y: -0.014, w: 0.02, h: 0.0026, side: -1, on: ['receiver'], ink: '#b9b9b6' }],
@@ -362,6 +419,64 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Sights', at: [0.91, 0, 0], span: 0.14, yaw: -0.85, pitch: 0.24 },
     ],
     from: RUGER22,
+  },
+  {
+    id: 'canik-sfx', side: 'pistols', kind: 'Full size', brand: 'Canik', name: 'METE SFx', about: 'A long slide 9 mm with vents cut through the top, a flared magwell and a red trigger.',
+    files: ['caniksfx-body', 'caniksfx-backstrap', 'caniksfx-magwell', 'caniksfx-front', 'caniksfx-rear'], marks: [{ text: 'METE SFx', x: 0.1215, y: -0.001, w: 0.0225, h: 0.0034, side: 1, on: ['receiver'], ink: '#85868a' }],
+    sizeName: 'Barrel', shows: '52', sizes: [{ id: '52', name: '5.2 in', specs: [['Caliber', '9x19 mm'], ['Barrel', '5.2 in'], ['Overall', '8.29 in'], ['Height', '5.78 in'], ['Width', '1.41 in'], ['Weight', '1.88 lb']] }],
+    specs: [['Frame', 'Polymer'], ['Rail', 'Picatinny']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black', swatch: '#2b2c2f', paint: striker('#505358', '#4c4d4f', '#434447', '#b8373b') },
+      { id: 'fde', name: 'FDE', swatch: '#8d7a60', paint: striker('#93805f', '#93805f', '#857456', '#b8373b') },
+      { id: 'two', name: 'Two-Tone', swatch: 'linear-gradient(#2b2c2f 50%, #8d7a60 50%)', paint: striker('#505358', '#93805f', '#857456', '#b8373b') },
+    ],
+    slots: coverSlots('caniksfx', 0.0396, [-0.0044, -0.0037], [0.0305, -0.125], '18', SFX, [0.1742, -0.0286]), start: 'cover', kit: 'x300.h507c.mag',
+    views: [
+      { id: 'whole', name: 'Whole pistol', at: [0.106, -0.056, 0], span: 0.27, yaw: -0.3, pitch: 0.16 },
+      { id: 'left', name: 'Left side', at: [0.106, -0.056, 0], span: 0.27, yaw: 2.85, pitch: 0.14 },
+      { id: 'grip', name: 'Grip', at: [0.045, -0.075, 0], span: 0.13, yaw: -0.45, pitch: 0.08 },
+      { id: 'sights', name: 'Sights', at: [0.04, 0.006, 0], span: 0.13, yaw: -1.1, pitch: 0.5 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.185, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
+    ],
+    from: SFX, page: 'Canik',
+  },
+  {
+    id: 'glock-17', side: 'pistols', kind: 'Full size', brand: 'Glock', name: 'G17 Gen6', about: 'The full size one, with a longer slide and grip than the 19 and the same flat trigger.',
+    files: ['glock17-body', 'glock17-front', 'glock17-rear'], marks: [{ text: '17 Gen6', x: 0.121, y: -0.003, w: 0.015, h: 0.0034, side: -1, on: ['receiver'], ink: '#85868a' }, { text: 'AUSTRIA', x: 0.102, y: -0.003, w: 0.015, h: 0.0028, side: -1, on: ['receiver'], ink: '#85868a' }, { text: '9x19', x: 0.08, y: -0.003, w: 0.008, h: 0.003, side: -1, on: ['receiver'], ink: '#85868a' }],
+    sizeName: 'Barrel', shows: '449', sizes: [{ id: '449', name: '4.49 in', specs: [['Caliber', '9x19 mm'], ['Barrel', '4.49 in'], ['Overall', '7.95 in'], ['Slide', '7.32 in long, 1.00 in wide'], ['Height', '5.47 in with the magazine'], ['Width', '1.34 in'], ['Weight', '21.16 oz without the magazine']] }],
+    specs: [['Trigger', 'Flat faced'], ['Line of sight', '6.65 in']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black', swatch: '#26272a', paint: striker('#505358', '#48494b', '#434446') },
+    ],
+    slots: coverSlots('glock17', 0.0424, [0, 0], [0.024, -0.121], '17', G17, [0.1718, -0.0266]), start: 'cover', kit: 'x300.h507c.mag',
+    views: [
+      { id: 'whole', name: 'Whole pistol', at: [0.098, -0.056, 0], span: 0.26, yaw: -0.3, pitch: 0.16 },
+      { id: 'left', name: 'Left side', at: [0.098, -0.056, 0], span: 0.26, yaw: 2.85, pitch: 0.14 },
+      { id: 'grip', name: 'Grip', at: [0.045, -0.075, 0], span: 0.13, yaw: -0.45, pitch: 0.08 },
+      { id: 'sights', name: 'Sights', at: [0.045, 0.006, 0], span: 0.13, yaw: -1.1, pitch: 0.5 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.175, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
+    ],
+    from: G17, page: 'Glock',
+  },
+  {
+    id: 'canik-mc9', side: 'pistols', kind: 'Compact', brand: 'Canik', name: 'METE MC9', about: 'The little one for carrying, with a rail, a slide cut for a dot and three backstraps.',
+    files: ['canikmc9-body', 'canikmc9-backstrap', 'canikmc9-plate', 'canikmc9-front', 'canikmc9-rear'], marks: [{ text: 'METE MC9', x: 0.084, y: -0.0005, w: 0.019, h: 0.0032, side: -1, on: ['receiver'], ink: '#85868a' }],
+    sizeName: 'Barrel', shows: '319', sizes: [{ id: '319', name: '3.19 in', specs: [['Caliber', '9x19 mm'], ['Barrel', '3.19 in'], ['Overall', '6.1 in'], ['Height', '4.52 in'], ['Width', '1.16 in'], ['Weight', '21.27 oz']] }],
+    specs: [['Frame', 'Polymer'], ['Optics', 'Slide cut under a cover plate']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black', swatch: '#2b2c2f', paint: striker('#505358', '#4c4d4f', '#434447', '#b8373b') },
+      { id: 'fde', name: 'FDE', swatch: '#8d7a60', paint: striker('#93805f', '#93805f', '#857456', '#b8373b') },
+      { id: 'two', name: 'Two-Tone', swatch: 'linear-gradient(#2b2c2f 50%, #8d7a60 50%)', paint: striker('#505358', '#93805f', '#857456', '#b8373b') },
+    ],
+    slots: coverSlots('canikmc9', 0.036, null, [0.03, -0.098], '12', MC9), start: '', kit: 'mag',
+    views: [
+      { id: 'whole', name: 'Whole pistol', at: [0.0775, -0.044, 0], span: 0.21, yaw: -0.3, pitch: 0.16 },
+      { id: 'left', name: 'Left side', at: [0.0775, -0.044, 0], span: 0.21, yaw: 2.85, pitch: 0.14 },
+      { id: 'grip', name: 'Grip', at: [0.045, -0.075, 0], span: 0.13, yaw: -0.45, pitch: 0.08 },
+      { id: 'sights', name: 'Sights', at: [0.036, 0.006, 0], span: 0.13, yaw: -1.1, pitch: 0.5 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.135, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
+    ],
+    from: MC9, page: 'Canik',
   },
   {
     id: 'staccato-p', side: 'pistols', kind: '2011', brand: 'Staccato', name: 'P', about: 'The duty size 2011, with a steel frame, a heavy bull barrel and a flared magwell.',
@@ -499,6 +614,25 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.87, 0, 0], span: 0.24, yaw: 0.6, pitch: 0.2 },
     ],
     from: SPEAR, page: 'Primary Arms',
+  },
+  {
+    id: 'sic', side: 'rifles', kind: 'Bolt action', brand: 'Seekins Precision', name: 'SIC', about: 'A magnum bolt gun that swaps calibers, with a carbon wrapped barrel and a folding stock.',
+    files: ['sic-body', 'sic-stock', 'sic-grip'],
+    sizeName: 'Barrel', shows: '26', sizes: [{ id: '26', name: '26 in', specs: [['Caliber', '.300 Norma, .338 Norma or .338 Lapua'], ['Barrel', '26 in, carbon wrapped'], ['Overall', '47 in, 37.5 in folded'], ['Weight', '15.5 lb']] }],
+    specs: [['Action', '3 lug, 60 degree throw'], ['Trigger', 'TriggerTech Diamond, 2 stage'], ['Rail', '20 MOA'], ['Handguard', 'M-LOK on three sides, full length ARCA'], ['Price', '$8,900']],
+    finishName: 'Finish', finishes: [
+      { id: 'fde', name: 'FDE', swatch: '#a08a6c', paint: { coated: ['#a18a69', 0.5, 0.12], stainless: ['#c4c4c6', 0.24, 1], knobs: ['#3c3d40', 0.44, 0.6], steel: ['#77787c', 0.3, 0.9], handle: ['#505155', 0.36, 0.8], hard: ['#5a5b5e', 0.42, 0.7], screws: ['#63666b', 0.34, 0.85], trigger: ['#46474a', 0.36, 0.8], magazine: ['#48494c', 0.46, 0.5], poly: ['#4c4d50', 0.62, 0], grip: ['#4a4a4b', 0.8, 0], rubber: ['#4e4d4c', 0.82, 0] } },
+    ],
+    slots: SIC_SLOTS, start: 'cap', kit: 'zco.quiet.box.bipod',
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.65, -0.045, 0], span: 1.7, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Action', at: [0.42, -0.025, 0], span: 0.4, yaw: -0.45, pitch: 0.22 },
+      { id: 'stock', name: 'Stock', at: [0.13, -0.05, 0], span: 0.38, yaw: 0.3, pitch: 0.12 },
+      { id: 'front', name: 'Carbon barrel', at: [1.05, -0.005, 0], span: 0.34, yaw: -0.4, pitch: 0.2 },
+      { id: 'other', name: 'Left side', at: [0.42, -0.04, 0], span: 0.8, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [1.21, 0, 0], span: 0.24, yaw: -0.75, pitch: 0.2 },
+    ],
+    from: SIC, page: 'Seekins',
   },
   {
     id: 'at-x', side: 'rifles', kind: 'Bolt action', brand: 'Accuracy International', name: 'AT-X', about: 'A competition bolt action from England, built for PRS style matches on a one piece aluminum chassis.',

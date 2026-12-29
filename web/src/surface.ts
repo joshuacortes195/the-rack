@@ -3,7 +3,7 @@ import type { Mark } from './catalog.ts';
 
 // what things are made of. each part gets the small marks its real finish has, drawn from where a spot is on it, in metres
 
-export type Stuff = 'brushed' | 'blued' | 'matte' | 'sprayed' | 'anodized' | 'limb' | 'string' | 'rubber' | 'leather' | 'wood' | 'webbing' | 'plain';
+export type Stuff = 'brushed' | 'blued' | 'matte' | 'sprayed' | 'anodized' | 'limb' | 'string' | 'rubber' | 'leather' | 'wood' | 'webbing' | 'forged' | 'weave' | 'plain';
 export const MOST_MARKS = 5;
 
 const TOOLS = `
@@ -84,6 +84,23 @@ const LOOK: Record<Stuff, string> = {
     float weave = max(abs(sin(u)) * step(0.0, sin(v * 0.5)), abs(sin(v)) * step(sin(v * 0.5), 0.0));
     normal = bumped(normal, 0.00012 * weave * near, faceDirection);
     diffuseColor.rgb *= mix(0.95, 0.72 + 0.5 * weave, near);`,
+  // chopped carbon pressed in resin: flakes lying every which way, each one catches the light by itself
+  forged: `
+    float best = 9.0; vec3 mine = vec3(0.0), at_ = vP * vec3(170.0, 330.0, 330.0) + 0.9 * grain(vP * 300.0);
+    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+      vec3 h = floor(at_) + vec3(x, y, z), r = h + vec3(hash(h), hash(h + 17.3), hash(h + 41.7)) - at_; float d = dot(r, r);
+      if (d < best) { best = d; mine = h; }
+    }
+    float flake = hash(mine + 5.1), thread = grain(vec3(vP.x * 2600.0, (vP.y + vP.z) * 9000.0, flake * 90.0));
+    diffuseColor.rgb *= 0.42 + 1.15 * flake * flake + 0.16 * (thread - 0.5) * (1.0 - smoothstep(0.0001, 0.0004, px));
+    roughnessFactor = clamp(roughnessFactor + (hash(mine + 9.7) - 0.5) * 0.3, 0.12, 1.0);`,
+  // woven carbon under gloss: slanted steps, the two directions shine at different angles
+  weave: `
+    vec2 q = vec2(vP.x, vP.y + vP.z) / 0.0021; vec2 cell = floor(q), in_ = fract(q) - 0.5;
+    float over = step(1.5, mod(cell.x + cell.y, 4.0)), curve_ = 1.0 - pow(abs(mix(in_.x, in_.y, over)) * 2.0, 3.0), near = 1.0 - smoothstep(0.0004, 0.0016, px);
+    float lit_ = mix(0.62, 1.5, over) * (0.7 + 0.3 * curve_);
+    diffuseColor.rgb *= mix(1.0, lit_, near);
+    normal = bumped(normal, 0.00003 * curve_ * near, faceDirection);`,
   rubber: `
     float near = 1.0 - smoothstep(0.0001, 0.0004, px), cloud = grain(vP * 110.0);
     normal = bumped(normal, 0.00004 * pebble(vP / 0.0007) * near, faceDirection);
