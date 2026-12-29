@@ -3,7 +3,7 @@ import type { Mark } from './catalog.ts';
 
 // what things are made of. each part gets the small marks its real finish has, drawn from where a spot is on it, in metres
 
-export type Stuff = 'brushed' | 'blued' | 'matte' | 'sprayed' | 'anodized' | 'limb' | 'string' | 'rubber' | 'leather' | 'wood' | 'webbing' | 'forged' | 'weave' | 'plain';
+export type Stuff = 'brushed' | 'blued' | 'matte' | 'sprayed' | 'anodized' | 'limb' | 'string' | 'rubber' | 'leather' | 'wood' | 'webbing' | 'forged' | 'flecked' | 'weave' | 'plain';
 export const MOST_MARKS = 5;
 
 const TOOLS = `
@@ -84,6 +84,15 @@ const LOOK: Record<Stuff, string> = {
     float weave = max(abs(sin(u)) * step(0.0, sin(v * 0.5)), abs(sin(v)) * step(sin(v * 0.5), 0.0));
     normal = bumped(normal, 0.00012 * weave * near, faceDirection);
     diffuseColor.rgb *= mix(0.95, 0.72 + 0.5 * weave, near);`,
+  // dark flecks sprayed over a stock, all sizes, spread evenly
+  flecked: `
+    vec3 at_ = vP / 0.0026; float dark_ = 0.0;
+    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+      vec3 h = floor(at_) + vec3(x, y, z), r = (h + vec3(hash(h), hash(h + 17.3), hash(h + 41.7)) - at_) * vec3(0.8, 1.0, 1.0);
+      float big = 0.06 + 0.2 * hash(h + 5.1); dark_ = max(dark_, 1.0 - smoothstep(big - 0.04, big + 0.04 + px * 300.0, length(r) + 0.05 * grain(vP * 3000.0)));
+    }
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.022, 0.018), dark_ * 0.9);
+    normal = bumped(normal, 0.00001 * grain(vP * 2400.0) * (1.0 - smoothstep(0.0001, 0.0004, px)), faceDirection);`,
   // chopped carbon pressed in resin: flakes lying every which way, each one catches the light by itself
   forged: `
     float best = 9.0; vec3 mine = vec3(0.0), at_ = vP * vec3(170.0, 330.0, 330.0) + 0.9 * grain(vP * 300.0);

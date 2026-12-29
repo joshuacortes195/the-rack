@@ -58,7 +58,7 @@ const title = (color: string, rough = 0.42, metal = 0.75): Record<string, Paint>
 const kinds = (stuff: Stuff, names: string): Record<string, Stuff> => Object.fromEntries(names.split(' ').map((n) => [n, stuff]));
 export const STUFF: Record<string, Stuff> = {
   ...kinds('brushed', 'stainless polished steel bolt swivel'), ...kinds('blued', 'barrel action handle guard trigger shroud studs'), ...kinds('matte', 'tube knobs rings rail sights band receiver screws magazine'),
-  ...kinds('sprayed', 'coated'), ...kinds('forged', 'forged'), ...kinds('weave', 'weave'), ...kinds('anodized', 'riser cams cups rods'), ...kinds('limb', 'limbs face'), ...kinds('string', 'strings servings cord flax'), ...kinds('rubber', 'rubber grip pad armor button cable'), ...kinds('leather', 'leather fur'),
+  ...kinds('sprayed', 'coated'), ...kinds('forged', 'forged'), ...kinds('flecked', 'flecked'), ...kinds('weave', 'weave'), ...kinds('anodized', 'riser cams cups rods'), ...kinds('limb', 'limbs face'), ...kinds('string', 'strings servings cord flax'), ...kinds('rubber', 'rubber grip pad armor button cable'), ...kinds('leather', 'leather fur'),
   ...kinds('wood', 'riserwood core'), ...kinds('anodized', 'hard'), ...kinds('sprayed', 'can poly'), ...kinds('webbing', 'web padding'), ...kinds('plain', 'window glass marks gold brass bore fiber orange pale tips'),
 };
 // paint for parts that look the same on everything
@@ -69,7 +69,7 @@ export const PAINT: Record<string, Paint> = {
   // what clamps on: hard black metal, molded plastic, rubber, coated lenses and nylon
   hard: ['#4a4b4e', 0.5, 0.6], poly: ['#434447', 0.68, 0], armor: ['#3e3f42', 0.74, 0], button: ['#343538', 0.66, 0], lens: ['#241a3c', 0.03, 0.35], ruby: ['#5e140a', 0.04, 0.4], window: ['#7a4632', 0.03, 0.1], label: ['#e3c21a', 0.5, 0], bright: ['#f2f2ee', 0.08, 1], tab: ['#5a5b5e', 0.6, 0], cable: ['#242527', 0.5, 0], can: ['#4a4b4d', 0.62, 0.15], web: ['#2f3032', 0.9, 0], padding: ['#292a2c', 0.95, 0],
   // carbon fiber, in flakes and woven
-  forged: ['#5b5d61', 0.34, 0.1, 0.6], weave: ['#4a4a4c', 0.32, 0.1, 0.8],
+  forged: ['#5b5d61', 0.34, 0.1, 0.6], flecked: ['#cdc4bf', 0.6, 0], weave: ['#4a4a4c', 0.32, 0.1, 0.8],
   tube: ['#4b4c4f', 0.5, 0.8], knobs: ['#434447', 0.5, 0.7], marks: ['#e8e8e4', 0.5, 0], gold: ['#d9a441', 0.25, 1], glass: ['#1b1236', 0.03, 0.2], rings: ['#494a4d', 0.44, 0.8], screws: ['#101113', 0.3, 0.8],
   face: ['#121213', 0.24, 0, 1], core: ['#d9bb8c', 0.35, 0], riserwood: ['#2a2422', 0.35, 0, 1], leather: ['#171514', 0.62, 0], fur: ['#8a7450', 0.95, 0], pale: ['#e6e0d2', 0.25, 0], tips: ['#101010', 0.2, 0], pad: ['#222222', 0.8, 0], stainless: ['#c6c6c4', 0.25, 1], polished: ['#cfcfcd', 0.13, 1], rail: ['#48494b', 0.48, 0.7], fiber: ['#a8ff1e', 0.2, 0], bead: ['#f4f4ee', 0.25, 0], receiver: ['#515257', 0.36, 0.85], sights: ['#434447', 0.44, 0.8], band: ['#1c1d1f', 0.5, 0.3], magazine: ['#141415', 0.5, 0], coated: ['#a8957f', 0.5, 0.2], orange: ['#ff5a14', 0.4, 0], cord: ['#1d1a17', 0.7, 0], flax: ['#c4ae84', 0.75, 0],
 };
@@ -80,6 +80,7 @@ export const OWN: Record<string, Record<string, Paint>> = {
   acog: { hard: ['#4c4d50', 0.56, 0.5], screws: ['#3c3d3f', 0.4, 0.7], orange: ['#e0262f', 0.3, 0], window: ['#e9e4e4', 0.05, 0], lens: ['#17322a', 0.03, 0.35] },
   hs510c: { hard: ['#4e4f52', 0.5, 0.6], screws: ['#5b5c5f', 0.36, 0.8], button: ['#48494b', 0.66, 0], steel: ['#8b8c8f', 0.3, 0.9], glass: ['#39405c', 0.05, 0.2], window: ['#b8762a', 0.03, 0.1] },
   'ps90-mag': { window: ['#d9cbb2', 0.08, 0], brass: ['#c79a52', 0.26, 1], poly: ['#3a3632', 0.5, 0] },
+  'rail-mk16-13': { riser: ['#a98a6e', 0.48, 0.4], studs: ['#4a4b4e', 0.34, 0.85] },
   dot507k: { hard: ['#4a4b4e', 0.5, 0.6], button: ['#3b3c3f', 0.6, 0.1], window: ['#a8652f', 0.03, 0.1], screws: ['#5b5c5f', 0.34, 0.85] },
   plate507k: { hard: ['#4a4b4e', 0.5, 0.6] },
   tlr7x: { hard: ['#4b4c4f', 0.48, 0.6], poly: ['#434447', 0.64, 0], steel: ['#5f6064', 0.34, 0.9], screws: ['#5a5b5f', 0.32, 0.9], polished: ['#d9dadc', 0.08, 1] },
@@ -188,6 +189,16 @@ const SR15_SLOTS: readonly Slot[] = [
   ] },
   { ...arSlot('bipod'), spot: [0.695, -0.025, 0], parts: [bipod([0.695, -0.0208, 0])] },
 ];
+// the urg-i's rail is one slot shorter, so what goes on the front moves back 40 mm. its hider is pinned on, so nothing else goes there
+const URGI = 'https://botach.com/geissele-08-159-urg-i-complete-upper-near-clone-14-5-5-56mm/';
+const URGI_SLOTS: readonly Slot[] = tidy([
+  ...['stock', 'grip', 'magazine', 'sight', 'magnifier', 'foregrip', 'sling'].map(arSlot),
+  ...['laser', 'switch', 'light'].map((id) => moved(arSlot(id), [-0.04, 0, 0])),
+  { ...arSlot('bipod'), spot: [0.695, -0.025, 0], parts: [bipod([0.695, -0.02, 0])] },
+  { ...arSlot('muzzle'), spot: [0.8, 0, 0], parts: [
+    { id: 'sf4p', name: 'SureFire SF4P', about: 'Four long prongs, pinned and welded on', files: [{ file: 'muzzle-sf4p' }], from: URGI, specs: [['Muzzle', 'SureFire SF4P 4 prong flash hider, pinned and welded']] },
+  ] },
+]);
 // the spear's rail runs 18 mm higher and ends a bit sooner
 const SPEAR = 'https://www.primaryarms.com/sig-sauer-mcx-spear-68x51mm-16-coyote-rifle-1x-20rd-mag';
 const SPEAR_SLOTS: readonly Slot[] = [
@@ -366,6 +377,35 @@ const SCAR_SLOTS: readonly Slot[] = tidy([
     { id: 'fnmag', name: '30 round magazine', about: 'The curved steel one it comes with, 5.56', files: [{ file: 'scar16-mag' }], from: SCAR, specs: [['Magazine', '30 rounds']] },
   ] },
 ]);
+const TACT = 'https://www.sako.global/rifle/t3x-tact-a1', SXP = 'https://www.winchesterguns.com/products/shotguns/sxp/sxp-defender.html';
+const TACT_SLOTS: readonly Slot[] = [
+  matchScopes([0.457, 0.062, 0]),
+  { id: 'muzzle', name: 'Muzzle', spot: [1.017, 0, 0], look: 'muzzle', parts: [
+    { id: 'cap', name: 'Thread protector', about: 'A knurled cap over the bare threads', files: [{ file: 'taca1-protector' }], from: TACT, specs: [['Muzzle', 'Thread protector, 5/8-24']] },
+  ] },
+  { id: 'magazine', name: 'Magazine', spot: [0.45, -0.075, 0], look: 'action', parts: [
+    { id: 'box', name: '10 round magazine', about: 'The black polymer one it comes with', files: [{ file: 'taca1-mag' }], from: TACT, specs: [['Magazine', '10 rounds']] },
+  ] },
+  { id: 'bipod', name: 'Bipod', spot: [0.839, -0.0255, 0], look: 'whole', parts: [bipod([0.839, -0.0255, 0])] },
+];
+const T1X = 'https://www.sako.global/rifle/t1x-upr';
+const T1X_SLOTS: readonly Slot[] = [
+  onRail(0.432, 0.055, 0.0204, [{ file: 'rail-t1x' }], [['Scope base', 'EGW HD rail for the T1x, 6.276 in']]),
+  { id: 'muzzle', name: 'Muzzle', spot: [0.953, 0, 0], look: 'muzzle', parts: [
+    { id: 'cap', name: 'Thread protector', about: 'A smooth cap over the bare threads', files: [{ file: 't1x-protector' }], from: T1X, specs: [['Muzzle', 'Thread protector, 1/2 in']] },
+  ] },
+  { id: 'magazine', name: 'Magazine', spot: [0.43, -0.06, 0], look: 'action', parts: [
+    { id: 'rim10', name: '10 round magazine', about: 'The small one it comes with, .22 LR', files: [{ file: 't1x-mag' }], from: T1X, specs: [['Magazine', '10 rounds']] },
+  ] },
+];
+const SXP_SLOTS: readonly Slot[] = [
+  { id: 'stock', name: 'Stock', spot: [0.16, -0.045, 0], top: true, look: 'stock', parts: [
+    { id: 'fixed', name: 'Winchester stock', about: 'Black composite with textured panels and a thick pad', files: [{ file: 'sxp-stock' }], from: SXP, specs: [['Length of pull', '13.75 in']] },
+  ] },
+  { id: 'fore', name: 'Fore end', spot: [0.71, -0.05, 0], look: 'front', parts: [
+    { id: 'ribbed', name: 'Winchester fore end', about: 'Deep ribs all the way around', files: [{ file: 'sxp-forend' }], from: SXP, specs: [] },
+  ] },
+];
 // the ps90's rail stands 63 mm over an ar's
 const PS90 = 'https://fnamerica.com/products/rifles/fn-ps90-standard/';
 const PS90_SLOTS: readonly Slot[] = tidy([
@@ -462,6 +502,24 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.95, -0.01, 0], span: 0.2, yaw: 0.7, pitch: 0.2 },
     ],
     from: HENRY, page: 'Henry',
+  },
+  {
+    id: 't1x-upr', side: 'rifles', kind: 'Rimfire', brand: 'Tikka', name: 'T1x UPR', about: 'A .22 bolt gun built like a full size match rifle, with a speckled stock and an adjustable cheek pad.',
+    files: ['t1x-body', 't1x-stock'],
+    sizeName: 'Barrel', shows: '20', sizes: [{ id: '20', name: '20 in', specs: [['Caliber', '.22 LR'], ['Barrel', '20 in (508 mm)'], ['Twist', '1:16.5'], ['Overall', '37.8 in (960 mm)'], ['Weight', '6.0 lb (2.7 kg)']] }],
+    specs: [['Muzzle thread', '1/2 in']],
+    finishName: 'Finish', finishes: [
+      { id: 'sand', name: 'Desert sand', swatch: '#cdc4bf', paint: { flecked: ['#cbbfb6', 0.62, 0], action: ['#4a4b4f', 0.38, 0.75], barrel: ['#46474b', 0.34, 0.8], shroud: ['#45464a', 0.44, 0.6], knobs: ['#45464a', 0.46, 0.5], guard: ['#45464a', 0.5, 0.4], steel: ['#5a5c60', 0.36, 0.8], stainless: ['#c4c2be', 0.24, 1], handle: ['#c4c2be', 0.26, 1], trigger: ['#c4c2be', 0.28, 1], studs: ['#c4c2be', 0.28, 1], pad: ['#46484e', 0.72, 0], rubber: ['#3d3e41', 0.84, 0], poly: ['#2f3032', 0.3, 0], magazine: ['#45464a', 0.56, 0.1] } },
+    ],
+    slots: T1X_SLOTS, start: 'cap', kit: 'eaglerings.cap.rim10',
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.48, -0.055, 0], span: 1.07, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Action', at: [0.42, -0.01, 0], span: 0.32, yaw: -0.45, pitch: 0.25 },
+      { id: 'stock', name: 'Stock', at: [0.16, -0.07, 0], span: 0.4, yaw: -0.35, pitch: 0.12 },
+      { id: 'other', name: 'Left side', at: [0.48, -0.055, 0], span: 1.07, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.92, 0, 0], span: 0.18, yaw: 0.7, pitch: 0.2 },
+    ],
+    from: T1X, page: 'Sako',
   },
   {
     id: '10-22', side: 'rifles', kind: 'Rimfire', brand: 'Ruger', name: '10/22 Carbine', about: 'The little semi-auto .22 a lot of people learn on, in a hardwood carbine stock.',
@@ -732,6 +790,26 @@ export const ITEMS: readonly Item[] = [
     from: KNIGHTS, page: "Knight's Armament",
   },
   {
+    id: 'urg-i', side: 'rifles', kind: 'Semi-auto', brand: 'Geissele', name: 'URGI Near Clone', about: 'Geissele\'s near clone of its military upper in Desert Dirt, on a plain black lower.',
+    files: ['ar-body-urgi', 'rail-mk16-13'], hook: { at: [0.4924, 0.017, -0.016] },
+    sizeName: 'Barrel', shows: '145', sizes: [{ id: '145', name: '14.5 in', specs: [['Caliber', '5.56 NATO'], ['Barrel', '14.5 in government profile, chrome lined'], ['Twist', '1:7'], ['Upper weight', '4 lb 3 oz']] }],
+    specs: [['Handguard', 'Geissele MK16, 13.5 in, M-LOK'], ['Charging handle', 'Geissele Airborne'], ['Gas block', 'Super Compact']],
+    finishName: 'Finish', finishes: [
+      { id: 'ddc', name: 'Desert Dirt', swatch: '#a98a6e', paint: { ...arPaint('#505257'), coated: ['#b08d62', 0.4, 0.55] } },
+    ],
+    slots: URGI_SLOTS, start: 'sopmod.a2.sf4p', kit: 'sopmod.a2.pmag.exps3.g33.ngal.scout.axon.mvg.sf4p.vickers',
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.42, -0.05, 0], span: 0.98, yaw: -0.3, pitch: 0.16 },
+      { id: 'sight', name: 'Sight', at: [0.34, 0.075, 0], span: 0.32, yaw: 2.75, pitch: 0.2 },
+      { id: 'front', name: 'Front', at: [0.67, 0.01, 0], span: 0.38, yaw: -0.6, pitch: 0.3 },
+      { id: 'action', name: 'Receiver', at: [0.33, -0.02, 0], span: 0.34, yaw: -0.4, pitch: 0.2 },
+      { id: 'stock', name: 'Stock', at: [0.11, -0.015, 0], span: 0.34, yaw: 0.3, pitch: 0.12 },
+      { id: 'other', name: 'Left side', at: [0.42, -0.05, 0], span: 0.98, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.8, 0, 0], span: 0.2, yaw: 0.6, pitch: 0.2 },
+    ],
+    from: URGI, page: 'Botach',
+  },
+  {
     id: 'spear', side: 'rifles', kind: 'Semi-auto', brand: 'SIG Sauer', name: 'MCX-SPEAR', about: 'The big 6.8 with a folding stock, a side handle and a rail that runs the whole top.',
     files: ['spear-body', 'spear-guard', 'spear-stock', 'spear-grip', 'spear-muzzle'],
     sizeName: 'Barrel', shows: '16', sizes: [{ id: '16', name: '16 in', specs: [['Caliber', '6.8x51 mm'], ['Barrel', '16 in'], ['Twist', '1:7'], ['Weight', '9.2 lb']] }],
@@ -812,6 +890,25 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.97, 0, 0], span: 0.22, yaw: 0.7, pitch: 0.2 },
     ],
     from: TRG, page: 'Sako',
+  },
+  {
+    id: 't3x-tact', side: 'rifles', kind: 'Bolt action', brand: 'Tikka', name: 'T3x TACT A1', about: 'A Finnish match rifle in a chassis, with a folding stock and a rail that runs the whole top.',
+    files: ['taca1-body', 'taca1-forend', 'taca1-stock', 'taca1-grip'],
+    sizeName: 'Barrel', shows: '20', sizes: [{ id: '20', name: '20 in', specs: [['Caliber', '.223, .260, .308 or 6.5 Creedmoor'], ['Barrel', '20 in (508 mm)'], ['Overall', '40.2 in (1022 mm)'], ['Weight', '9.3 to 10.1 lb (4.2 to 4.6 kg)']] }],
+    specs: [['Muzzle thread', '5/8-24'], ['Handguard', 'M-LOK']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black', swatch: '#2b2c2f', paint: { coated: ['#4d5054', 0.52, 0.15], action: ['#4a4c50', 0.42, 0.65], bolt: ['#4a4c50', 0.34, 0.8], rail: ['#46484c', 0.46, 0.55], shroud: ['#45474b', 0.46, 0.5], knobs: ['#45474b', 0.44, 0.6], hard: ['#45474b', 0.46, 0.6], screws: ['#5a5c60', 0.34, 0.85], handle: ['#4e5054', 0.36, 0.75], barrel: ['#46494d', 0.42, 0.65], steel: ['#46494d', 0.4, 0.7], trigger: ['#c4c6c9', 0.24, 1], grip: ['#45484c', 0.78, 0], poly: ['#45484c', 0.64, 0], magazine: ['#45484c', 0.6, 0], pad: ['#434549', 0.74, 0], rubber: ['#404246', 0.84, 0] } },
+    ],
+    slots: TACT_SLOTS, start: 'cap', kit: 'ep5.cap.box.bipod',
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.511, -0.05, 0], span: 1.14, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Action', at: [0.44, -0.02, 0], span: 0.36, yaw: -0.45, pitch: 0.22 },
+      { id: 'stock', name: 'Stock', at: [0.13, -0.05, 0], span: 0.38, yaw: -0.35, pitch: 0.12 },
+      { id: 'front', name: 'Front', at: [0.74, 0, 0], span: 0.4, yaw: -0.5, pitch: 0.25 },
+      { id: 'other', name: 'Left side', at: [0.511, -0.05, 0], span: 1.14, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.97, 0, 0], span: 0.22, yaw: 0.7, pitch: 0.2 },
+    ],
+    from: TACT, page: 'Sako',
   },
   {
     id: 'sic', side: 'rifles', kind: 'Bolt action', brand: 'Seekins Precision', name: 'SIC', about: 'A magnum bolt gun that swaps calibers, with a carbon wrapped barrel and a folding stock.',
@@ -918,6 +1015,25 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.97, -0.01, 0], span: 0.2, yaw: 0.7, pitch: 0.2 },
     ],
     from: M4, page: 'Sportsman\'s Warehouse',
+  },
+  {
+    id: 'sxp', side: 'shotguns', kind: 'Pump', brand: 'Winchester', name: 'SXP Defender', about: 'A light 12 gauge pump with an 18 inch barrel, a ribbed fore end and a red line down the receiver.',
+    files: ['sxp-body'],
+    sizeName: 'Barrel', shows: '18', sizes: [{ id: '18', name: '18 in', specs: [['Gauge', '12, 3 in chamber'], ['Barrel', '18 in, Invector-Plus'], ['Overall', '38.5 in'], ['Weight', '6 lb 8 oz'], ['Capacity', '5, 2 3/4 in shells']] }],
+    specs: [['Receiver', 'Aluminum'], ['Sight', 'Brass bead']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Matte black', swatch: '#2b2c2f', paint: { receiver: ['#4f5054', 0.5, 0.5], barrel: ['#525357', 0.44, 0.65], bolt: ['#4a4b4f', 0.32, 0.85], steel: ['#55555a', 0.4, 0.7], guard: ['#47484b', 0.6, 0.05], trigger: ['#47484b', 0.5, 0.2], shroud: ['#505154', 0.46, 0.6], knobs: ['#47484b', 0.46, 0.5], studs: ['#66666b', 0.34, 0.85], poly: ['#4a4b4e', 0.68, 0], pad: ['#3f4043', 0.84, 0], orange: ['#d3222b', 0.42, 0], bead: ['#d8d6d2', 0.34, 0], brass: ['#c79a45', 0.24, 1] } },
+    ],
+    slots: SXP_SLOTS, start: 'fixed.ribbed', kit: 'fixed.ribbed',
+    views: [
+      { id: 'whole', name: 'Whole shotgun', at: [0.489, -0.05, 0], span: 1.09, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Receiver', at: [0.42, -0.02, 0], span: 0.34, yaw: -0.4, pitch: 0.22 },
+      { id: 'stock', name: 'Stock', at: [0.16, -0.06, 0], span: 0.38, yaw: -0.4, pitch: 0.12 },
+      { id: 'front', name: 'Fore end', at: [0.73, -0.02, 0], span: 0.34, yaw: -0.5, pitch: 0.2 },
+      { id: 'other', name: 'Left side', at: [0.489, -0.05, 0], span: 1.09, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.92, -0.01, 0], span: 0.2, yaw: 0.7, pitch: 0.2 },
+    ],
+    from: SXP, page: 'Winchester',
   },
   {
     id: '590a1', side: 'shotguns', kind: 'Pump', brand: 'Mossberg', name: '590A1 Tactical', about: 'A heavy walled 12 gauge pump that holds nine, Parkerized all over.',

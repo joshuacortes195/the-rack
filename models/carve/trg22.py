@@ -512,7 +512,7 @@ def knuckle(m):
 
 
 FILES = {"body": (receiver, chassis, bolt, trigger, grip, hinge, rest, barrel), "forend": (forend,), "stock": (frame, slider, panel, hook, cheek, butt, knuckle), "mag": (magazine,), "protector": (protector,)}
-NAMES = ("receiver", "action", "coated", "rail", "bolt", "stainless", "shroud", "handle", "barrel", "steel", "knobs", "hard", "guard", "trigger", "grip", "poly", "pad", "rubber", "magazine", "screws", "studs", "bore")
+NAMES = ("receiver", "action", "coated", "flecked", "rail", "bolt", "stainless", "shroud", "handle", "barrel", "steel", "knobs", "hard", "guard", "trigger", "grip", "poly", "pad", "rubber", "magazine", "screws", "studs", "bore")
 
 
 # writes the files. gun is the name they start with, want picks files or single parts

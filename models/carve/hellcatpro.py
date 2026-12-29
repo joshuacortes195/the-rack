@@ -61,6 +61,8 @@ def slide(m):
     r = np.hypot(b.y, b.z)
     f = cut(f, np.maximum(np.maximum(az - 8.4, np.abs(b.x - 100) - 46), np.maximum(b.y - 6.6, -20 - b.y)), 0.2)
     f = cut(f, np.maximum(r - 7.1, 140 - b.x), 0.2)
+    # the rails it runs on, so no light comes through over the frame
+    f = np.minimum(f, np.maximum(np.maximum(np.abs(az - 7.6) - 0.8, np.abs(b.y + 13.2) - 2.4), np.abs(b.x - 84) - 75))
     # slots across the top that hold the sights
     f = cut(f, both(np.abs(b.x - 13.6) - 2.5 + 0.55 * (b.y - 7.2), 7.15 - b.y), 0.05)
     f = cut(f, both(np.abs(b.x - 158.8) - 2.7 + 0.55 * (b.y - 7.2), 7.15 - b.y), 0.05)

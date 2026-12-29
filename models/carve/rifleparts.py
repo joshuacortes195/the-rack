@@ -345,7 +345,7 @@ def bipod(m):
         m[kind] += [p, other]
 
 
-PARTS = {"elg1895": elg, "elghand1895": elghand, "x22": x22, "rail1022": lambda m: rail(m, 372, 478, 10.4, 19.5, 8.0), "rail-henry": lambda m: rail(m, 364, 490, 14.4, 23.6, 9.6), "rings-low": rings, "zco527": zco, "bipod": bipod}
+PARTS = {"elg1895": elg, "elghand1895": elghand, "x22": x22, "rail1022": lambda m: rail(m, 372, 478, 10.4, 19.5, 8.0), "rail-henry": lambda m: rail(m, 364, 490, 14.4, 23.6, 9.6), "rail-t1x": lambda m: rail(m, 370, 529.4, 10.4, 20.4, 8.6), "rings-low": rings, "zco527": zco, "bipod": bipod}
 
 if __name__ == "__main__":
     for name in sys.argv[2:] or PARTS:
