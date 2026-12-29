@@ -247,6 +247,7 @@ const coverSlots = (gun: string, x: number, dot: readonly [number, number] | nul
 // the short dot and light for small guns. the plate only goes under it on slides cut for another pattern
 const HELLCAT = 'https://www.springfield-armory.com/hellcat-series-handguns/hellcat-pro-handguns/hellcat-pro-osp-9mm-handgun-15-round/', PRODIGY = 'https://www.springfield-armory.com/1911-ds-series-handguns/1911-ds-prodigy-handguns/1911-ds-prodigy-4-25-aos-9mm-handgun/';
 const ECHELON = 'https://www.springfield-armory.com/echelon-series-handguns/echelon-handguns/echelon-4-0-f-c-9mm-handgun/', SHADOW = 'https://www.czfirearms.com/en-us/products/pistols/cz-shadow-2-series/cz-shadow-2';
+const EMISSARY = 'https://www.springfield-armory.com/1911-series-handguns/1911-emissary-handguns/1911-emissary-4-25-aos-9mm-handgun/';
 const PDP = 'https://waltherarms.com/defense/pdp/pdp-standard-full-size-4-5-in';
 const MP9 = 'https://smith-wesson.com/product/m-p-9-m2-0-metal-4-25-inch-tungsten-gray';
 // some slides need a plate under the 507c, so the dot sits on top of it instead of down in the cut
@@ -785,6 +786,24 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.195, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
     ],
     from: OPERATOR, page: 'Springfield Armory',
+  },
+  {
+    id: 'emissary', side: 'pistols', kind: '1911', brand: 'Springfield Armory', name: '1911 Emissary 4.25', about: 'A 9 mm 1911 with a square trigger guard, slanted cuts across the top of the slide and blocky G10 grips.',
+    files: ['emissary-body', 'emissary-grips', 'emissary-front', 'emissary-rear'], marks: [{ text: 'EMISSARY', x: 0.1195, y: -0.0055, w: 0.019, h: 0.0024, side: -1, on: ['receiver'], ink: '#2e2f32' }],
+    sizeName: 'Barrel', shows: '425', sizes: [{ id: '425', name: '4.25 in', specs: [['Caliber', '9 mm'], ['Barrel', '4.25 in match bull, forged stainless'], ['Overall', '7.75 in'], ['Height', '5.25 in'], ['Weight', '42 oz']] }],
+    specs: [['Slide', 'Forged carbon steel'], ['Frame', 'Forged stainless steel'], ['Grips', 'VZ Thin-Line G10']],
+    finishName: 'Cerakote', finishes: [
+      { id: 'black', name: 'Black', swatch: '#3a3b3e', paint: { receiver: ['#66686c', 0.5, 0.5], grip: ['#46474a', 0.76, 0], hard: ['#4e4f52', 0.44, 0.6], trigger: ['#57585b', 0.42, 0.6], steel: ['#4c4d50', 0.28, 0.9], stainless: ['#b9bbbd', 0.28, 1], screws: ['#4a4b4e', 0.34, 0.85], sights: ['#4e4f52', 0.5, 0.4], magazine: ['#4b4c4f', 0.5, 0.4], bead: ['#dfe6b0', 0.3, 0], fiber: ['#b8e08a', 0.25, 0] } },
+    ],
+    slots: coverSlots('emissary', 0, null, [0.0364, -0.114], '9', EMISSARY, [0.1675, -0.028]), start: '', kit: 'x300.mag',
+    views: [
+      { id: 'whole', name: 'Whole pistol', at: [0.098, -0.05, 0], span: 0.262, yaw: -0.3, pitch: 0.16 },
+      { id: 'left', name: 'Left side', at: [0.098, -0.05, 0], span: 0.262, yaw: 2.85, pitch: 0.14 },
+      { id: 'grip', name: 'Grip', at: [0.045, -0.075, 0], span: 0.13, yaw: -0.45, pitch: 0.08 },
+      { id: 'sights', name: 'Sights', at: [0.05, 0.006, 0], span: 0.13, yaw: -1.1, pitch: 0.5 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.183, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
+    ],
+    from: EMISSARY, page: 'Springfield Armory',
   },
   {
     id: 'glock-19', side: 'pistols', kind: 'Compact', brand: 'Glock', name: 'G19 Gen6', about: 'The plain black compact, with a rough grip, wide cuts in the slide and a flat trigger.',

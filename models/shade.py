@@ -46,6 +46,7 @@ MORE = {"benellim4-body": ["benellim4-stock", "benellim4-forend", "benellim4-rai
         "mp9metal-body": ["mp9metal-backstrap", "mp9metal-front", "mp9metal-rear"], "mp9metal-backstrap": ["mp9metal-body"], "mp9metal-front": ["mp9metal-body"], "mp9metal-rear": ["mp9metal-body"], "mp9metal-mag": ["mp9metal-body", "mp9metal-backstrap"], "mp9metal-plate": ["mp9metal-body"],
         "pdp-body": ["pdp-backstrap", "pdp-front", "pdp-rear"], "pdp-backstrap": ["pdp-body"], "pdp-front": ["pdp-body"], "pdp-rear": ["pdp-body"], "pdp-mag": ["pdp-body", "pdp-backstrap"], "pdp-plate": ["pdp-body"],
         "mrad-body": ["mrad-stock", "mrad-grip"], "mrad-stock": ["mrad-body"], "mrad-grip": ["mrad-body"], "mrad-mag": ["mrad-body"], "mrad-brake": ["mrad-body"], "mrad-rails": ["mrad-body"],
+        "emissary-body": ["emissary-grips", "emissary-front", "emissary-rear"], "emissary-grips": ["emissary-body"], "emissary-front": ["emissary-body"], "emissary-rear": ["emissary-body"], "emissary-mag": ["emissary-body", "emissary-grips"],
         "dot507k": [], "tlr7x": [], "plate507k": [],
         "dot507": ["glock19-metal", "glock19-frame"],         "x22": ["ruger1022-metal"],
         "apex-sight": ["apex32"], "apex-bar": ["apex32"], "apex-rest": ["apex32"], "apex-quiver": ["apex32"], "title-bar": ["title36"], "atfex-sight": ["atfex"], "atfex-rod": ["atfex"]}
