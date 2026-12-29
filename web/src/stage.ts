@@ -61,6 +61,8 @@ function metres(o: THREE.Mesh) {
   o.position.set(0, 0, 0); o.scale.set(1, 1, 1);
 }
 
+// how steep the camera looks down at the table. it never changes
+const LOOK = 0.16;
 // how many pictures go into a view that holds still
 const STACK = 16;
 
@@ -97,8 +99,8 @@ export class Stage {
   private view = ''; private waited = 0;
   // how many pictures of a view that holds still are in, and what it looked like
   private held = 0; private pose = '';
-  private rested = 0; private beat = 0;
-  private quality = 1; private readonly steady = new URLSearchParams(location.search).has('steady'); private pace = 16; private settled = 0; private lit = 0;
+  private rested = 0; private lift = 0;
+  private quality = 1; private readonly steady = new URLSearchParams(location.search).has('steady'); private pace = 16; private settled = 0; private lit = '';
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly tidy: (() => void)[] = [];
 
@@ -132,13 +134,14 @@ export class Stage {
       models.forEach((m, i) => {
         m.position.set(...(list[i].at ?? [0, 0, 0]));
         m.traverse((o) => { if (o instanceof THREE.Mesh && !(o.material as THREE.MeshStandardMaterial).map) { paint(o, finish.paint[o.name] ?? PAINT[o.name]); const own = i < item.files.length; this.stamp(o, own ? item.id : list[i].file, own ? item.marks ?? [] : WRITTEN[list[i].file] ?? []); } });
-        this.holder.add(m);
+        // measured before it goes in, the holder may be turned
         box.expandByObject(m);
+        this.holder.add(m);
       });
       const size = box.getSize(new THREE.Vector3());
       this.widest = Math.max(size.x, size.y) * 1.25;
       this.made++;
-      this.box.copy(box); this.stand.under(box); this.stand.stale(); this.lit = NaN;
+      this.box.copy(box); this.stand.under(box); this.stand.stale(); this.lit = '';
       return true;
     } catch { return false; }
   }
@@ -224,6 +227,20 @@ export class Stage {
     });
   }
 
+  // turns the piece the way you'd turn it in your hands, and says where its middle ends up
+  private hold(): THREE.Vector3 {
+    const { at, box, holder, stand } = this;
+    holder.quaternion.setFromEuler(new THREE.Euler(this.pitch - LOOK, 0, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw));
+    const put = (v: THREE.Vector3) => v.sub(at).applyQuaternion(holder.quaternion).add(at);
+    // the lowest corner stays above the table
+    let low = Infinity;
+    if (!box.isEmpty()) for (let i = 0; i < 8; i++) low = Math.min(low, put(new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z)).y);
+    this.lift = Number.isFinite(low) ? Math.max(0, stand.group.position.y + Math.min(0.012, box.min.y - stand.group.position.y) - low) : 0;
+    holder.position.copy(put(new THREE.Vector3())); holder.position.y += this.lift;
+    const middle = put(box.getCenter(new THREE.Vector3())); middle.y += this.lift;
+    return middle;
+  }
+
   // how far the camera still has to go
   private gap() { return Math.abs(this.wantYaw - this.yaw) + Math.abs(this.wantPitch - this.pitch) + Math.abs(this.wantSpan - this.span) / this.widest + this.at.distanceTo(this.wantAt); }
 
@@ -253,30 +270,32 @@ export class Stage {
     // stand far enough back that the view fits the part of the screen nothing covers
     const wide = aspect * (1 - right), high = 1 - bottom - top;
     const d = this.span / 2 / Math.tan((camera.fov * Math.PI) / 360) / Math.min(wide, high * this.spill);
-    camera.position.set(this.at.x + Math.sin(this.yaw) * Math.cos(this.pitch) * d, this.at.y + Math.sin(this.pitch) * d, this.at.z + Math.cos(this.yaw) * Math.cos(this.pitch) * d);
-    camera.lookAt(this.at);
+    // the room, the table and the camera stay where they are. the piece turns by itself, around the spot you're looking at
+    const { at, holder } = this, middle = this.hold();
+    // tipped far enough an end would go through the table, so the piece rises. from farther back the camera lets it, up close it goes along
+    const near = Math.min(1, Math.max(0, (0.95 - this.span / this.widest) / 0.35)), up = this.lift * near + Math.max(0, this.lift - 0.22 * this.span) * (1 - near);
+    camera.position.set(at.x, at.y + up + Math.sin(LOOK) * d, at.z + Math.cos(LOOK) * d);
+    camera.lookAt(at.x, at.y + up, at.z);
+    this.stand.group.position.x = at.x; this.stand.group.position.z = at.z;
     camera.aspect = aspect;
     camera.near = Math.max(0.01, d * 0.05);
     camera.far = d * 4 + 3;
     camera.setViewOffset(1000 * aspect, 1000, right * 500 * aspect, (bottom - top) * 500, 1000 * aspect, 1000);
-    // the lights stay put around the camera, like turning the thing in your hands
-    this.scene.environmentRotation.y = this.yaw;
     if (this.way !== null && this.firing) {
       this.way += dt;
       // the piece comes closer as you come down the lane toward it
       if (this.way < THROUGH) this.span = this.wantSpan * 1.35;
       if (this.way > DONE) this.way = null;
     }
-    this.range.place(this.way, Math.sin(this.yaw), Math.sin(this.pitch) - 0.16, Math.max(0, 1 - this.span / this.widest), aspect, [right * 500 * aspect, (bottom - top) * 500], h * dots);
+    this.range.place(this.way, 0, 0, Math.max(0, 1 - this.span / this.widest), aspect, [right * 500 * aspect, (bottom - top) * 500], h * dots);
     const shown = this.way === null || this.way > CLOSE;
-    // the lamp hangs over your left shoulder, and its shadows only get drawn again when it moved
-    const middle = this.box.getCenter(new THREE.Vector3()), reach = this.box.getSize(new THREE.Vector3()).length() * 0.62 || 1, { lamp } = this;
-    // while turning, the shadow only gets redrawn every other frame
-    this.beat = (this.beat + 1) % 2;
-    const turning = now < this.rested;
-    if (shown && !(Math.abs(this.yaw - this.lit) < 0.002) && (!turning || this.beat === 1 || Number.isNaN(this.lit))) {
-      this.lit = this.yaw;
-      const a = this.yaw - 0.7;
+    // the lamp hangs over your left shoulder, and its shadows only get drawn again when the piece moved
+    const reach = this.box.getSize(new THREE.Vector3()).length() * 0.62 || 1, { lamp } = this;
+    const turning = now < this.rested, spot = [...holder.quaternion.toArray(), ...holder.position.toArray(), this.made].map((n) => n.toFixed(4)).join();
+    if (shown && spot !== this.lit) {
+      this.stand.stale();
+      this.lit = spot;
+      const a = -0.7;
       lamp.target.position.copy(middle); lamp.position.set(middle.x + Math.sin(a) * reach * 1.6, middle.y + reach * 2.4, middle.z + Math.cos(a) * reach * 1.6);
       const s = lamp.shadow.camera; s.left = s.bottom = -reach; s.right = s.top = reach; s.near = reach; s.far = reach * 5; s.updateProjectionMatrix();
       renderer.shadowMap.needsUpdate = true;
