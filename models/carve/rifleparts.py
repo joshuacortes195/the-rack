@@ -6,13 +6,12 @@ import numpy as np
 from scipy import ndimage
 
 import ruger1022
-from kit import box, seat
 from optic import wrapped
 from paint import Art
-from plain import glue, skin, tube, write
+from plain import glue, skin, write
 from gunparts import flat, palm
-from sights import Parts, bolt, pane, put, teeth
-from solid import Block, Sheet, bevel, both, curve, cut, join, ramp, rod, rounded
+from sights import Parts, bolt, pane, teeth
+from solid import Block, Sheet, bevel, both, cut, join, ramp, rod, rounded
 
 CRUMBS = np.random.default_rng(7).normal(size=(64, 64)).astype(np.float32)
 
@@ -27,85 +26,6 @@ def rough(b, f, p, deep=0.34, cell=1.7):
 # a thin line pressed around something on the side
 def seam(f, line, az, half, deep=1.2):
     return cut(f, np.maximum(np.abs(line) - 0.4, half - deep - az), 0.08)
-
-
-# ---- magpul elg stock and hand guard for the marlin 1895 ----
-# read off magpul's photo of the whole rifle, set by the screws in the receiver
-EX, EY = lambda u: 407.6 - (1344 - u) * 0.337, lambda v: -55.5 + (570 - v) * 0.335
-E = lambda *q: [(EX(u), EY(v)) for u, v in q]
-
-
-def elg(m):
-    s = Sheet((-18, -160), (356, -4), 0.2)
-    whole = s.outline(rounded(E((1175, 420), (1092, 462), (1030, 483), (940, 520), (860, 546), (820, 550), (790, 545), (765, 520), (735, 495), (700, 488), (300, 520), (165, 528), (117, 534), (106, 548), (112, 600), (130, 760), (140, 850), (149, 866), (200, 866), (335, 855), (360, 825), (386, 790), (412, 778), (560, 755), (730, 727), (780, 735), (866, 770), (880, 745), (930, 670), (1000, 610), (1060, 585), (1125, 562), (1175, 548)),
-                              [1, 20, 30, 30, 14, 14, 12, 10, 8, 8, 30, 20, 5, 5, 20, 40, 8, 4, 10, 6, 8, 8, 8, 40, 14, 14, 3, 6, 20, 30, 30, 20, 1]))
-    front = lambda y: 321.5 + np.clip(-20 - y, -10, 40) * 0.385
-    b = Block((-13, -156, -22), (342, -8, 22), 0.6)
-    x, az, d = b.x, np.abs(b.z), flat(b, s, whole)
-    hold = ramp(EX(730), EX(850), x)
-    half = np.interp(x, [-13, 40, EX(730), EX(850), EX(1000), EX(1110)], [19.0, 18.2, 17.4, 15.4, 14.8, 14.4])
-    f = palm(b, d, half, 12 - 2 * hold, 0.45)
-    low = np.interp(x, [EX(200), EX(335), EX(386), EX(560), EX(730), EX(800)], [EY(866), EY(855), EY(790), EY(755), EY(727), EY(740)])
-    f = both(f, (az - 17.4 + 0.8 * np.maximum(low + 11 - b.y, 0) * ramp(EX(340), EX(400), x) * (1 - hold)) * 0.78, 1.5)
-    f = both(f, x - front(b.y), 0.5)
-    pad = EX(185) + 0.085 * (EY(530) - b.y)
-    for more in (EX(212) - EX(185), EX(244) - EX(185)):
-        f = cut(f, np.maximum(np.abs(x - pad - more) - 0.4, np.minimum(half - 1.2 - az, -1.0 - d)), 0.05)
-    # the lid over the storage, two long marks and the release with its round button
-    lid = np.interp(x, [EX(296), EX(300), EX(350), EX(628), EX(712), EX(738)], [EY(530), EY(566), EY(600), EY(582), EY(520), EY(516)])
-    f = seam(f, np.where((x > EX(294)) & (x < EX(740)), (b.y - lid) * 0.8, 9), az, half)
-    for u0, u1, v0 in ((394, 494, 628), (518, 618, 616)):
-        mark = both(np.abs(x - (EX(u0) + EX(u1)) / 2) - (EX(u1) - EX(u0)) / 2, np.abs(b.y - EY(v0) - 0.12 * (x - (EX(u0) + EX(u1)) / 2)) - 3.9, 1)
-        f = seam(f, mark, az, half, 0.9)
-    tab = both(np.abs(x - EX(302)) - 10, np.abs(b.y - EY(610)) - 7.4, 3)
-    f = seam(f, tab, az, half)
-    f = f + 0.5 * (np.abs((b.y / 2.4) % 1 - 0.5) < 0.24) * (tab < -1.4) * (az > 10)
-    f = seam(f, np.hypot(x - EX(320), b.y - EY(671)) - 8.2, az, half)
-    for u, v in ((363, 736), (677, 684)):
-        f = cut(f, np.maximum(np.hypot(x - EX(u), b.y - EY(v)) - 4.6, 14.4 - az), 0.3)
-    m["poly"].append(skin(b, np.maximum(f, pad + 0.2 - x), 150000))
-    m["screws"] += [bolt(EX(u), EY(v), w * 15.0, 3.3, w) for u, v in ((363, 736), (677, 684)) for w in (1, -1)]
-    # the pad, with a row of square holes along each side
-    b = Block((-13, -156, -22), (34, -30, 22), 0.4)
-    az, d = np.abs(b.z), flat(b, s, whole)
-    pad = EX(185) + 0.085 * (EY(530) - b.y)
-    f = both(palm(b, d, 19.05 + 0 * b.x, 14, 0.6), b.x - pad + 0.2, 0.4)
-    mid = EX(144) + 0.066 * (EY(620) - b.y)
-    for v in (606, 644, 682, 720, 757, 793, 830):
-        f = cut(f, np.maximum(both(np.abs(b.x - mid) - 3.6, np.abs(b.y - EY(v)) - 4.4, 0.8), 13.2 - az), 0.4)
-    f = f + 0.6 * ramp(0.9, 0.3, np.abs((b.y / 4.4) % 1 - 0.5) * 4.4) * ramp(-2.4, -0.8, d) * ramp(16, 14, az) * (b.x < 16)
-    m["rubber"].append(skin(b, f, 44000))
-    # the cheek rest: a wide cap with slanted ends
-    s2 = Sheet((30, -45), (215, -4), 0.12)
-    cap = s2.outline(rounded(E((272, 492), (300, 469), (400, 463), (560, 451), (690, 443), (716, 468), (694, 508), (640, 530), (500, 547), (326, 558), (297, 540)), [2, 5, 20, 20, 5, 2, 5, 8, 20, 5, 3]))
-    b = Block((38, -46, -24), (202, -8, 24), 0.42)
-    az, d = np.abs(b.z), flat(b, s2, cap)
-    f = palm(b, d, 21.6 + 0 * b.x, 15, 0.55)
-    f = cut(f, both(az - 19.2, b.y - EY(500) + 0.09 * (EX(500) - b.x), 3), 0.5)
-    m["poly"].append(skin(b, f, 36000))
-
-
-def elghand(m):
-    X, Y = lambda u: EX(u + 1093), lambda v: EY(v - 1035)
-    s = Sheet((468, -60), (800, 2), 0.14)
-    whole = s.outline(rounded([(X(u), Y(v)) for u, v in ((458, 1456), (1344, 1458), (1384, 1504), (1390, 1530), (1390, 1597), (1362, 1599), (1350, 1586), (1312, 1580), (530, 1574), (498, 1568), (458, 1562))], [0.4, 10, 4, 5, 2, 2, 4, 5, 20, 5, 0.4]))
-    b = Block((474, -58, -26), (794, -2, 26), 0.48)
-    az, d = np.abs(b.z), flat(b, s, whole)
-    wide = np.interp(b.y, [-54, -45, -36, -28, -14, -5], [11.0, 13.4, 20.0, 21.6, 21.2, 17.0])
-    lip = 1.8 * ramp(X(1350), X(1378), b.x)
-    f = both(d, (az - wide - lip) * 0.92, 1.4)
-    # six slots a side, shallow enough that the tube never shows
-    for k in range(6):
-        mid = X(604 + 123.4 * k)
-        slot = both(np.abs(b.x - mid) - 16.4, np.abs(b.y - Y(1509)) - 3.8, 1.8)
-        f = cut(f, np.maximum(slot, 15.6 - az), 0.4)
-    # and six along the bottom
-    for k in range(6):
-        slot = both(np.abs(b.x - X(604 + 123.4 * k)) - 16.4, az - 3.8, 1.8)
-        f = cut(f, np.maximum(slot, b.y + 39.4), 0.4)
-    f = cut(f, np.minimum(np.hypot(b.y + 1.0, b.z) - 10.4, np.hypot(b.y + 21.2, b.z) - 8.8), 0.4)
-    f = cut(f, np.maximum(az - 8.8, np.abs(b.y + 11) - 10), 0.4)
-    m["poly"].append(skin(b, f, 90000))
 
 
 # ---- magpul hunter x-22 for the ruger 10/22 ----
@@ -345,7 +265,7 @@ def bipod(m):
         m[kind] += [p, other]
 
 
-PARTS = {"elg1895": elg, "elghand1895": elghand, "x22": x22, "rail1022": lambda m: rail(m, 372, 478, 10.4, 19.5, 8.0), "rail-henry": lambda m: rail(m, 364, 490, 14.4, 23.6, 9.6), "rail-t1x": lambda m: rail(m, 370, 529.4, 10.4, 20.4, 8.6), "rings-low": rings, "zco527": zco, "bipod": bipod}
+PARTS = {"x22": x22, "rail1022": lambda m: rail(m, 372, 478, 10.4, 19.5, 8.0), "rail-henry": lambda m: rail(m, 364, 490, 14.4, 23.6, 9.6), "rail-t1x": lambda m: rail(m, 370, 529.4, 10.4, 20.4, 8.6), "rings-low": rings, "zco527": zco, "bipod": bipod}
 
 if __name__ == "__main__":
     for name in sys.argv[2:] or PARTS:

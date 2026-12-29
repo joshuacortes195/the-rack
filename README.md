@@ -22,32 +22,12 @@ Each one starts as a side view measured in millimetres off a picture, scaled wit
 ```
 cd models/carve
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python bow.py ../../web/public/models
-.venv/bin/python trad.py ../../web/public/models
-.venv/bin/python atfex.py ../../web/public/models
-.venv/bin/python apex.py ../../web/public/models
-.venv/bin/python rifle.py ../../web/public/models
-.venv/bin/python ruger1022.py ../../web/public/models
-.venv/bin/python marlin1895.py ../../web/public/models
-.venv/bin/python citori.py ../../web/public/models
-.venv/bin/python remington870.py ../../web/public/models
-.venv/bin/python revx.py ../../web/public/models
-.venv/bin/python glock19.py ../../web/public/models
-.venv/bin/python mini14.py ../../web/public/models
-.venv/bin/python rpr.py ../../web/public/models
-.venv/bin/python arparts.py ../../web/public/models
-.venv/bin/python kit.py ../../web/public/models
-.venv/bin/python sights.py ../../web/public/models
-.venv/bin/python atx.py ../../web/public/models
-.venv/bin/python python357.py ../../web/public/models
-.venv/bin/python gunparts.py ../../web/public/models
-.venv/bin/python rifleparts.py ../../web/public/models
-.venv/bin/python bowparts.py ../../web/public/models
-.venv/bin/python optic.py ../../web/public/models
-.venv/bin/python ../shade.py ../../web/public/models
+mkdir ../../fresh
+.venv/bin/python glock17.py ../../fresh
+.venv/bin/python ../shade.py ../../fresh
 ```
 
-The last line follows rays of light around every model to work out its real shading.
+Every gun and bow has a script like that. The ones named `arparts`, `gunparts`, `rifleparts`, `bowparts`, `smallparts`, `kit`, `sights`, `optic` and `addons` make the parts that go on them. The last line follows rays of light around a model to work out its real shading, and `node scripts/pack.mjs ../fresh name` in `web/` packs it small for the page.
 
 `models/far.py` runs once more over the grips and other rough parts. Carved bumps smaller than a dot on the screen turn into noise, so it stores what they look like on average and the page blends over to that from farther away.
 
