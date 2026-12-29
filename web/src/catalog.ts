@@ -247,6 +247,7 @@ const coverSlots = (gun: string, x: number, dot: readonly [number, number] | nul
 // the short dot and light for small guns. the plate only goes under it on slides cut for another pattern
 const HELLCAT = 'https://www.springfield-armory.com/hellcat-series-handguns/hellcat-pro-handguns/hellcat-pro-osp-9mm-handgun-15-round/', PRODIGY = 'https://www.springfield-armory.com/1911-ds-series-handguns/1911-ds-prodigy-handguns/1911-ds-prodigy-4-25-aos-9mm-handgun/';
 const ECHELON = 'https://www.springfield-armory.com/echelon-series-handguns/echelon-handguns/echelon-4-0-f-c-9mm-handgun/', SHADOW = 'https://www.czfirearms.com/en-us/products/pistols/cz-shadow-2-series/cz-shadow-2';
+const PDP = 'https://waltherarms.com/defense/pdp/pdp-standard-full-size-4-5-in';
 const MP9 = 'https://smith-wesson.com/product/m-p-9-m2-0-metal-4-25-inch-tungsten-gray';
 // some slides need a plate under the 507c, so the dot sits on top of it instead of down in the cut
 const onPlate = (slots: readonly Slot[], gun: string, name: string): readonly Slot[] => slots.map((k) => k.id === 'optic' ? { ...k, parts: k.parts.map((p) => p.id === 'h507c' ? { ...p, about: 'Open red dot with a solar cell, on an adapter plate', files: [...p.files, { file: `${gun}-plate` }], specs: [...p.specs, ['Plate', name] as const] } : p) } : k);
@@ -614,6 +615,24 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.17, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
     ],
     from: MP9, page: 'Smith & Wesson',
+  },
+  {
+    id: 'pdp', side: 'pistols', kind: 'Full size', brand: 'Walther', name: 'PDP Full Size 4.5', about: 'A striker fired 9 mm with deep slanted cuts in the slide and a grip covered in small raised points.',
+    files: ['pdp-body', 'pdp-backstrap', 'pdp-front', 'pdp-rear'],
+    sizeName: 'Barrel', shows: '45', sizes: [{ id: '45', name: '4.5 in', specs: [['Caliber', '9 mm'], ['Barrel', '4.5 in, polygonal rifling'], ['Overall', '8 in'], ['Height', '5.4 in'], ['Width', '1.4 in'], ['Weight', '24 oz']] }],
+    specs: [['Frame', 'Black polymer'], ['Trigger', 'Performance Duty Trigger, 5 lb']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black', swatch: '#2a2b2e', paint: { receiver: ['#505154', 0.44, 0.6], coated: ['#4e4f53', 0.7, 0], hard: ['#4c4d50', 0.46, 0.55], trigger: ['#505154', 0.5, 0.2], steel: ['#5c5d60', 0.3, 0.9], studs: ['#66676b', 0.34, 0.85], screws: ['#5a5b5f', 0.36, 0.8], sights: ['#4c4d50', 0.5, 0.4], magazine: ['#4b4c4f', 0.6, 0.05], bead: ['#f2f2ee', 0.3, 0] } },
+    ],
+    slots: onPlate(coverSlots('pdp', 0.0476, [0.0034, 0.0035], [0.0322, -0.13], '18', PDP, [0.1778, -0.0308]), 'pdp', 'Adapter plate for the RMR footprint'), start: 'cover', kit: 'x300.h507c.mag',
+    views: [
+      { id: 'whole', name: 'Whole pistol', at: [0.1, -0.058, 0], span: 0.275, yaw: -0.3, pitch: 0.16 },
+      { id: 'left', name: 'Left side', at: [0.1, -0.058, 0], span: 0.275, yaw: 2.85, pitch: 0.14 },
+      { id: 'grip', name: 'Grip', at: [0.045, -0.075, 0], span: 0.13, yaw: -0.45, pitch: 0.08 },
+      { id: 'sights', name: 'Sights', at: [0.045, 0.006, 0], span: 0.13, yaw: -1.1, pitch: 0.5 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.19, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
+    ],
+    from: PDP, page: 'Walther',
   },
   {
     id: 'canik-mc9', side: 'pistols', kind: 'Compact', brand: 'Canik', name: 'METE MC9', about: 'The little one for carrying, with a rail, a slide cut for a dot and three backstraps.',
