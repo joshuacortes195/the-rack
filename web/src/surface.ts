@@ -136,14 +136,14 @@ export function made(stuff: Stuff, extra: Extra, bumpy = false): THREE.MeshPhysi
     Object.assign(s.uniforms, extra);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; vN = normal;');
     const swap = (from: string, to: string) => { s.fragmentShader = s.fragmentShader.replace(from, to); };
-    swap('#include <clearcoat_pars_fragment>', `#include <clearcoat_pars_fragment>\n${TOOLS}`);
+    swap('#include <clearcoat_pars_fragment>', `#include <clearcoat_pars_fragment>\nuniform mat3 normalMatrix;\n${TOOLS}`);
     // the baked shading blocks light, it isn't a color
     swap('#include <color_fragment>', '');
     swap('#include <clearcoat_normal_fragment_maps>', `float px = max(length(dFdx(vP)), length(dFdy(vP)));
       ${bumpy ? `
       // from further back the carved texture turns into its own average, or it would crawl like static
       float back_ = smoothstep(0.00018, 0.00045, px); vec2 lean = vColor.ba * 2.0 - 1.0;
-      vec3 calm = (viewMatrix * vec4(lean, sign(vN.z) * sqrt(max(0.0, 1.0 - dot(lean, lean))), 0.0)).xyz * faceDirection;
+      vec3 calm = normalize(normalMatrix * vec3(lean, sign(vN.z) * sqrt(max(0.0, 1.0 - dot(lean, lean))))) * faceDirection;
       calm = mix(normal, calm, back_); normal = calm / max(length(calm), 0.05); nonPerturbedNormal = normal;` : ''}
       {${LOOK[stuff]}}
       // letters stamped into the flat of a side. each one says which side it's on

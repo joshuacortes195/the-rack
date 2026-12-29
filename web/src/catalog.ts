@@ -234,7 +234,7 @@ const coverSlots = (gun: string, x: number, dot: readonly [number, number] | nul
 ];
 // the short dot and light for small guns. the plate only goes under it on slides cut for another pattern
 const HELLCAT = 'https://www.springfield-armory.com/hellcat-series-handguns/hellcat-pro-handguns/hellcat-pro-osp-9mm-handgun-15-round/', PRODIGY = 'https://www.springfield-armory.com/1911-ds-series-handguns/1911-ds-prodigy-handguns/1911-ds-prodigy-4-25-aos-9mm-handgun/';
-const SHADOW = 'https://www.czfirearms.com/en-us/products/pistols/cz-shadow-2-series/cz-shadow-2';
+const ECHELON = 'https://www.springfield-armory.com/echelon-series-handguns/echelon-handguns/echelon-4-0-f-c-9mm-handgun/', SHADOW = 'https://www.czfirearms.com/en-us/products/pistols/cz-shadow-2-series/cz-shadow-2';
 const tlr7x = (x: number, y: number): Extra => ({ id: 'tlr7x', name: 'Streamlight TLR-7 X sub', about: '725 lumens in a light made short for small guns, with a paddle on each side', files: [{ file: 'tlr7x', at: [x, y, 0] }], from: 'https://www.streamlight.com/products/detail/tlr-7-sub', specs: [['Light', 'Streamlight TLR-7 X sub, 725 lumens, 2.51 in']] });
 const smallSlots = (gun: string, dot: readonly [number, number], light: readonly [number, number], mag: readonly [number, number], rounds: string, from: string, plate = false): readonly Slot[] => [
   { id: 'light', name: 'Light', spot: [light[0], light[1], 0], look: 'muzzle', parts: [tlr7x(light[0], light[1])] },
@@ -505,6 +505,24 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.175, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
     ],
     from: G17, page: 'Glock',
+  },
+  {
+    id: 'echelon', side: 'pistols', kind: 'Full size', brand: 'Springfield Armory', name: 'Echelon 4.0F', about: 'A striker fired 9 mm with a full size grip, a short dust cover and texture that wraps all the way around.',
+    files: ['echelon-body', 'echelon-front', 'echelon-rear'],
+    sizeName: 'Barrel', shows: '4', sizes: [{ id: '4', name: '4 in', specs: [['Caliber', '9 mm'], ['Barrel', '4 in hammer forged, Melonite, 1:10'], ['Overall', '7.25 in'], ['Height', '5.5 in'], ['Width', '1.2 in'], ['Weight', '24 oz']] }],
+    specs: [['Slide', 'Billet, Melonite, optics ready'], ['Frame', 'Black polymer']],
+    finishName: 'Finish', finishes: [
+      { id: 'black', name: 'Black', swatch: '#26272a', paint: { receiver: ['#505256', 0.44, 0.65], coated: ['#4c4d50', 0.66, 0], grip: ['#434447', 0.8, 0], trigger: ['#4a4b4e', 0.5, 0.2], screws: ['#6a6c70', 0.34, 0.85], sights: ['#46474a', 0.5, 0.4], magazine: ['#47484b', 0.6, 0.05], hard: ['#4e4f52', 0.44, 0.65], steel: ['#5f6063', 0.3, 0.9], studs: ['#8a8b8e', 0.28, 0.95], bead: ['#e9efd8', 0.3, 0], fiber: ['#b8e08a', 0.25, 0] } },
+    ],
+    slots: coverSlots('echelon', 0.048, [0.0034, -0.0035], [0.0184, -0.119], '17', ECHELON, [0.1625, -0.0303]).map((k) => k.id === 'light' ? { ...k, parts: [...k.parts, tlr7x(0.153, -0.0303)] } : k), start: 'cover', kit: 'tlr7x.h507c.mag',
+    views: [
+      { id: 'whole', name: 'Whole pistol', at: [0.084, -0.052, 0], span: 0.245, yaw: -0.3, pitch: 0.16 },
+      { id: 'left', name: 'Left side', at: [0.084, -0.052, 0], span: 0.245, yaw: 2.85, pitch: 0.14 },
+      { id: 'grip', name: 'Grip', at: [0.045, -0.075, 0], span: 0.13, yaw: -0.45, pitch: 0.08 },
+      { id: 'sights', name: 'Sights', at: [0.04, 0.006, 0], span: 0.13, yaw: -1.1, pitch: 0.5 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.165, -0.008, 0], span: 0.09, yaw: 0.95, pitch: 0.2 },
+    ],
+    from: ECHELON, page: 'Springfield',
   },
   {
     id: 'canik-mc9', side: 'pistols', kind: 'Compact', brand: 'Canik', name: 'METE MC9', about: 'The little one for carrying, with a rail, a slide cut for a dot and three backstraps.',
