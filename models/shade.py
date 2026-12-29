@@ -38,6 +38,7 @@ MORE = {"benellim4-body": ["benellim4-stock", "benellim4-forend", "benellim4-rai
         "scar16-body": ["scar16-stock", "scar16-grip", "scar16-sight-rear", "scar16-sight-front"], "scar16-stock": ["scar16-body"], "scar16-grip": ["scar16-body"], "scar16-mag": ["scar16-body"], "scar16-muzzle": ["scar16-body"], "scar16-sight-rear": ["scar16-body"], "scar16-sight-front": ["scar16-body"], "scar16-sling-socket": ["scar16-body"],
         "trg22-body": ["trg22-forend", "trg22-stock"], "trg22-forend": ["trg22-body"], "trg22-stock": ["trg22-body"], "trg22-mag": ["trg22-body"], "trg22-protector": ["trg22-body"],
         "echelon-body": ["echelon-front", "echelon-rear"], "echelon-front": ["echelon-body"], "echelon-rear": ["echelon-body"], "echelon-mag": ["echelon-body"], "echelon-plate": ["echelon-body"],
+        "ps90-body": ["ps90-stock", "ps90-rail"], "ps90-stock": ["ps90-body"], "ps90-mag": ["ps90-body", "ps90-stock"], "ps90-rail": ["ps90-body"], "ps90-muzzle": ["ps90-body"],
         "dot507k": [], "tlr7x": [], "plate507k": [],
         "dot507": ["glock19-metal", "glock19-frame"], "python-rubber": ["python-metal"], "python-pau": ["python-metal"], "sga870": ["remington870-metal", "remington870-fore"], "moe870": ["remington870-metal", "remington870-butt"],
         "elg1895": ["marlin1895-metal", "marlin1895-fore", "marlin1895-cap"], "elghand1895": ["marlin1895-metal", "marlin1895-butt"], "x22": ["ruger1022-metal"],

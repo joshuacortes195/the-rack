@@ -79,6 +79,7 @@ export const OWN: Record<string, Record<string, Paint>> = {
   x300: { hard: ['#4b4c4f', 0.44, 0.65], poly: ['#3f4042', 0.66, 0], screws: ['#77787b', 0.3, 0.9], steel: ['#6d6e71', 0.32, 0.9], polished: ['#d9dadc', 0.08, 1] },
   acog: { hard: ['#4c4d50', 0.56, 0.5], screws: ['#3c3d3f', 0.4, 0.7], orange: ['#e0262f', 0.3, 0], window: ['#e9e4e4', 0.05, 0], lens: ['#17322a', 0.03, 0.35] },
   hs510c: { hard: ['#4e4f52', 0.5, 0.6], screws: ['#5b5c5f', 0.36, 0.8], button: ['#48494b', 0.66, 0], steel: ['#8b8c8f', 0.3, 0.9], glass: ['#39405c', 0.05, 0.2], window: ['#b8762a', 0.03, 0.1] },
+  'ps90-mag': { window: ['#d9cbb2', 0.08, 0], brass: ['#c79a52', 0.26, 1], poly: ['#3a3632', 0.5, 0] },
   dot507k: { hard: ['#4a4b4e', 0.5, 0.6], button: ['#3b3c3f', 0.6, 0.1], window: ['#a8652f', 0.03, 0.1], screws: ['#5b5c5f', 0.34, 0.85] },
   plate507k: { hard: ['#4a4b4e', 0.5, 0.6] },
   tlr7x: { hard: ['#4b4c4f', 0.48, 0.6], poly: ['#434447', 0.64, 0], steel: ['#5f6064', 0.34, 0.9], screws: ['#5a5b5f', 0.32, 0.9], polished: ['#d9dadc', 0.08, 1] },
@@ -363,6 +364,17 @@ const SCAR_SLOTS: readonly Slot[] = tidy([
   ] },
   { id: 'magazine', name: 'Magazine', spot: [0.417, -0.08, 0], look: 'action', parts: [
     { id: 'fnmag', name: '30 round magazine', about: 'The curved steel one it comes with, 5.56', files: [{ file: 'scar16-mag' }], from: SCAR, specs: [['Magazine', '30 rounds']] },
+  ] },
+]);
+// the ps90's rail stands 63 mm over an ar's
+const PS90 = 'https://fnamerica.com/products/rifles/fn-ps90-standard/';
+const PS90_SLOTS: readonly Slot[] = tidy([
+  moved(arSlot('sight'), [0.012, 0.0629, 0]),
+  { id: 'magazine', name: 'Magazine', spot: [0.24, 0.038, 0], top: true, look: 'action', parts: [
+    { id: 'fn57mag', name: '30 round magazine', about: 'Clear, and it lies flat along the top with the rounds sideways', files: [{ file: 'ps90-mag' }], from: PS90, specs: [['Magazine', '30 rounds']] },
+  ] },
+  { id: 'muzzle', name: 'Muzzle', spot: [0.64, 0, 0], needs: true, look: 'muzzle', parts: [
+    { id: 'fnhider', name: 'FN flash hider', about: 'Long slots all the way around', files: [{ file: 'ps90-muzzle' }], from: PS90, specs: [['Muzzle', 'Flash hider']] },
   ] },
 ]);
 const TRG_SLOTS: readonly Slot[] = [
@@ -759,6 +771,26 @@ export const ITEMS: readonly Item[] = [
       { id: 'muzzle', name: 'Muzzle', at: [0.88, 0, 0], span: 0.22, yaw: 0.6, pitch: 0.2 },
     ],
     from: SCAR, page: 'FN',
+  },
+  {
+    id: 'ps90', side: 'rifles', kind: 'Semi-auto', brand: 'FN', name: 'PS90', about: 'A short 5.7 bullpup with the magazine lying along the top and the action behind your hand.',
+    files: ['ps90-body', 'ps90-stock', 'ps90-rail'],
+    sizeName: 'Barrel', shows: '16', sizes: [{ id: '16', name: '16 in', specs: [['Caliber', '5.7x28 mm'], ['Barrel', '16 in'], ['Overall', '26.23 in'], ['Weight', '6.28 lb']] }],
+    specs: [['Layout', 'Bullpup'], ['Rail', 'Picatinny']],
+    finishName: 'Finish', finishes: [
+      { id: 'fde', name: 'FDE', swatch: '#b8925f', paint: { coated: ['#b29a7a', 0.62, 0], hard: ['#434447', 0.6, 0.1], rail: ['#5d5f63', 0.46, 0.6], barrel: ['#6b6d71', 0.36, 0.8], action: ['#66686b', 0.42, 0.6], knobs: ['#3f4043', 0.5, 0.3], button: ['#3a3b3e', 0.6, 0], trigger: ['#38393b', 0.6, 0], screws: ['#3a3b3d', 0.36, 0.8], rubber: ['#3d3e40', 0.84, 0] } },
+      { id: 'black', name: 'Matte black', swatch: '#2b2c2f', paint: { coated: ['#4b4c4f', 0.62, 0], hard: ['#434447', 0.6, 0.1], rail: ['#5d5f63', 0.46, 0.6], barrel: ['#6b6d71', 0.36, 0.8], action: ['#66686b', 0.42, 0.6], knobs: ['#3f4043', 0.5, 0.3], button: ['#3a3b3e', 0.6, 0], trigger: ['#38393b', 0.6, 0], screws: ['#3a3b3d', 0.36, 0.8], rubber: ['#3d3e40', 0.84, 0] } },
+    ],
+    slots: PS90_SLOTS, start: 'fnhider', kit: 'hs510c.fn57mag.fnhider',
+    views: [
+      { id: 'whole', name: 'Whole rifle', at: [0.334, -0.01, 0], span: 0.78, yaw: -0.3, pitch: 0.16 },
+      { id: 'action', name: 'Top and magazine', at: [0.32, 0.045, 0], span: 0.36, yaw: -0.45, pitch: 0.4 },
+      { id: 'stock', name: 'Stock', at: [0.14, -0.03, 0], span: 0.32, yaw: -0.4, pitch: 0.12 },
+      { id: 'sight', name: 'Sight', at: [0.39, 0.1, 0], span: 0.3, yaw: 2.75, pitch: 0.2 },
+      { id: 'other', name: 'Left side', at: [0.334, -0.01, 0], span: 0.78, yaw: 2.85, pitch: 0.16 },
+      { id: 'muzzle', name: 'Muzzle', at: [0.63, 0, 0], span: 0.18, yaw: 0.6, pitch: 0.2 },
+    ],
+    from: PS90, page: 'FN',
   },
   {
     id: 'trg-42', side: 'rifles', kind: 'Bolt action', brand: 'Sako', name: 'TRG 42 A1', about: 'A Finnish precision rifle in .338, with a chassis, a folding stock and a long M-LOK front.',
