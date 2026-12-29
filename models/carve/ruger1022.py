@@ -123,10 +123,11 @@ def ruger1022(out):
     lug = both(np.hypot(b.x - 708.6, b.y + 39) - 6.1, np.abs(b.z) - 4.4, 0.8)
     f = join(f, lug, 2.0)
     f = cut(f, both(np.hypot(b.x - 708.6, b.y + 39) - 3.6, 3.0 - np.abs(b.z), 0.2), 0.3)
-    m["band"] = skin(b, f, 14000)
+    band = skin(b, f, 14000)
     b = Block((704, -44, -6), (713, -34, 6), 0.3)
     a = np.hypot(b.x - 708.6, b.y + 39)
-    m["screws"] = glue(m["screws"], skin(b, cut(both(a - 3.3, np.abs(b.z) - 4.2, 0.5), np.maximum(a - 1.5, 3.2 - np.abs(b.z)), 0.2), 1800))
+    # the band only goes with the carbine stock
+    write(f"{out}/ruger1022-band.glb", {"band": band, "screws": skin(b, cut(both(a - 3.3, np.abs(b.z) - 4.2, 0.5), np.maximum(a - 1.5, 3.2 - np.abs(b.z)), 0.2), 1800)})
 
     # trigger guard, one piece with the housing
     s = Sheet((325, -76), (482, -36), 0.12)

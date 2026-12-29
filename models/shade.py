@@ -10,8 +10,8 @@ from embreex import rtcore_scene
 from embreex.mesh_construction import TriangleMesh
 
 # what gets shaded together, and where a part sits when it isn't at zero
-SETS = [["model70-metal", "model70-stock"], ["marlin1895-metal", "marlin1895-stock"], ["ruger1022-metal", "ruger1022-stock"], ["citori-metal", "citori-stock"], ["remington870-metal", "remington870-butt", "remington870-fore", "remington870-stud"], ["mini14-metal", "mini14-stock"], ["rpr"], ["glock19-metal", "glock19-frame"], ["python-metal", "python-grip", "python-medals"],
-        ["grizzly", "grizzly-riser"], ["revx-metal", "revx-stock"], ["overwatch"], ["montana"], ["atfex"], ["apex32"], ["title36"], ["vx3hd"], ["rings-model70"]]
+SETS = [["model70-metal", "model70-stock"], ["marlin1895-metal", "marlin1895-butt", "marlin1895-fore", "marlin1895-cap", "marlin1895-stud"], ["ruger1022-metal", "ruger1022-stock", "ruger1022-band"], ["citori-metal", "citori-stock"], ["remington870-metal", "remington870-butt", "remington870-fore", "remington870-stud"], ["mini14-metal", "mini14-stock"], ["rpr"], ["glock19-metal", "glock19-frame"], ["python-metal", "python-grip", "python-medals"],
+        ["grizzly", "grizzly-riser"], ["revx-metal", "revx-stock"], ["overwatch"], ["montana"], ["atfex"], ["apex32"], ["title36"], ["vx3hd"], ["rings-model70"], ["zco527"], ["bipod"], ["rings-low"], ["eagle-scope"], ["mro-low"], ["rail1022"], ["rail-mini14"], ["kodiak-hood"], ["kodiak-grip"], ["kodiak-hood-long"], ["kodiak-grip-long"]]
 # what goes on an ar, shaded with the rifle there. the rifle's own file stays as it is, or a part you take off would leave its shadow
 KIT = ["exps3", "axon", "ngal", "scout", "tigerclaw", "flow556k", "vickers"]
 # sights and magnifiers that go on the same way
@@ -19,7 +19,9 @@ SIGHTS = ["eagle", "mro", "g33", "g33-sts", "g45", "g45-sts", "mbus", "mbus-down
 # the swappable parts of an ar. each one gets shaded with a whole rifle around it, but only its own file changes
 AR = {"body": ["ar-body", "ar-body-dd"], "stock": ["stock-sopmod", "stock-dd", "stock-moe"], "grip": ["grip-geissele", "grip-dd", "grip-k2"], "rail": ["rail-mk16", "rail-mfr"], "muzzle": ["muzzle-geissele", "muzzle-dd"], "magazine": ["pmag30"]}
 # parts for the other guns, with what's around each one
-MORE = {"dot507": ["glock19-metal", "glock19-frame"], "python-rubber": ["python-metal"], "python-pau": ["python-metal"], "sga870": ["remington870-metal", "remington870-fore"], "moe870": ["remington870-metal", "remington870-butt"]}
+MORE = {"dot507": ["glock19-metal", "glock19-frame"], "python-rubber": ["python-metal"], "python-pau": ["python-metal"], "sga870": ["remington870-metal", "remington870-fore"], "moe870": ["remington870-metal", "remington870-butt"],
+        "elg1895": ["marlin1895-metal", "marlin1895-fore", "marlin1895-cap"], "elghand1895": ["marlin1895-metal", "marlin1895-butt"], "x22": ["ruger1022-metal"],
+        "apex-sight": ["apex32"], "apex-bar": ["apex32"], "apex-rest": ["apex32"], "apex-quiver": ["apex32"], "title-bar": ["title36"], "atfex-sight": ["atfex"], "atfex-rod": ["atfex"]}
 KIND = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDE = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}
 

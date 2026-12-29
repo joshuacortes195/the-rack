@@ -63,6 +63,11 @@ export const PAINT: Record<string, Paint> = {
 const bow = (id: string, inches: number, brace: string, draw: string, weights: string, speed: number, pounds: string): Size => ({
   id, name: `${inches}`, specs: [['Axle to axle', `${inches} in`], ['Brace height', `${brace} in`], ['Draw length', `${draw} in`], ['Draw weight', `${weights} lb`], ['Speed', `${speed} fps`], ['Weight', `${pounds} lb`]],
 });
+const EAGLE = 'https://vortexoptics.com/vortex-strike-eagle-1-8x24-ar-bdc3.html';
+// a bipod for anything with m-lok slots underneath. at is the spot on the handguard
+const bipod = (at: readonly [number, number, number]): Extra => ({
+  id: 'bipod', name: 'Magpul Bipod', about: 'Two folding legs that get longer, clamped into the M-LOK slots', files: [{ file: 'bipod', at }], from: 'https://magpul.com/magpul-bipod-m-lok.html', specs: [['Bipod', 'Magpul, M-LOK, 11 oz, up to 10.3 in tall']],
+});
 // what goes on an ar style rifle. they all share one receiver, so every part fits every one of them
 const AR_SLOTS: readonly Slot[] = [
   { id: 'stock', name: 'Stock', needs: true, look: 'stock', parts: [
@@ -90,7 +95,7 @@ const AR_SLOTS: readonly Slot[] = [
   { id: 'sight', name: 'Sight', look: 'sight', parts: [
     { id: 'exps3', name: 'EOTech EXPS3', about: 'Holographic sight on a Unity FAST riser, black', files: [{ file: 'exps3' }], from: 'https://www.eotechinc.com/products/eotech-hws-exps3hd', specs: [['Sight', 'EOTech EXPS3, 1x, on a Unity FAST riser'], ['Sight height', '2.26 in over the rail']] },
     { id: 'mro', name: 'Trijicon MRO HD', about: '1x red dot with a big front lens, on the full co-witness mount', files: [{ file: 'mro' }], from: 'https://www.trijicon.com/products/details/mro-c-2200050', specs: [['Sight', 'Trijicon MRO HD, 1x25, 2 MOA dot in a 68 MOA circle, 4.6 oz'], ['Sight height', '1.538 in over the rail']] },
-    { id: 'eagle', name: 'Vortex Strike Eagle 1-8x24', about: 'Scope that zooms from 1x to 8x, in a Warne 8551M mount', files: [{ file: 'eagle' }], not: ['g45', 'g33'], from: 'https://vortexoptics.com/vortex-strike-eagle-1-8x24-ar-bdc3.html', specs: [['Scope', 'Vortex Strike Eagle 1-8x24 AR-BDC3, 10 in, 17.4 oz'], ['Scope mount', 'Warne 8551M HyperLite, 30 mm, 4.2 oz']] },
+    { id: 'eagle', name: 'Vortex Strike Eagle 1-8x24', about: 'Scope that zooms from 1x to 8x, in a Warne 8551M mount', files: [{ file: 'eagle' }], not: ['g45', 'g33'], from: EAGLE, specs: [['Scope', 'Vortex Strike Eagle 1-8x24 AR-BDC3, 10 in, 17.4 oz'], ['Scope mount', 'Warne 8551M HyperLite, 30 mm, 4.2 oz']] },
   ] },
   { id: 'magnifier', name: 'Magnifier', look: 'sight', parts: [
     { id: 'g45', name: 'EOTech G45 5x', about: '5x, on the mount that lines up with your sight', files: [{ file: 'g45' }], not: ['eagle', 'mbus'], from: 'https://www.eotechinc.com/eotech-magnifier-g45', specs: [['Magnifier', 'EOTech G45, 5x, on a Unity FAST OMNI mount']],
@@ -114,6 +119,7 @@ const AR_SLOTS: readonly Slot[] = [
   { id: 'foregrip', name: 'Foregrip', look: 'front', parts: [
     { id: 'claw', name: 'DFCO Tiger Claw', about: 'Angled M-LOK grip from Die Free Co, black', files: [{ file: 'tigerclaw' }], from: 'https://www.primaryarms.com/TC-MLOK-BLK', specs: [['Grip', 'Die Free Co Tiger Claw, M-LOK']] },
   ] },
+  { id: 'bipod', name: 'Bipod', look: 'whole', parts: [bipod([0.735, -0.02, 0])] },
   { id: 'sling', name: 'Sling', look: 'whole', parts: [
     { id: 'vickers', name: 'BFG Vickers sling', about: 'Blue Force Gear padded two point sling, black', files: [{ file: 'vickers' }], hangs: true, from: 'https://www.blueforcegear.com/vickers-sling', specs: [['Sling', 'Blue Force Gear Vickers, padded, 57 to 67 in']] },
   ] },
@@ -144,6 +150,65 @@ const GLOCK_SLOTS: readonly Slot[] = [
     { id: 'h507c', name: 'Holosun 507C X2', about: 'Open red dot with a solar cell, on a C&H plate made for the Gen6', files: [{ file: 'dot507' }], from: 'https://www.holosun.com/products/hs507c-x2', specs: [['Red dot', 'Holosun HS507C-X2, 1.78 x 1.15 x 1.15 in, 1.5 oz'], ['Plate', 'C&H Precision G6-RSH']] },
   ] },
 ];
+// a red dot and a scope for rifles with a rail. dial is where the scope's top dial sits, dot moves the red dot along, top is how high the rail is
+const onRail = (dial: number, dot: number, top: number, rail: readonly Placed[] = [], under: readonly Spec[] = []): Slot => ({
+  id: 'sight', name: 'Sight', look: 'action', parts: [
+    { id: 'mrolow', name: 'Trijicon MRO HD', about: '1x red dot with a big front lens, on Trijicon\'s low mount', files: [...rail, { file: 'mro-low', at: [dot, top - 0.0307, 0] }], from: 'https://www.trijicon.com/products/details/ac32067', specs: [['Sight', 'Trijicon MRO HD, 1x25, 4.6 oz'], ['Sight height', '0.985 in over the rail'], ...under] },
+    { id: 'eaglerings', name: 'Vortex Strike Eagle 1-8x24', about: 'Scope that zooms from 1x to 8x, in two 30 mm rings', files: [...rail, { file: 'eagle-scope', at: [dial - 0.375, top + 0.029, 0] }, { file: 'rings-low', at: [dial, top, 0] }], from: EAGLE, specs: [['Scope', 'Vortex Strike Eagle 1-8x24, 10 in, 17.4 oz'], ['Tube', '30 mm'], ...under] },
+  ],
+});
+const MARLIN = 'https://www.marlinfirearms.com/s/model_70478/', RUGER22 = 'https://ruger.com/products/1022/specSheets/1103.html';
+const LEVER_SLOTS: readonly Slot[] = [
+  { id: 'stock', name: 'Stock', needs: true, look: 'stock', parts: [
+    { id: 'laminate', name: 'Marlin gray laminate', about: 'What it comes with, checkered with a rubber pad', files: [{ file: 'marlin1895-butt' }, { file: 'marlin1895-stud' }], from: MARLIN, specs: [['Stock', 'Gray laminate'], ['Length of pull', '13.38 in']] },
+    { id: 'elg', name: 'Magpul ELG M-LOK', about: 'Black polymer with a cheek rest you can raise and storage inside', files: [{ file: 'elg1895' }], from: 'https://magpul.com/elg-m-lok-stock-marlin-1895-1894-336.html', specs: [['Stock', 'Magpul ELG M-LOK'], ['Length of pull', '12.5 to 14 in']] },
+  ] },
+  { id: 'fore', name: 'Fore end', needs: true, look: 'fore', parts: [
+    { id: 'laminatefore', name: 'Marlin gray laminate', about: 'What it comes with, checkered with a stainless cap', files: [{ file: 'marlin1895-fore' }, { file: 'marlin1895-cap' }], from: MARLIN, specs: [['Fore end', 'Gray laminate']] },
+    { id: 'elgfore', name: 'Magpul ELG M-LOK', about: 'Black polymer with 18 M-LOK slots, six on each side and six below', files: [{ file: 'elghand1895' }], from: 'https://magpul.com/elg-m-lok-hand-guard-marlin.html', specs: [['Fore end', 'Magpul ELG M-LOK']] },
+  ] },
+  onRail(0.53, 0.07, 0.016),
+];
+const RIMFIRE_SLOTS: readonly Slot[] = [
+  { id: 'stock', name: 'Stock', needs: true, look: 'whole', parts: [
+    { id: 'carbine', name: 'Ruger hardwood', about: 'What it comes with, held at the front by a barrel band', files: [{ file: 'ruger1022-stock' }, { file: 'ruger1022-band' }], from: RUGER22, specs: [['Stock', 'Hardwood'], ['Length of pull', '13 1/2 in']] },
+    { id: 'x22', name: 'Magpul Hunter X-22', about: 'Black polymer, with spacers to make it longer or shorter', files: [{ file: 'x22' }], from: 'https://magpul.com/hunterx-22stock-ruger10-22.html', specs: [['Stock', 'Magpul Hunter X-22, 2.45 lb'], ['Length of pull', '12.5 to 14.5 in']] },
+  ] },
+  onRail(0.425, 0.045, 0.0195, [{ file: 'rail1022' }], [['Scope base', 'The one Ruger includes']]),
+];
+
+// what goes on the bows
+const APEX_SLOTS: readonly Slot[] = [
+  { id: 'sight', name: 'Sight', look: 'sight', parts: [
+    { id: 'fivepin', name: 'Mathews Bridge-Lock 5-Pin', about: 'Five pins you can move one at a time, on a bar that slides through the riser', files: [{ file: 'apex-sight' }], from: 'https://mathewsinc.com/products/bridge-lock%e2%84%a2fixed-5-pin-sight', specs: [['Sight', 'Mathews Bridge-Lock Fixed 5-Pin']] },
+  ] },
+  { id: 'rest', name: 'Arrow rest', look: 'grip', parts: [
+    { id: 'mx2', name: 'Mathews UltraRest Integrate MX2', about: 'A drop away rest made with QAD. A cord pulls it out of the way', files: [{ file: 'apex-rest' }], from: 'https://mathewsinc.com/products/ultrarest-integrate-mx2%e2%84%a2', specs: [['Rest', 'UltraRest Integrate MX2']] },
+  ] },
+  { id: 'stabilizer', name: 'Stabilizer', look: 'whole', parts: [
+    { id: 'blbar', name: 'Mathews Bridge-Lock Stabilizer', about: '10 in, slides into the riser, with a damper in its nose', files: [{ file: 'apex-bar' }], from: 'https://mathewsinc.com/products/bridge-lock-stabilizer', specs: [['Stabilizer', 'Mathews Bridge-Lock, 10 in']] },
+  ] },
+  { id: 'quiver', name: 'Quiver', look: 'whole', parts: [
+    { id: 'lowpro', name: 'Mathews LowPro Slim', about: 'Sits close to the riser on carbon rods and comes off by hand', files: [{ file: 'apex-quiver' }], from: 'https://mathewsinc.com/products/lowpro%e2%84%a2-slim-detachable-quiver', specs: [['Quiver', 'Mathews LowPro Slim Detachable, 5 arrows']] },
+  ] },
+];
+const TITLE_SLOTS: readonly Slot[] = [
+  { id: 'stabilizer', name: 'Stabilizer', look: 'whole', parts: [
+    { id: 'target', name: 'Mathews Bridge-Lock Carbon Target Bar', about: '30 in of machined carbon with brass weights, slides into the riser', files: [{ file: 'title-bar' }], from: 'https://mathewsinc.com/products/bridge-lock%e2%84%a2-carbon-target-bar', specs: [['Stabilizer', 'Mathews Bridge-Lock Carbon Target Bar, 30 in']] },
+  ] },
+];
+const ATF_SLOTS: readonly Slot[] = [
+  { id: 'sight', name: 'Sight', look: 'sight', parts: [
+    { id: 'ultima', name: 'Shibuya Ultima RC Pro G2 520', about: 'A target sight on a carbon bar, moved by dials that click', files: [{ file: 'atfex-sight' }], from: 'https://lancasterarchery.com/products/shibuya-ultima-rc-pro-g2-520-recurve-target-sight', specs: [['Sight', 'Shibuya Ultima RC Pro G2 520']] },
+  ] },
+  { id: 'stabilizer', name: 'Stabilizer', look: 'whole', parts: [
+    { id: 'acslx', name: 'WIAWIS ACS-LX', about: '30 in long rod in tapered carbon, with weights on the end', files: [{ file: 'atfex-rod' }], from: 'https://lancasterarchery.com/products/win-win-wiawis-acs-lx-graphene-carbon-long-rod-stabilizer', specs: [['Stabilizer', 'WIAWIS ACS-LX, 30 in, 171 g']] },
+  ] },
+];
+// bear's quiver clips onto the limbs of any recurve or longbow. x is where the limbs are, 280 mm from the middle
+const kodiak = (x: number, end = ''): readonly Slot[] => [{ id: 'quiver', name: 'Quiver', look: 'whole', parts: [
+  { id: 'kodiak', name: 'Bear Kodiak', about: 'A nylon hood and a row of grippers for five arrows, clipped onto the limbs', files: [{ file: `kodiak-hood${end}`, at: [x, 0.28, 0] }, { file: `kodiak-grip${end}`, at: [x, -0.28, 0] }], from: 'https://www.beararchery.com/products/bear-archery-kodiak-quick-disconnect-quiver', specs: [['Quiver', 'Bear Kodiak Quick Disconnect, 5 arrows']] },
+] }];
 
 // wooden bows come in one length, in every draw weight five pounds apart
 const wooden = (inches: number, string: number, price: string): Size => ({
@@ -164,6 +229,12 @@ const ep5 = (at: readonly [number, number, number]): Extra => ({
   id: 'ep5', name: 'Arken EP5 5-25x56 Gen 2', about: 'A big match scope with a zero stop, in two 34 mm rings', from: 'https://coretacsolutions.com/arken-optics-ep-5-gen-ii-5-25x56-ffp-illuminated-mrad-zero-stop-34mm-tube-riflescope/', files: [{ file: 'ep5', at }],
   specs: [['Scope', 'Arken EP5 5-25x56 Gen 2'], ['Scope length', '15.6 in'], ['Tube', '34 mm']],
 });
+// the big one from austria. its middle sits a little higher than the arken's
+const zco = ([x, y, z]: readonly [number, number, number]): Extra => ({
+  id: 'zco', name: 'Zero Compromise ZC527 5-27x56', about: 'A top shelf match scope on a 36 mm tube, with wide slanted dials', from: 'https://www.optics-trade.eu/uk/zero-compromise-optic-5-27x56-ffp.html', files: [{ file: 'zco527', at: [x, y + 0.0016, z] }],
+  specs: [['Scope', 'Zero Compromise ZC527 5-27x56'], ['Scope length', '15.2 in'], ['Tube', '36 mm']],
+});
+const matchScopes = (at: readonly [number, number, number]): Slot => ({ id: 'scope', name: 'Scope', look: 'action', parts: [ep5(at), zco(at)] });
 // a rifle built from parts: bare stainless action and barrel, everything else black
 const build = (color: string): Record<string, Paint> => ({
   coated: [color, 0.5, 0.08], stainless: ['#c3c3c1', 0.3, 0.95], steel: ['#b4b5b6', 0.24, 1], guard: ['#4d4e52', 0.36, 0.7], shroud: ['#4a4b4f', 0.42, 0.6], rail: ['#505155', 0.46, 0.55], knobs: ['#515256', 0.42, 0.6], studs: ['#7a7b7f', 0.32, 0.85],
@@ -223,7 +294,11 @@ export const ITEMS: readonly Item[] = [
     slots: [{ id: 'scope', name: 'Scope', parts: [{
       id: 'vx3hd', name: 'Leupold VX-3HD 3.5-10x40', about: 'Matte black, 30 mm tube, one numbered dial', from: 'https://www.leupold.com/vx-3hd-3-5-10x40-cds-zl-illum-firedot-twilight-hunter',
       files: [{ file: 'vx3hd', at: [0.46, 0.038, 0] }, { file: 'rings-model70' }],
-      specs: [['Scope length', '12.7 in'], ['Scope weight', '15.8 oz'], ['Tube', '30 mm']],
+      specs: [['Scope', 'Leupold VX-3HD 3.5-10x40'], ['Scope length', '12.7 in'], ['Scope weight', '15.8 oz'], ['Tube', '30 mm']],
+    }, {
+      id: 'eagle70', name: 'Vortex Strike Eagle 1-8x24', about: 'Zooms from 1x to 8x, 30 mm tube, capped dials', from: EAGLE,
+      files: [{ file: 'eagle-scope', at: [0.077, 0.038, 0] }, { file: 'rings-model70' }],
+      specs: [['Scope', 'Vortex Strike Eagle 1-8x24'], ['Scope length', '10 in'], ['Scope weight', '17.4 oz'], ['Tube', '30 mm']],
     }] }],
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.562, -0.045, 0], span: 1.24, yaw: -0.3, pitch: 0.16 },
@@ -236,29 +311,30 @@ export const ITEMS: readonly Item[] = [
   },
   {
     id: '1895-sbl', side: 'guns', kind: 'Lever action rifle', brand: 'Marlin', name: '1895 SBL', about: 'A stainless lever gun with gray laminate, a big finger loop and a long rail.',
-    files: ['marlin1895-stock', 'marlin1895-metal'],
+    files: ['marlin1895-metal'],
     marks: [{ text: '45-70 GOVT', x: 0.5, y: -0.001, w: 0.024, h: 0.0036, side: -1, on: ['stainless'] }, { text: '1895 SBL  45-70 GOVT  19.1 IN', x: 0.56, y: 0.0012, w: 0.062, h: 0.003, side: 1, on: ['stainless'] }, { text: 'RM 1895457', x: 0.4, y: -0.0365, w: 0.022, h: 0.003, side: -1, on: ['stainless'] }],
     sizeName: 'Caliber', shows: '45-70', sizes: [rifle('45-70', '45-70 Govt', '19.1 in', '37 1/4 in', '7.3 lb', '6')],
-    specs: [['Caliber', '45-70 Govt'], ['Length of pull', '13.38 in'], ['Stock', 'Gray laminate'], ['Sights', 'Ghost ring, fiber optic front']],
+    specs: [['Caliber', '45-70 Govt'], ['Sights', 'Ghost ring, fiber optic front']],
     finishName: 'Finish', finishes: [{ id: 'stainless', name: 'Polished stainless', swatch: '#cfcdc7', paint: {} }],
-    slots: [],
+    slots: LEVER_SLOTS, start: 'laminate.laminatefore',
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.473, -0.06, 0], span: 1.06, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.385, -0.035, 0], span: 0.32, yaw: -0.4, pitch: 0.26 },
       { id: 'stock', name: 'Stock', at: [0.15, -0.08, 0], span: 0.42, yaw: 0.25, pitch: 0.12 },
+      { id: 'fore', name: 'Fore end', at: [0.63, -0.02, 0], span: 0.4, yaw: -0.5, pitch: 0.2 },
       { id: 'other', name: 'Left side', at: [0.36, -0.05, 0], span: 0.72, yaw: 2.85, pitch: 0.16 },
       { id: 'muzzle', name: 'Muzzle', at: [0.9, -0.005, 0], span: 0.16, yaw: -0.85, pitch: 0.22 },
     ],
-    from: 'https://www.marlinfirearms.com/s/model_70478/',
+    from: MARLIN,
   },
   {
     id: '10-22', side: 'guns', kind: 'Rimfire rifle', brand: 'Ruger', name: '10/22 Carbine', about: 'The little semi-auto .22 a lot of people learn on, in a hardwood carbine stock.',
-    files: ['ruger1022-stock', 'ruger1022-metal'],
+    files: ['ruger1022-metal'],
     marks: [{ text: '10/22 CARBINE  22 LR', x: 0.385, y: -0.004, w: 0.05, h: 0.0034, side: -1, on: ['receiver'], ink: '#b9b9b6' }, { text: '0022-51022', x: 0.45, y: -0.014, w: 0.02, h: 0.0026, side: -1, on: ['receiver'], ink: '#b9b9b6' }],
     sizeName: 'Caliber', shows: '22', sizes: [rifle('22', '22 LR', '18 1/2 in', '37 in', '4.9 lb', '10')],
-    specs: [['Caliber', '22 LR'], ['Length of pull', '13 1/2 in'], ['Stock', 'Hardwood']],
+    specs: [['Caliber', '22 LR']],
     finishName: 'Finish', finishes: [{ id: 'satin', name: 'Satin black', swatch: '#232427', paint: { barrel: ['#1f2022', 0.3, 0.75], handle: ['#26272a', 0.35, 0.8], guard: ['#191a1b', 0.5, 0.1], trigger: ['#191a1b', 0.45, 0.3] } }],
-    slots: [],
+    slots: RIMFIRE_SLOTS, start: 'carbine',
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.47, -0.05, 0], span: 1.06, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.41, -0.02, 0], span: 0.34, yaw: -0.45, pitch: 0.3 },
@@ -266,7 +342,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'other', name: 'Left side', at: [0.33, -0.05, 0], span: 0.75, yaw: 2.85, pitch: 0.16 },
       { id: 'muzzle', name: 'Sights', at: [0.91, 0, 0], span: 0.14, yaw: -0.85, pitch: 0.24 },
     ],
-    from: 'https://ruger.com/products/1022/specSheets/1103.html',
+    from: RUGER22,
   },
   {
     id: 'citori', side: 'guns', kind: 'Over-under shotgun', brand: 'Browning', name: 'Citori Hunter', about: 'Two stacked barrels, a raised rib, satin walnut and a gold trigger.',
@@ -336,7 +412,7 @@ export const ITEMS: readonly Item[] = [
     finishName: 'Finish', finishes: [
       { id: 'blued', name: 'Blued', swatch: '#2c2e33', paint: { barrel: ['#5a5c61', 0.32, 0.9], receiver: ['#55575c', 0.34, 0.88], band: ['#4f5156', 0.36, 0.85], tube: ['#333437', 0.56, 0.15], screws: ['#3a3b3f', 0.35, 0.85], handle: ['#6b6d72', 0.26, 0.95], guard: ['#4a4c51', 0.34, 0.85], sights: ['#46484c', 0.4, 0.8], magazine: ['#4d4f54', 0.36, 0.85], steel: ['#6f7176', 0.28, 0.95] } },
     ],
-    slots: [],
+    slots: [onRail(0.463, 0.087, 0.023, [{ file: 'rail-mini14' }], [['Rail', 'The Picatinny rail Ruger includes']])], start: '',
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.483, -0.05, 0], span: 1.06, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.44, -0.03, 0], span: 0.3, yaw: -0.45, pitch: 0.24 },
@@ -378,7 +454,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'earth', name: 'Dark earth', swatch: '#664d35', paint: chassis('#6a553f') },
       { id: 'blue', name: 'Blue', swatch: '#3e6d97', paint: chassis('#2f5f8a') },
     ],
-    slots: [{ id: 'scope', name: 'Scope', parts: [ep5([0.432, 0.0561, 0])] }],
+    slots: [matchScopes([0.432, 0.0561, 0])],
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.543, -0.05, 0], span: 1.2, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.4, -0.025, 0], span: 0.34, yaw: -0.4, pitch: 0.22 },
@@ -398,7 +474,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'fde', name: 'Flat dark earth', swatch: '#8d7760', paint: build('#8d7760') },
       { id: 'green', name: 'Charcoal green', swatch: '#4c5148', paint: build('#565c51') },
     ],
-    slots: [{ id: 'scope', name: 'Scope', parts: [ep5([0.46, 0.0582, 0])] }],
+    slots: [matchScopes([0.46, 0.0582, 0]), { id: 'bipod', name: 'Bipod', look: 'whole', parts: [bipod([0.86, -0.0369, 0])] }], start: 'ep5',
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.64, -0.045, 0], span: 1.4, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.44, -0.02, 0], span: 0.38, yaw: -0.45, pitch: 0.24 },
@@ -416,7 +492,7 @@ export const ITEMS: readonly Item[] = [
     finishName: 'Finish', finishes: [
       { id: 'bronze', name: 'Smoked bronze', swatch: '#a08b74', paint: { receiver: ['#5e5f62', 0.46, 0.5], riser: ['#54565b', 0.46, 0.5], barrel: ['#5a5b5e', 0.42, 0.6], knobs: ['#515255', 0.42, 0.55], studs: ['#5a5b5f', 0.34, 0.85], steel: ['#7c7d7f', 0.3, 1], polished: ['#a3a3a0', 0.3, 0.9], magazine: ['#444547', 0.6, 0.05], grip: ['#414244', 0.74, 0], pad: ['#444548', 0.62, 0], rubber: ['#3e3f41', 0.78, 0] } },
     ],
-    slots: [{ id: 'scope', name: 'Scope', parts: [ep5([0.433, 0.0582, 0])] }],
+    slots: [matchScopes([0.433, 0.0582, 0]), { id: 'bipod', name: 'Bipod', look: 'whole', parts: [bipod([0.8, -0.0278, 0])] }], start: 'ep5',
     views: [
       { id: 'whole', name: 'Whole rifle', at: [0.6, -0.055, 0], span: 1.3, yaw: -0.3, pitch: 0.16 },
       { id: 'action', name: 'Action', at: [0.42, -0.03, 0], span: 0.36, yaw: -0.45, pitch: 0.22 },
@@ -459,11 +535,12 @@ export const ITEMS: readonly Item[] = [
     finishes: ([['sage', 'Sage', '#9a9c84'], ['black', 'Black', '#26282a'], ['brown', 'Brown', '#6a5038'], ['green', 'Green', '#4b5238'], ['shale', 'Shale', '#77787a']] as const).map(([id, name, color]) => ({
       id, name, swatch: color, paint: { riser: [color, 0.5, 0.15], limbs: [color, 0.45, 0] } as Record<string, Paint>,
     })),
-    slots: [],
+    slots: APEX_SLOTS, start: '',
     views: [
       { id: 'whole', name: 'Whole bow', at: [-0.08, 0, 0], span: 1.06, yaw: -0.55, pitch: 0.1, tall: true },
       { id: 'cam', name: 'Cam', at: [-0.02, 0.4, 0], span: 0.27, yaw: -0.4, pitch: 0.12 },
       { id: 'riser', name: 'Riser', at: [-0.13, 0.24, 0], span: 0.4, yaw: 0.55, pitch: 0.12 },
+      { id: 'sight', name: 'Sight', at: [-0.17, 0.09, 0], span: 0.3, yaw: 0.75, pitch: 0.14 },
       { id: 'grip', name: 'Grip', at: [-0.06, -0.04, 0], span: 0.34, yaw: -0.5, pitch: 0.14 },
       { id: 'front', name: 'Damper', at: [-0.15, -0.3, 0], span: 0.32, yaw: 0.55, pitch: 0.05 },
     ],
@@ -486,7 +563,7 @@ export const ITEMS: readonly Item[] = [
       { id: 'mint', name: 'Mint', swatch: '#9fdcc4', paint: title('#8fd4b9', 0.42, 0.2) },
       { id: 'bronze', name: 'Bronze', swatch: '#a8671f', paint: title('#a8671f', 0.36, 0.85) },
     ],
-    slots: [],
+    slots: TITLE_SLOTS, start: '',
     views: [
       { id: 'whole', name: 'Whole bow', at: [-0.07, 0, 0], span: 1.16, yaw: -0.55, pitch: 0.1, tall: true },
       { id: 'cam', name: 'Cam', at: [-0.05, 0.43, 0], span: 0.32, yaw: -0.4, pitch: 0.12 },
@@ -501,7 +578,7 @@ export const ITEMS: readonly Item[] = [
     files: ['grizzly', 'grizzly-riser'],
     sizeName: 'Length', shows: '58', sizes: [wooden(58, 55, '$499.99')],
     specs: [['Riser', 'Shedua'], ['Limbs', 'Maple core']],
-    finishName: 'Finish', finishes: asMade, slots: [],
+    finishName: 'Finish', finishes: asMade, slots: kodiak(-0.168), start: '',
     views: [
       { id: 'whole', name: 'Whole bow', at: [-0.13, 0, 0], span: 1.5, yaw: -0.6, pitch: 0.06, tall: true },
       { id: 'riser', name: 'Riser', at: [-0.21, 0, 0], span: 0.42, yaw: -0.45, pitch: 0.12 },
@@ -515,7 +592,7 @@ export const ITEMS: readonly Item[] = [
     files: ['montana'],
     sizeName: 'Length', shows: '64', sizes: [wooden(64, 61, '$529.99')],
     specs: [['Riser', 'Black maple or phenolic'], ['Limbs', 'White maple core'], ['Grip', 'Leather']],
-    finishName: 'Finish', finishes: asMade, slots: [],
+    finishName: 'Finish', finishes: asMade, slots: kodiak(-0.213, '-long'), start: '',
     views: [
       { id: 'whole', name: 'Whole bow', at: [-0.13, 0, 0], span: 1.66, yaw: -0.7, pitch: 0.06, tall: true },
       { id: 'grip', name: 'Grip', at: [-0.21, -0.02, 0], span: 0.36, yaw: -0.5, pitch: 0.14 },
@@ -533,11 +610,12 @@ export const ITEMS: readonly Item[] = [
       ['violet', 'Mystic violet', '#5b2a86', 0.48, 0.75], ['tuscan', 'Tuscan red', '#86191f', 0.5, 0.75], ['hunter', 'Hunter green', '#3a4540', 0.42, 0.7], ['midnight', 'Midnight blue', '#28365f', 0.48, 0.75],
       ['burgundy', 'Burgundy red', '#a80f18', 0.2, 0.2], ['steel', 'Satin steel blue', '#4f6180', 0.36, 0.3], ['pink', 'Mute pink', '#cf8783', 0.34, 0.15], ['white', 'White', '#ececea', 0.3, 0],
     ] as const).map(([id, name, color, rough, metal]) => ({ id, name, swatch: color, paint: { riser: [color, rough, metal], limbs: ['#17181a', 0.22, 0, 1], core: ['#2a2b2d', 0.5, 0], tips: ['#101112', 0.3, 0], grip: ['#4a4b4d', 0.72, 0], pad: ['#1c1d1f', 0.5, 0], magazine: ['#1d1e20', 0.45, 0.1], rods: ['#1b1c1e', 0.6, 0], steel: ['#a5a6a8', 0.24, 1], knobs: ['#3a3b3e', 0.4, 0.8] } as Record<string, Paint> })),
-    slots: [],
+    slots: ATF_SLOTS, start: '',
     views: [
       { id: 'whole', name: 'Whole bow', at: [-0.11, 0, 0], span: 1.8, yaw: -0.7, pitch: 0.06, tall: true },
       { id: 'riser', name: 'Riser', at: [-0.2, -0.015, 0], span: 0.74, yaw: -0.7, pitch: 0.04, tall: true },
       { id: 'pocket', name: 'Limb bolt', at: [-0.2, 0.225, 0], span: 0.24, yaw: -0.8, pitch: 0.1 },
+      { id: 'sight', name: 'Sight', at: [-0.35, 0.05, 0], span: 0.42, yaw: 2.6, pitch: 0.14 },
       { id: 'grip', name: 'Grip', at: [-0.21, -0.03, 0], span: 0.24, yaw: -0.5, pitch: 0.12 },
       { id: 'tip', name: 'Limb tip', at: [-0.03, 0.75, 0], span: 0.22, yaw: 0.8, pitch: 0.05 },
     ],

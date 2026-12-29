@@ -70,7 +70,9 @@ def marlin1895(out):
     parts["fore"] = bake(b, fore(b).astype(np.float32), look, 16000, 2048, front=(0.8, 0.9, 1.25))
     for p in parts.values():
         p["pictures"]["orm"] = p["pictures"]["orm"][::2, ::2]
-    print("stock", save(f"{out}/marlin1895-stock.glb", parts, FLAT) // 1024, "KB")
+    # one file each, so either can be swapped
+    for name, p in parts.items():
+        print(name, save(f"{out}/marlin1895-{name}.glb", {name: p}, FLAT) // 1024, "KB")
 
     bright, shiny, black = [], [], []
     # barrel with a cap on its threads, and the tube under it
@@ -93,10 +95,12 @@ def marlin1895(out):
     f = both(both(f - 0.3, 723.2 - b.x, 0.4), b.x - 740, 4.0)
     f = cut(f, np.hypot(b.y - AXIS, b.z) - 9.7, 0.4)
     stud = lambda b, x, y: cut(join(both(np.hypot(b.x - x, b.y - y) - 4.4, np.abs(b.z) - 2.6, 1.0), both(np.hypot(b.x - x, b.z) - 3.4, np.abs(b.y - y - 5) - 4, 0.4), 1.0), np.hypot(b.x - x, b.y - y) - 2.1, 0.6)
-    bright.append(skin(b, join(f, stud(b, 730, -40.4), 0.8), 11000))
+    cap = skin(b, join(f, stud(b, 730, -40.4), 0.8), 11000)
     b = Block((90, -151, -6), (106, -134, 6), 0.35)
-    bright.append(skin(b, stud(b, 98, -143.4), 2500))
-    shiny += [screw((731.5, -17.5, w * 17.9), 2.5, w) for w in (1, -1)]
+    write(f"{out}/marlin1895-stud.glb", {"stainless": skin(b, stud(b, 98, -143.4), 2500)})
+    write(f"{out}/marlin1895-cap.glb", {"stainless": cap, "polished": glue(*[screw((731.5, -17.5, w * 17.9), 2.5, w) for w in (1, -1)])})
+    # the tube runs on under the fore end
+    bright.append(tube(line(TUBE, 470, 731), 8.3, 56))
 
     # receiver: flat sides, softened top edges, the slope behind and the lug the lever hangs from
     s = Sheet((300, -70), (485, 15), 0.15)

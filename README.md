@@ -41,6 +41,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python atx.py ../../web/public/models
 .venv/bin/python python357.py ../../web/public/models
 .venv/bin/python gunparts.py ../../web/public/models
+.venv/bin/python rifleparts.py ../../web/public/models
+.venv/bin/python bowparts.py ../../web/public/models
 .venv/bin/python optic.py ../../web/public/models
 .venv/bin/python ../shade.py ../../web/public/models
 ```

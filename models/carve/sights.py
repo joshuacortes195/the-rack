@@ -49,7 +49,7 @@ def pane(x, r0, way, bulge=1.8):
 
 # ---- vortex strike eagle 1-8x24 in a warne 8551m mount ----
 # vortex prints the lengths: 10.0 inches in all, 2.9 of front tube, 1.9 of tube behind the dials
-def eagle(m):
+def scope(m, LOW=LOW, TOP=TOP):
     F = 469.0
     n = Parts()
     b = Block((F - 256, -25, -25), (F + 2, 25, 25), 0.55)
@@ -114,7 +114,11 @@ def eagle(m):
     m["marks"].append(put(skin(b, wrapped(b, art, art.sheet(0.03), 20.88, 0.16, -2.6), 7000, 0.2), x=F - 199.4, y=TOP + LOW))
     m["glass"] += [put(pane(F - 13, 12.9, 1), y=TOP + LOW), put(pane(F - 243, 17.8, -1, 2.4), y=TOP + LOW)]
 
-    # ---- the mount: two rings on one spine, clamped to the rail near the back ----
+
+# a scope in the mount for flat top rifles: two rings on one spine, clamped to the rail near the back
+def eagle(m):
+    scope(m)
+    F = 469.0
     front, rear = F - 45, F - 45 - 82.55
     up = TOP + LOW
     for x0, lean in ((front, -1), (rear, 0)):
@@ -161,7 +165,7 @@ def eagle(m):
 
 # ---- trijicon mro hd on its full co-witness mount ----
 # read off trijicon's side photo, which is 2.9 inches long end to end
-def mro(m):
+def mro(m, LOW=LOW, body=True):
     k = 0.1016
     X, Y = lambda p: 339.4 + (p - 1040) * k, lambda p: (339 - p) * k
     up = TOP + LOW
@@ -235,7 +239,8 @@ def mro(m):
     ends = np.maximum(a0 - b.x, b.x - a1)
     f = bevel(np.abs(b.z) - 14.2, h - top, 3.6)
     f = both(np.maximum(f, -9.0 - h), ends, 0.5)
-    f = cut(f, both(np.abs(b.z) - 10.2, np.abs(h - 9.4) - 4.6, 2.6), 0.3)
+    if top > 15:
+        f = cut(f, both(np.abs(b.z) - 10.2, np.abs(h - 9.4) - 4.6, 2.6), 0.3)
     f = cut(f, both(np.abs(b.z) - 3.4, top - 1.6 - h, 1.0), 0.3)
     f = cut(f, seat(b), 0.15)
     # the low left side is a clamp of its own
@@ -458,7 +463,9 @@ def fifth(m):
         m[kind] += [put(p, y=EYE, over=True) for p in meshes]
 
 
-SIGHTS = {"eagle": eagle, "mro": mro, "g33": pair(three, True), "g33-sts": pair(three, False), "g45": pair(fifth, True), "g45-sts": pair(fifth, False), "mbus": backup(False), "mbus-down": backup(True)}
+SIGHTS = {"eagle": eagle, "mro": mro, "g33": pair(three, True), "g33-sts": pair(three, False), "g45": pair(fifth, True), "g45-sts": pair(fifth, False), "mbus": backup(False), "mbus-down": backup(True),
+          # the same two for rifles with a lower stock: a scope to put in rings, and the red dot on the low mount, 0.985 inches up
+          "eagle-scope": lambda m: scope(m, 0, 0), "mro-low": lambda m: mro(m, 25.02)}
 
 if __name__ == "__main__":
     for name in sys.argv[2:] or SIGHTS:
